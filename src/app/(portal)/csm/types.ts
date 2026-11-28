@@ -69,6 +69,7 @@ export interface CsmDueDates {
 
 // J+7 uses onboardingDate if provided, all others use enrollmentDate
 export function computeDueDates(enrollmentDate: string, onboardingDate?: string | null): CsmDueDates {
+  // For J+7/J+49: skip only Sat/Sun
   function wd(days: number, base: string): string {
     const d = new Date(base + 'T00:00')
     d.setDate(d.getDate() + days)
@@ -77,14 +78,25 @@ export function computeDueDates(enrollmentDate: string, onboardingDate?: string 
     if (dow === 6) d.setDate(d.getDate() + 2) // Sat -> Mon
     return d.toISOString().split('T')[0]
   }
+  // For J+24/J+63/J+77/J+90: always round up to the next Monday
+  function nextMonday(days: number, base: string): string {
+    const d = new Date(base + 'T00:00')
+    d.setDate(d.getDate() + days)
+    const dow = d.getDay() // 0=Sun, 1=Mon, ..., 6=Sat
+    if (dow !== 1) {
+      const daysToMon = dow === 0 ? 1 : 8 - dow
+      d.setDate(d.getDate() + daysToMon)
+    }
+    return d.toISOString().split('T')[0]
+  }
   const j7Base = onboardingDate || enrollmentDate
   return {
     j7:  wd(7,  j7Base),
-    j24: wd(24, enrollmentDate),
+    j24: nextMonday(24, enrollmentDate),
     j49: wd(49, enrollmentDate),
-    j63: wd(63, enrollmentDate),
-    j77: wd(77, enrollmentDate),
-    j90: wd(90, enrollmentDate),
+    j63: nextMonday(63, enrollmentDate),
+    j77: nextMonday(77, enrollmentDate),
+    j90: nextMonday(90, enrollmentDate),
   }
 }
 
