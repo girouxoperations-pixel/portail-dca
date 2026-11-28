@@ -78,22 +78,25 @@ export function computeDueDates(enrollmentDate: string, onboardingDate?: string 
     if (dow === 6) d.setDate(d.getDate() + 2) // Sat -> Mon
     return d.toISOString().split('T')[0]
   }
-  // For J+24/J+63/J+77/J+90: always round up to the next Monday
+  // For J+24/J+49/J+63/J+77/J+90: always round up to the next Monday
   function nextMonday(days: number, base: string): string {
-    const d = new Date(base + 'T00:00')
+    const d = new Date(base + 'T12:00:00') // noon avoids DST/UTC offset issues
     d.setDate(d.getDate() + days)
     const dow = d.getDay() // 0=Sun, 1=Mon, ..., 6=Sat
     if (dow !== 1) {
       const daysToMon = dow === 0 ? 1 : 8 - dow
       d.setDate(d.getDate() + daysToMon)
     }
-    return d.toISOString().split('T')[0]
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
   }
   const j7Base = onboardingDate || enrollmentDate
   return {
     j7:  wd(7,  j7Base),
     j24: nextMonday(24, enrollmentDate),
-    j49: wd(49, enrollmentDate),
+    j49: nextMonday(49, enrollmentDate),
     j63: nextMonday(63, enrollmentDate),
     j77: nextMonday(77, enrollmentDate),
     j90: nextMonday(90, enrollmentDate),
