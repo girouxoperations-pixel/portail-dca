@@ -81,6 +81,7 @@ const dollar = (n: number) =>
 export default function ChassView({ config, players, weeks, duels, monthlyResults, setterResults, csmCompetition, isAdmin, userId, closerCashMap, setterCashMap }: Props) {
   const showCash   = config?.show_cash ?? false
   const [tab, setTab] = useState<'duels' | 'classement' | 'bracket' | 'historique'>('duels')
+  const [viewMonth, setViewMonth] = useState<number | null>(null)
 
   const [breakdown, setBreakdown] = useState<{
     profileId: string; nom: string; groupe: 'closer' | 'setter'
@@ -148,13 +149,16 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
     currentWeek ? duels.filter(d => d.week_id === currentWeek.id) : [],
   [duels, currentWeek])
 
+  // Mois affiché dans l'onglet Classement (peut être overridé via viewMonth)
+  const displayMonth = viewMonth ?? currentMonth
+
   // IDs des semaines du mois courant
   const currentMonthWeekIds = useMemo(
-    () => new Set(weeks.filter(w => w.month === currentMonth).map(w => w.id)),
-    [weeks, currentMonth]
+    () => new Set(weeks.filter(w => w.month === displayMonth).map(w => w.id)),
+    [weeks, displayMonth]
   )
 
-  const isNovDec = currentMonth >= 11
+  const isNovDec = displayMonth >= 11
 
   // Calcul des scores pour les closers (format duel — Octobre)
   function computeCloserScores(): PlayerScore[] {
@@ -538,12 +542,32 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
       )}
 
       {/* ── Classement ────────────────────────────────────────────── */}
-      {tab === 'classement' && (
-        isNovDec ? (
+      {tab === 'classement' && (() => {
+        const availableMonths = [...new Set(weeks.map(w => w.month))].sort()
+        return (
+        <div className="space-y-4">
+          {availableMonths.length > 1 && (
+            <div className="flex gap-2 justify-center">
+              {availableMonths.map(m => (
+                <button
+                  key={m}
+                  onClick={() => setViewMonth(m === displayMonth && viewMonth !== null ? null : m)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                    displayMonth === m
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-stone-700 text-stone-300 hover:bg-stone-600'
+                  }`}
+                >
+                  {MONTH_LABELS[m]}
+                </button>
+              ))}
+            </div>
+          )}
+        {isNovDec ? (
           <div className="max-w-md mx-auto">
             <Standings
               groupe="combined"
-              month={MONTH_LABELS[currentMonth]}
+              month={MONTH_LABELS[displayMonth]}
               showCash={showCash || isAdmin}
               rows={combinedStandings.map(s => ({
                 playerId:     s.playerId,
@@ -561,7 +585,7 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Standings
               groupe="closer"
-              month={MONTH_LABELS[currentMonth]}
+              month={MONTH_LABELS[displayMonth]}
               showCash={showCash || isAdmin}
               rows={closerStandings.map(s => ({
                 playerId:     s.playerId,
@@ -575,7 +599,7 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
             />
             <Standings
               groupe="setter"
-              month={MONTH_LABELS[currentMonth]}
+              month={MONTH_LABELS[displayMonth]}
               showCash={showCash || isAdmin}
               rows={setterStandings.map(s => ({
                 playerId:     s.playerId,
@@ -588,8 +612,10 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
               }))}
             />
           </div>
+        )}
+        </div>
         )
-      )}
+      })()}
 
       {/* ── Bracket ───────────────────────────────────────────────── */}
       {tab === 'bracket' && (
