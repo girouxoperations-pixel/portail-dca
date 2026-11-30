@@ -147,19 +147,22 @@ function FormationTab({ clients }: { clients: FormationClient[] }) {
       {/* Year tabs */}
       {years.length > 0 && (
         <div className="flex gap-2 flex-wrap">
-          {years.map(y => (
-            <button
-              key={y}
-              onClick={() => setSelectedYear(y)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                selectedYear === y
-                  ? 'bg-violet-600 text-white'
-                  : 'bg-white/[0.06] text-gray-400 hover:text-white'
-              }`}
-            >
-              {y} <span className="text-xs opacity-60">({byYear.length})</span>
-            </button>
-          ))}
+          {years.map(y => {
+            const yCount = clients.filter(c => c.year === y && c.status?.toLowerCase() !== 'dropped').length
+            return (
+              <button
+                key={y}
+                onClick={() => setSelectedYear(y)}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  selectedYear === y
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-white/[0.06] text-gray-400 hover:text-white'
+                }`}
+              >
+                {y} <span className="text-xs opacity-60">({yCount})</span>
+              </button>
+            )
+          })}
         </div>
       )}
 
