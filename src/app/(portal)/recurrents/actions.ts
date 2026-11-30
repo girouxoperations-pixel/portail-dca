@@ -30,6 +30,7 @@ export async function creerRecurringDeal(data: {
   notes:              string | null
   methode_paiement:   string | null
   frequence:          string | null
+  is_backend?:        boolean
 }) {
   const { userId } = await requireRole(['admin', 'csm'])
   const db = createAdminClient()
@@ -71,6 +72,7 @@ export async function creerRecurringDeal(data: {
 
   await db.from('recurring_occurrences').insert(occs)
   revalidatePath('/recurrents')
+  if (data.is_backend) revalidatePath('/backend')
 }
 
 export async function supprimerOccurrence(occurrenceId: string) {

@@ -19,6 +19,7 @@ import {
   Crosshair,
   ClipboardList,
   GraduationCap,
+  TrendingUp,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -46,6 +47,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Récurrents',  href: '/recurrents',   icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',         icon: Wallet          },
     { label: 'Alveo',       href: '/alveo',        icon: CreditCard      },
+    { label: 'Backend',     href: '/backend',      icon: TrendingUp      },
     { label: 'Suivi client', href: '/suivi-client', icon: HeartHandshake  },
     { label: 'Clientes CSM', href: '/csm',         icon: BookUser        },
     { label: 'Clients',     href: '/clients',      icon: Archive         },
@@ -62,6 +64,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Récurrents',   href: '/recurrents', icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',       icon: Wallet          },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
+    { label: 'Backend',      href: '/backend',    icon: TrendingUp      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
     { label: 'Analyseur',    href: '/analyseur',  icon: Mic             },
     { label: 'Feedback',     href: '/feedback',   icon: MessageSquare   },
