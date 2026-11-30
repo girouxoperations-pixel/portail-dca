@@ -18,6 +18,48 @@ async function requireAdmin() {
     userRoles.some(r => ['admin', 'head_csm', 'csm'].includes(r))
   )
   if (!ok) throw new Error('Non autorisé')
+  return user.id
+}
+
+// ── Backend entries (succession tracker) ─────────────────────────
+
+function parseBackendFields(formData: FormData) {
+  return {
+    entry_date:      formData.get('entry_date') as string,
+    scheduled_calls: Number(formData.get('scheduled_calls')) || 0,
+    show_calls:      Number(formData.get('show_calls'))      || 0,
+    pitch_calls:     Number(formData.get('pitch_calls'))     || 0,
+    closes:          Number(formData.get('closes'))          || 0,
+    cash_collected:  Number(formData.get('cash_collected'))  || 0,
+    revenue:         Number(formData.get('revenue'))         || 0,
+    notes:           (formData.get('notes') as string)       || null,
+  }
+}
+
+export async function ajouterEntreeBackend(formData: FormData) {
+  const userId = await requireAdmin()
+  const db = createAdminClient()
+  const { error } = await db.from('backend_entries').insert({
+    ...parseBackendFields(formData),
+    created_by: userId,
+  })
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function modifierEntreeBackend(id: string, formData: FormData) {
+  await requireAdmin()
+  const db = createAdminClient()
+  const { error } = await db.from('backend_entries').update(parseBackendFields(formData)).eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function supprimerEntreeBackend(id: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await db.from('backend_entries').delete().eq('id', id)
+  revalidatePath('/backend')
 }
 
 export async function creerBackendDeal(data: {

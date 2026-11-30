@@ -24,6 +24,12 @@ export default async function BackendPage() {
   const db = createAdminClient()
   const currentYear = new Date().getFullYear()
 
+  // ── Backend succession entries ─────────────────────────────────────
+  const { data: backendEntries } = await db
+    .from('backend_entries')
+    .select('*')
+    .order('entry_date', { ascending: false })
+
   // ── Backend product tracker (is_backend=true) ─────────────────────
   const { data: backendDeals } = await db
     .from('recurring_deals')
@@ -125,6 +131,7 @@ export default async function BackendPage() {
 
   return (
     <BackendView
+      entries={backendEntries ?? []}
       deals={backendDealsNorm}
       formationClients={allFormationClients}
       isAdmin={isAdmin}

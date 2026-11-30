@@ -4,9 +4,10 @@ import { useState, useTransition } from 'react'
 import {
   TrendingUp, Plus, ChevronDown, ChevronRight,
   CheckCircle2, Circle, Loader2, GraduationCap,
-  Search, AlertCircle,
+  Search, AlertCircle, BarChart2,
 } from 'lucide-react'
 import { creerBackendDeal, marquerVersementBackend, annulerVersementBackend } from '@/app/(portal)/backend/actions'
+import BackendSuccessionTab, { type BackendEntry } from './BackendSuccessionTab'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -52,6 +53,7 @@ type FormationClient = {
 }
 
 interface BackendViewProps {
+  entries: BackendEntry[]
   deals: BackendDeal[]
   formationClients: FormationClient[]
   isAdmin: boolean
@@ -86,12 +88,12 @@ function MethBadge({ m }: { m: string | null }) {
   return <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${cls}`}>{label}</span>
 }
 
-type TabId = 'formation' | 'backend'
+type TabId = 'succession' | 'formation' | 'backend'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ deals, formationClients, isAdmin }: BackendViewProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('formation')
+export default function BackendView({ entries, deals, formationClients, isAdmin }: BackendViewProps) {
+  const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -108,12 +110,14 @@ export default function BackendView({ deals, formationClients, isAdmin }: Backen
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-xl bg-gray-100 border border-gray-200 w-fit">
-        <TabBtn id="formation" active={activeTab === 'formation'} onClick={() => setActiveTab('formation')} icon={<GraduationCap size={14} />} label="Formation" />
-        <TabBtn id="backend"   active={activeTab === 'backend'}   onClick={() => setActiveTab('backend')}   icon={<TrendingUp size={14} />}   label="Produit backend" />
+        <TabBtn id="succession" active={activeTab === 'succession'} onClick={() => setActiveTab('succession')} icon={<BarChart2 size={14} />}   label="Succession" />
+        <TabBtn id="formation"  active={activeTab === 'formation'}  onClick={() => setActiveTab('formation')}  icon={<GraduationCap size={14} />} label="Formation" />
+        <TabBtn id="backend"    active={activeTab === 'backend'}    onClick={() => setActiveTab('backend')}    icon={<TrendingUp size={14} />}    label="Produit backend" />
       </div>
 
-      {activeTab === 'formation' && <FormationTab clients={formationClients} />}
-      {activeTab === 'backend'   && <BackendTrackerTab deals={deals} isAdmin={isAdmin} />}
+      {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={isAdmin} />}
+      {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
+      {activeTab === 'backend'    && <BackendTrackerTab deals={deals} isAdmin={isAdmin} />}
     </div>
   )
 }
