@@ -85,7 +85,6 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
   ],
   closer_backend: [
     { label: 'Backend',    href: '/backend',    icon: TrendingUp      },
-    { label: 'Documents',  href: '/documents',  icon: FolderOpen      },
   ],
   cm: [
     { label: 'Communauté',  href: '/cm',          icon: MessagesSquare  },
