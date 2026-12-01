@@ -49,26 +49,28 @@ type Tab = 'membres' | 'organigramme' | 'pl' | 'remboursements'
 
 // ── Constantes ───────────────────────────────────────────────────────
 
-type RoleKey = 'admin' | 'csm' | 'closer' | 'setter' | 'cm'
+type RoleKey = 'admin' | 'csm' | 'closer' | 'closer_backend' | 'setter' | 'cm'
 
 const ROLES: { key: RoleKey; label: string }[] = [
-  { key: 'admin',  label: 'Administrateur'     },
-  { key: 'csm',    label: 'CSM'                },
-  { key: 'closer', label: 'Closer'             },
-  { key: 'setter', label: 'Setter'             },
-  { key: 'cm',     label: 'Community Manager'  },
+  { key: 'admin',          label: 'Administrateur'     },
+  { key: 'csm',            label: 'CSM'                },
+  { key: 'closer',         label: 'Closer'             },
+  { key: 'closer_backend', label: 'Closer Backend'     },
+  { key: 'setter',         label: 'Setter'             },
+  { key: 'cm',             label: 'Community Manager'  },
 ]
 
 const ROLE_STYLE: Record<string, { badge: string; dot: string; initials: string }> = {
-  admin:  { badge: 'bg-violet-500/20 text-violet-300 border-violet-500/20',  dot: 'bg-violet-400',  initials: 'bg-violet-600' },
-  csm:    { badge: 'bg-blue-500/20   text-blue-300   border-blue-500/20',    dot: 'bg-blue-400',    initials: 'bg-blue-600'   },
-  closer: { badge: 'bg-green-500/20  text-green-300  border-green-500/20',   dot: 'bg-green-400',   initials: 'bg-green-700'  },
-  setter: { badge: 'bg-amber-500/20  text-amber-300  border-amber-500/20',   dot: 'bg-amber-400',   initials: 'bg-amber-600'  },
-  cm:     { badge: 'bg-pink-500/20   text-pink-300   border-pink-500/20',    dot: 'bg-pink-400',    initials: 'bg-pink-600'   },
+  admin:          { badge: 'bg-violet-500/20 text-violet-300 border-violet-500/20',  dot: 'bg-violet-400',  initials: 'bg-violet-600' },
+  csm:            { badge: 'bg-blue-500/20   text-blue-300   border-blue-500/20',    dot: 'bg-blue-400',    initials: 'bg-blue-600'   },
+  closer:         { badge: 'bg-green-500/20  text-green-300  border-green-500/20',   dot: 'bg-green-400',   initials: 'bg-green-700'  },
+  closer_backend: { badge: 'bg-teal-500/20   text-teal-300   border-teal-500/20',    dot: 'bg-teal-400',    initials: 'bg-teal-700'   },
+  setter:         { badge: 'bg-amber-500/20  text-amber-300  border-amber-500/20',   dot: 'bg-amber-400',   initials: 'bg-amber-600'  },
+  cm:             { badge: 'bg-pink-500/20   text-pink-300   border-pink-500/20',    dot: 'bg-pink-400',    initials: 'bg-pink-600'   },
 }
 
 const ROLE_LABEL: Record<string, string> = {
-  admin: 'Administrateur', csm: 'CSM', closer: 'Closer', setter: 'Setter', cm: 'Community Manager',
+  admin: 'Administrateur', csm: 'CSM', closer: 'Closer', closer_backend: 'Closer Backend', setter: 'Setter', cm: 'Community Manager',
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
