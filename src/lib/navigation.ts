@@ -83,6 +83,10 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents',    href: '/documents',  icon: FolderOpen      },
     { label: 'Admin',        href: '/admin',      icon: ShieldCheck     },
   ],
+  closer_backend: [
+    { label: 'Backend',    href: '/backend',    icon: TrendingUp      },
+    { label: 'Documents',  href: '/documents',  icon: FolderOpen      },
+  ],
   cm: [
     { label: 'Communauté',  href: '/cm',          icon: MessagesSquare  },
     { label: 'Documents',   href: '/documents',   icon: FolderOpen      },

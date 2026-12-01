@@ -13,9 +13,10 @@ async function requireAdmin() {
   const { data: profil } = await supabase
     .from('profiles').select('role, roles').eq('id', user.id).single()
   const userRoles = (profil?.roles ?? []) as string[]
+  const ALLOWED = ['admin', 'head_csm', 'csm', 'closer_backend']
   const ok = profil && (
-    ['admin', 'head_csm', 'csm'].includes(profil.role as string) ||
-    userRoles.some(r => ['admin', 'head_csm', 'csm'].includes(r))
+    ALLOWED.includes(profil.role as string) ||
+    userRoles.some(r => ALLOWED.includes(r))
   )
   if (!ok) throw new Error('Non autorisé')
   return user.id

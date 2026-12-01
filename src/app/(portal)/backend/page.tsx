@@ -12,14 +12,15 @@ export default async function BackendPage() {
     .from('profiles').select('role, roles').eq('id', user.id).single()
 
   const userRoles = (profil?.roles ?? []) as string[]
+  const ALLOWED = ['admin', 'head_csm', 'csm', 'closer_backend']
   const hasAccess = profil && (
-    ['admin', 'head_csm', 'csm'].includes(profil.role as string) ||
-    userRoles.some(r => ['admin', 'head_csm', 'csm'].includes(r))
+    ALLOWED.includes(profil.role as string) ||
+    userRoles.some(r => ALLOWED.includes(r))
   )
   if (!hasAccess) redirect('/dashboard')
 
-  const isAdmin = profil.role === 'admin' || userRoles.includes('admin') ||
-    profil.role === 'head_csm' || userRoles.includes('head_csm')
+  const isAdmin = ['admin', 'head_csm'].includes(profil.role as string) ||
+    userRoles.some(r => ['admin', 'head_csm'].includes(r))
 
   const db = createAdminClient()
   const currentYear = new Date().getFullYear()
