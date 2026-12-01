@@ -105,11 +105,10 @@ export const WEEKS: Omit<WeekConfig, 'id' | 'status'>[] = [
 
 // Positions par défaut
 export const DEFAULT_POSITIONS_CLOSER: Record<string, string> = {
-  Audrey:   'A',
-  Emie:     'B',
-  Mathilde: 'C',
-  Emma:     'D',
-  Shanny:   'E',
+  Audrey: 'A',
+  Emie:   'B',
+  Emma:   'D',
+  Shanny: 'E',
 }
 
 export const DEFAULT_POSITIONS_SETTER: Record<string, string> = {
