@@ -15,7 +15,10 @@ export default async function ChassePage() {
       getChassData(),
       getCSMCompetition().catch(() => []),
     ])
-    const currentWeek = (data.weeks ?? []).find(w => w.status === 'active')
+    const todayStr = new Date().toISOString().split('T')[0]
+    const currentWeek =
+      (data.weeks ?? []).find(w => w.status === 'active') ??
+      (data.weeks ?? []).find(w => w.week_start <= todayStr && w.week_end >= todayStr)
     const cashSemaine = currentWeek
       ? await getCashJoueuses(currentWeek.week_start, currentWeek.week_end)
       : { closerCash: {} as Record<string, number>, setterCash: {} as Record<string, number> }
