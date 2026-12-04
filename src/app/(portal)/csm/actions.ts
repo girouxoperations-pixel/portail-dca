@@ -123,7 +123,7 @@ export async function toggleMilestone(
       if (field === 'cert_closer_done' && !client.cert_closer_done) {
         await insertCommission(db, {
           csmId, clientId, clientName: client.name,
-          type: 'cert_closer', amount: 150,
+          type: 'cert_closer', amount: 100,
           description: `Certification closer — ${client.name}`,
         })
       }
@@ -132,7 +132,7 @@ export async function toggleMilestone(
         && !client.opportunity_setter && !client.opportunity_closer) {
         await insertCommission(db, {
           csmId, clientId, clientName: client.name,
-          type: 'placement', amount: 100,
+          type: 'placement', amount: 150,
           description: `Placement — ${client.name}`,
         })
       }
