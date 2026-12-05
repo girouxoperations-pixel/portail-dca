@@ -69,13 +69,16 @@ export async function creerBackendDeal(data: {
   date_debut:       string
   versements_total: number
   notes:            string | null
+  closer_id?:       string | null
+  setter_id?:       string | null
+  methode_paiement?: string | null
 }) {
   await requireAdmin()
   await creerRecurringDeal({
     ...data,
-    closer_id:       null,
-    setter_id:       null,
-    methode_paiement: null,
+    closer_id:       data.closer_id ?? null,
+    setter_id:       data.setter_id ?? null,
+    methode_paiement: data.methode_paiement ?? null,
     frequence:       'mensuel',
     is_backend:      true,
   })

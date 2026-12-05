@@ -38,6 +38,11 @@ export default async function BackendPage() {
     .eq('is_backend', true)
     .order('date_debut', { ascending: false })
 
+  const { data: people } = await db
+    .from('profiles')
+    .select('id, full_name, role, roles')
+    .order('full_name')
+
   const backendDealsNorm = (backendDeals ?? []).map(d => ({
     ...d,
     recurring_occurrences: (
@@ -134,6 +139,7 @@ export default async function BackendPage() {
     <BackendView
       entries={backendEntries ?? []}
       deals={backendDealsNorm}
+      people={people ?? []}
       formationClients={allFormationClients}
       isAdmin={isAdmin}
     />

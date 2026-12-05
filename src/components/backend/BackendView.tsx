@@ -1,41 +1,14 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import {
-  TrendingUp, Plus, ChevronDown, ChevronRight,
-  CheckCircle2, Circle, Loader2, GraduationCap,
+  TrendingUp, GraduationCap, CheckCircle2,
   Search, AlertCircle, BarChart2,
 } from 'lucide-react'
-import { creerBackendDeal, marquerVersementBackend, annulerVersementBackend } from '@/app/(portal)/backend/actions'
+import BackendSalesTab, { type Person, type BackendSale } from './BackendSalesTab'
 import BackendSuccessionTab, { type BackendEntry } from './BackendSuccessionTab'
 
 // ── Types ──────────────────────────────────────────────────────────
-
-type Occurrence = {
-  id: string
-  mois: number
-  annee: number
-  date_attendue: string
-  montant_attendu: number
-  montant_recu: number | null
-  recu: boolean
-  date_recue: string | null
-  cash_entry_id: string | null
-  paye_entry_id: string | null
-  recurring_deal_id: string
-}
-
-type BackendDeal = {
-  id: string
-  client_name: string
-  montant_mensuel: number
-  date_debut: string
-  versements_total: number
-  notes: string | null
-  actif: boolean
-  is_backend: boolean
-  recurring_occurrences: Occurrence[]
-}
 
 type FormationClient = {
   id: string
@@ -54,7 +27,8 @@ type FormationClient = {
 
 interface BackendViewProps {
   entries: BackendEntry[]
-  deals: BackendDeal[]
+  deals: BackendSale[]
+  people: Person[]
   formationClients: FormationClient[]
   isAdmin: boolean
 }
@@ -70,7 +44,6 @@ function formatDate(d: string | null) {
   return new Date(d + 'T00:00').toLocaleDateString('fr-CA', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-const MONTHS_FR = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
 
 function isPif(c: FormationClient) {
   return c.payment_type === 'pif' || (!c.montant_reste || c.montant_reste <= 0)
@@ -92,7 +65,7 @@ type TabId = 'succession' | 'formation' | 'backend'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ entries, deals, formationClients, isAdmin }: BackendViewProps) {
+export default function BackendView({ entries, deals, people, formationClients, isAdmin }: BackendViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
@@ -117,7 +90,7 @@ export default function BackendView({ entries, deals, formationClients, isAdmin 
 
       {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={isAdmin} />}
       {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
-      {activeTab === 'backend'    && <BackendTrackerTab deals={deals} isAdmin={isAdmin} />}
+      {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={isAdmin} />}
     </div>
   )
 }
@@ -342,240 +315,6 @@ function StatCard({ label, value, color = 'default', sub }: {
       <p className={`text-xs font-medium ${s.label}`}>{label}</p>
       <p className={`text-2xl font-bold mt-1 ${s.value}`}>{value}</p>
       {sub && <p className={`text-xs mt-0.5 ${s.sub}`}>{sub}</p>}
-    </div>
-  )
-}
-
-// ── Backend product tracker tab ───────────────────────────────────
-
-function BackendTrackerTab({ deals, isAdmin }: { deals: BackendDeal[]; isAdmin: boolean }) {
-  const [showModal, setShowModal] = useState(false)
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear())
-
-  const years = Array.from(
-    new Set(deals.map(d => new Date(d.date_debut + 'T00:00').getFullYear()))
-  ).sort((a, b) => b - a)
-
-  const displayYear = years.includes(selectedYear) ? selectedYear : (years[0] ?? selectedYear)
-  const filtered = deals.filter(d => new Date(d.date_debut + 'T00:00').getFullYear() === displayYear)
-  const fullyPaid  = filtered.filter(d => d.recurring_occurrences.length > 0 && d.recurring_occurrences.every(o => o.recu))
-  const inProgress = filtered.filter(d => !(d.recurring_occurrences.length > 0 && d.recurring_occurrences.every(o => o.recu)))
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <p className="text-gray-500 text-sm">Plans de paiement pour le produit backend (IA)</p>
-        {isAdmin && (
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
-          >
-            <Plus size={14} />Ajouter une cliente
-          </button>
-        )}
-      </div>
-
-      {years.length > 0 && (
-        <div className="flex gap-2 flex-wrap">
-          {years.map(y => (
-            <button
-              key={y}
-              onClick={() => setSelectedYear(y)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                displayYear === y
-                  ? 'bg-violet-600 text-white border-violet-600'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-violet-400'
-              }`}
-            >
-              {y}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Total clientes" value={filtered.length} />
-        <StatCard label="Produit payé ✓" value={fullyPaid.length} color="emerald" />
-        <StatCard label="En cours" value={inProgress.length} color="amber" />
-      </div>
-
-      {filtered.length === 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 py-16 text-center text-gray-400 text-sm">
-          Aucune cliente enregistrée{years.length === 0 ? '' : ` pour ${displayYear}`}
-        </div>
-      )}
-
-      {fullyPaid.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-green-700 text-xs font-semibold uppercase tracking-wide">Produit payé complet ({fullyPaid.length})</h2>
-          <div className="space-y-1">
-            {fullyPaid.map(deal => (
-              <DealRow key={deal.id} deal={deal} isAdmin={isAdmin} expanded={expandedId === deal.id} onToggle={() => setExpandedId(prev => prev === deal.id ? null : deal.id)} paid />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {inProgress.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-gray-500 text-xs font-semibold uppercase tracking-wide">En cours ({inProgress.length})</h2>
-          <div className="space-y-1">
-            {inProgress.map(deal => (
-              <DealRow key={deal.id} deal={deal} isAdmin={isAdmin} expanded={expandedId === deal.id} onToggle={() => setExpandedId(prev => prev === deal.id ? null : deal.id)} paid={false} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {showModal && <ModalAjout onClose={() => setShowModal(false)} />}
-    </div>
-  )
-}
-
-function DealRow({ deal, isAdmin, expanded, onToggle, paid }: {
-  deal: BackendDeal; isAdmin: boolean; expanded: boolean; onToggle: () => void; paid: boolean
-}) {
-  const occs = deal.recurring_occurrences
-  const paidOccs = occs.filter(o => o.recu).length
-  const totalOccs = occs.length
-  const totalMontant = occs.reduce((s, o) => s + o.montant_attendu, 0)
-  const paidMontant  = occs.reduce((s, o) => s + (o.montant_recu ?? 0), 0)
-  const pct = totalOccs > 0 ? Math.round((paidOccs / totalOccs) * 100) : 0
-
-  return (
-    <div className={`rounded-xl border shadow-sm transition-colors ${paid ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'}`}>
-      <button onClick={onToggle} className="w-full flex items-center gap-3 px-4 py-3 text-left">
-        {expanded ? <ChevronDown size={14} className="text-gray-400 shrink-0" /> : <ChevronRight size={14} className="text-gray-400 shrink-0" />}
-        <span className={`font-medium text-sm flex-1 ${paid ? 'text-green-800' : 'text-gray-900'}`}>{deal.client_name}</span>
-        {paid && (
-          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">Payé ✓</span>
-        )}
-        <span className="text-gray-500 text-xs">{paidOccs}/{totalOccs} versements</span>
-        <div className="w-24 h-1.5 rounded-full bg-gray-200 overflow-hidden ml-2">
-          <div className={`h-full rounded-full ${paid ? 'bg-green-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
-        </div>
-        <span className="text-gray-600 text-xs w-28 text-right">{dollar(paidMontant)} / {dollar(totalMontant)}</span>
-      </button>
-
-      {expanded && (
-        <div className="px-4 pb-4 space-y-2 border-t border-gray-100 pt-3">
-          <div className="text-xs text-gray-500">
-            Depuis le {formatDate(deal.date_debut)}
-            {deal.notes && <span className="ml-3 text-gray-400">— {deal.notes}</span>}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mt-2">
-            {occs.map(occ => <OccurrenceCard key={occ.id} occ={occ} isAdmin={isAdmin} />)}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function OccurrenceCard({ occ, isAdmin }: { occ: Occurrence; isAdmin: boolean }) {
-  const [pending, startTransition] = useTransition()
-  const label = `${MONTHS_FR[occ.mois - 1]} ${occ.annee}`
-
-  const toggle = () => {
-    if (!isAdmin) return
-    startTransition(async () => {
-      if (occ.recu) await annulerVersementBackend(occ.id)
-      else await marquerVersementBackend(occ.id, occ.montant_attendu)
-    })
-  }
-
-  return (
-    <div
-      className={`rounded-lg border p-2.5 transition-colors ${
-        occ.recu ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
-      } ${isAdmin ? 'cursor-pointer hover:border-violet-400' : ''}`}
-      onClick={toggle}
-    >
-      <div className="flex items-center justify-between gap-1">
-        <span className={`text-xs font-medium ${occ.recu ? 'text-green-700' : 'text-gray-600'}`}>{label}</span>
-        {pending
-          ? <Loader2 size={12} className="animate-spin text-gray-400" />
-          : occ.recu
-            ? <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-            : <Circle size={13} className="text-gray-300 shrink-0" />
-        }
-      </div>
-      <p className={`text-xs mt-1 font-medium ${occ.recu ? 'text-green-600' : 'text-gray-500'}`}>
-        {dollar(occ.recu ? (occ.montant_recu ?? occ.montant_attendu) : occ.montant_attendu)}
-      </p>
-      {occ.recu && occ.date_recue && (
-        <p className="text-[10px] text-green-500 mt-0.5">{formatDate(occ.date_recue)}</p>
-      )}
-    </div>
-  )
-}
-
-function ModalAjout({ onClose }: { onClose: () => void }) {
-  const [pending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const fd = new FormData(e.currentTarget)
-    const clientName = (fd.get('client_name') as string).trim()
-    const montant    = Number(fd.get('montant_mensuel'))
-    const dateDebut  = fd.get('date_debut') as string
-    const versements = Number(fd.get('versements_total'))
-    const notes      = (fd.get('notes') as string).trim() || null
-
-    if (!clientName || !montant || !dateDebut || !versements) {
-      setError('Tous les champs obligatoires sont requis.')
-      return
-    }
-    setError(null)
-    startTransition(async () => {
-      try {
-        await creerBackendDeal({ client_name: clientName, montant_mensuel: montant, date_debut: dateDebut, versements_total: versements, notes })
-        onClose()
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Erreur inconnue')
-      }
-    })
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md p-6 shadow-2xl">
-        <h2 className="text-gray-900 font-semibold text-base mb-5">Ajouter une cliente — produit backend</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Nom de la cliente *</label>
-            <input name="client_name" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="Prénom Nom" required />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Montant / versement ($) *</label>
-              <input name="montant_mensuel" type="number" min="1" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="ex: 1000" required />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Nb de versements *</label>
-              <input name="versements_total" type="number" min="1" defaultValue={3} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500" required />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Date du 1er versement *</label>
-            <input name="date_debut" type="date" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" required />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
-            <input name="notes" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="Optionnel" />
-          </div>
-          {error && <p className="text-red-600 text-xs bg-red-50 rounded-lg px-3 py-2">{error}</p>}
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-700 transition-colors">Annuler</button>
-            <button type="submit" disabled={pending} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm">
-              {pending && <Loader2 size={13} className="animate-spin" />}
-              Créer
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   )
 }
