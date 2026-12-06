@@ -31,6 +31,7 @@ interface BackendViewProps {
   people: Person[]
   formationClients: FormationClient[]
   isAdmin: boolean
+  canEnterStats: boolean
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -65,7 +66,7 @@ type TabId = 'succession' | 'formation' | 'backend'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ entries, deals, people, formationClients, isAdmin }: BackendViewProps) {
+export default function BackendView({ entries, deals, people, formationClients, isAdmin, canEnterStats }: BackendViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
@@ -88,7 +89,7 @@ export default function BackendView({ entries, deals, people, formationClients, 
         <TabBtn id="backend"    active={activeTab === 'backend'}    onClick={() => setActiveTab('backend')}    icon={<TrendingUp size={14} />}    label="Produit backend" />
       </div>
 
-      {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={isAdmin} />}
+      {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={canEnterStats} />}
       {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
       {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={isAdmin} />}
     </div>

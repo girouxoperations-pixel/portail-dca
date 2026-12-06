@@ -22,6 +22,9 @@ export default async function BackendPage() {
   const isAdmin = ['admin', 'head_csm'].includes(profil.role as string) ||
     userRoles.some(r => ['admin', 'head_csm'].includes(r))
 
+  // Le closer backend entre ses propres stats dans l'onglet Succession
+  const canEnterStats = isAdmin || profil.role === 'closer_backend' || userRoles.includes('closer_backend')
+
   const db = createAdminClient()
   const currentYear = new Date().getFullYear()
 
@@ -142,6 +145,7 @@ export default async function BackendPage() {
       people={people ?? []}
       formationClients={allFormationClients}
       isAdmin={isAdmin}
+      canEnterStats={canEnterStats}
     />
   )
 }
