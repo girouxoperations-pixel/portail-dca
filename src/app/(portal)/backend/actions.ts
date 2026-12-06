@@ -4,7 +4,6 @@ import { revalidatePath }    from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
-import { creerRecurringDeal } from '@/app/(portal)/recurrents/actions'
 
 async function requireAdmin() {
   const supabase = await createClient()
@@ -73,15 +72,144 @@ export async function creerBackendDeal(data: {
   setter_id?:       string | null
   methode_paiement?: string | null
 }) {
-  await requireAdmin()
-  await creerRecurringDeal({
-    ...data,
-    closer_id:       data.closer_id ?? null,
-    setter_id:       data.setter_id ?? null,
+  const userId = await requireAdmin()
+  const db = createAdminClient()
+  const n = Math.max(1, Math.round(data.versements_total))
+  const { data: deal, error } = await db.from('recurring_deals').insert({
+    client_name:      data.client_name,
+    closer_id:        data.closer_id ?? null,
+    setter_id:        data.setter_id ?? null,
     methode_paiement: data.methode_paiement ?? null,
-    frequence:       'mensuel',
-    is_backend:      true,
+    montant_mensuel:  data.montant_mensuel,
+    date_debut:       data.date_debut,
+    versements_total: n,
+    notes:            data.notes,
+    is_backend:       true,
+    created_by:       userId,
+  }).select('id').single()
+  if (error) throw new Error(error.message)
+
+  const occs = Array.from({ length: n }, (_, i) => {
+    const d = ajouterMois(data.date_debut, i)
+    const [y, m] = d.split('-').map(Number)
+    return { recurring_deal_id: deal.id, mois: m, annee: y, date_attendue: d, montant_attendu: data.montant_mensuel }
   })
+  const { error: e2 } = await db.from('recurring_occurrences').insert(occs)
+  if (e2) throw new Error(e2.message)
+  revalidatePath('/backend')
+}
+
+function ajouterMois(date: string, k: number): string {
+  const [y, m, j] = date.split('-').map(Number)
+  const base = new Date(Date.UTC(y, m - 1 + k, 1))
+  const dernier = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), Math.min(j, dernier))).toISOString().slice(0, 10)
+}
+
+// Vérifie que le deal est bien un deal backend
+async function dealBackend(db: ReturnType<typeof createAdminClient>, dealId: string) {
+  const { data } = await db.from('recurring_deals').select('id, is_backend').eq('id', dealId).single()
+  if (!data || !data.is_backend) throw new Error('Pas un deal backend')
+}
+
+// Recalcule le nombre de versements, le montant et l'état actif/payé à partir des versements
+async function resynchroniserDeal(db: ReturnType<typeof createAdminClient>, dealId: string) {
+  const { data: occs } = await db.from('recurring_occurrences')
+    .select('montant_attendu, recu, date_attendue').eq('recurring_deal_id', dealId).order('date_attendue')
+  const liste = occs ?? []
+  await db.from('recurring_deals').update({
+    versements_total: liste.length,
+    montant_mensuel:  liste.length ? Number(liste[liste.length - 1].montant_attendu) : 0,
+    actif:            liste.length === 0 || !liste.every(o => o.recu),
+  }).eq('id', dealId)
+}
+
+export async function modifierBackendDeal(dealId: string, data: {
+  client_name:      string
+  date_debut:       string
+  closer_id:        string | null
+  setter_id:        string | null
+  methode_paiement: string | null
+  notes:            string | null
+}) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  if (!data.client_name.trim()) throw new Error('Le nom de la cliente est requis')
+  const { error } = await db.from('recurring_deals').update({
+    client_name:      data.client_name.trim(),
+    date_debut:       data.date_debut,
+    closer_id:        data.closer_id,
+    setter_id:        data.setter_id,
+    methode_paiement: data.methode_paiement,
+    notes:            data.notes,
+  }).eq('id', dealId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function supprimerBackendDeal(dealId: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  await db.from('recurring_occurrences').delete().eq('recurring_deal_id', dealId)
+  const { error } = await db.from('recurring_deals').delete().eq('id', dealId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function modifierVersementBackend(occurrenceId: string, data: {
+  montant: number
+  date_attendue: string
+  recu: boolean
+  date_recue: string | null
+}) {
+  await requireAdmin()
+  const db = createAdminClient()
+  const { data: occ } = await db.from('recurring_occurrences')
+    .select('recurring_deal_id').eq('id', occurrenceId).single()
+  if (!occ) throw new Error('Versement introuvable')
+  await dealBackend(db, occ.recurring_deal_id)
+  if (!(data.montant > 0)) throw new Error('Montant invalide')
+  const [y, m] = data.date_attendue.split('-').map(Number)
+  const { error } = await db.from('recurring_occurrences').update({
+    montant_attendu: data.montant,
+    date_attendue:   data.date_attendue,
+    mois: m, annee: y,
+    recu:            data.recu,
+    montant_recu:    data.recu ? data.montant : null,
+    date_recue:      data.recu ? (data.date_recue || todayQC()) : null,
+  }).eq('id', occurrenceId)
+  if (error) throw new Error(error.message)
+  await resynchroniserDeal(db, occ.recurring_deal_id)
+  revalidatePath('/backend')
+}
+
+export async function ajouterVersementBackend(dealId: string, data: { montant: number; date_attendue: string }) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  if (!(data.montant > 0)) throw new Error('Montant invalide')
+  const [y, m] = data.date_attendue.split('-').map(Number)
+  const { error } = await db.from('recurring_occurrences').insert({
+    recurring_deal_id: dealId, mois: m, annee: y,
+    date_attendue: data.date_attendue, montant_attendu: data.montant,
+  })
+  if (error) throw new Error(error.message)
+  await resynchroniserDeal(db, dealId)
+  revalidatePath('/backend')
+}
+
+export async function supprimerVersementBackend(occurrenceId: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  const { data: occ } = await db.from('recurring_occurrences')
+    .select('recurring_deal_id').eq('id', occurrenceId).single()
+  if (!occ) throw new Error('Versement introuvable')
+  await dealBackend(db, occ.recurring_deal_id)
+  const { error } = await db.from('recurring_occurrences').delete().eq('id', occurrenceId)
+  if (error) throw new Error(error.message)
+  await resynchroniserDeal(db, occ.recurring_deal_id)
   revalidatePath('/backend')
 }
 

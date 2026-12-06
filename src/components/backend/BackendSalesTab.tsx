@@ -3,11 +3,13 @@
 import { useMemo, useState, useTransition } from 'react'
 import {
   Plus, ChevronDown, ChevronRight, CheckCircle2, Circle, Loader2,
-  Wallet, DollarSign, TrendingDown, BarChart3, Zap,
+  Wallet, DollarSign, TrendingDown, BarChart3, Zap, Pencil, Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   creerBackendDeal, marquerVersementBackend, annulerVersementBackend,
+  modifierBackendDeal, supprimerBackendDeal, modifierVersementBackend,
+  ajouterVersementBackend, supprimerVersementBackend,
 } from '@/app/(portal)/backend/actions'
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -110,6 +112,7 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
   sales: BackendSale[]; people: Person[]; isAdmin: boolean
 }) {
   const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState<BackendSale | null>(null)
 
   const nameById = useMemo(() => new Map(people.map(p => [p.id, p.full_name])), [people])
 
@@ -165,19 +168,27 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
 
       <div className="space-y-3">
         {grouped.map(([key, list], i) => (
-          <MonthSection key={key} monthKey={key} sales={list} nameById={nameById} isAdmin={isAdmin} defaultOpen={i === 0} />
+          <MonthSection key={key} monthKey={key} sales={list} nameById={nameById} isAdmin={isAdmin} defaultOpen={i === 0} onEdit={setEditing} />
         ))}
       </div>
 
       {showModal && <ModalAjout people={people} onClose={() => setShowModal(false)} />}
+      {editing && (
+        <ModalEdition
+          sale={sales.find(x => x.id === editing.id) ?? editing}
+          people={people}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
 
 // ── Section mois ───────────────────────────────────────────────────
 
-function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen }: {
+function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen, onEdit }: {
   monthKey: string; sales: BackendSale[]; nameById: Map<string, string>; isAdmin: boolean; defaultOpen: boolean
+  onEdit: (s: BackendSale) => void
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -220,6 +231,7 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen }: {
                 <th className="px-4 py-2.5 text-right whitespace-nowrap">À collecter</th>
                 <th className="px-4 py-2.5 text-left">Méthode</th>
                 <th className="px-4 py-2.5 text-left">Statut</th>
+                {isAdmin && <th className="w-12" />}
               </tr>
             </thead>
             <tbody>
@@ -232,6 +244,7 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen }: {
                     closer={s.closer_id ? nameById.get(s.closer_id) ?? '—' : '—'}
                     setter={s.setter_id ? nameById.get(s.setter_id) ?? '—' : '—'}
                     onToggle={() => setExpanded(p => (p === s.id ? null : s.id))}
+                    onEdit={() => onEdit(s)}
                   />
                 )
               })}
@@ -240,7 +253,7 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen }: {
                 <td className="px-4 py-2 text-right tabular-nums">{dollar(montant)}</td>
                 <td className="px-4 py-2 text-right tabular-nums text-blue-600">{dollar(collecte)}</td>
                 <td className="px-4 py-2 text-right tabular-nums text-red-600">{aCollecter > 0 ? dollar(aCollecter) : '—'}</td>
-                <td colSpan={2} />
+                <td colSpan={isAdmin ? 3 : 2} />
               </tr>
             </tbody>
           </table>
@@ -250,9 +263,9 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen }: {
   )
 }
 
-function SaleRow({ s, t, closer, setter, isOpen, isAdmin, onToggle }: {
+function SaleRow({ s, t, closer, setter, isOpen, isAdmin, onToggle, onEdit }: {
   s: BackendSale; t: ReturnType<typeof totals>; closer: string; setter: string
-  isOpen: boolean; isAdmin: boolean; onToggle: () => void
+  isOpen: boolean; isAdmin: boolean; onToggle: () => void; onEdit: () => void
 }) {
   return (
     <>
@@ -276,10 +289,21 @@ function SaleRow({ s, t, closer, setter, isOpen, isAdmin, onToggle }: {
             ? <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700">Payé ✓</span>
             : <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">{t.recus}/{t.total} versements</span>}
         </td>
+        {isAdmin && (
+          <td className="px-2 py-3 text-right">
+            <button
+              onClick={e => { e.stopPropagation(); onEdit() }}
+              title="Modifier la vente"
+              className="p-1.5 rounded text-gray-400 hover:text-violet-600 hover:bg-violet-50 transition-colors"
+            >
+              <Pencil size={13} />
+            </button>
+          </td>
+        )}
       </tr>
       {isOpen && (
         <tr className="bg-gray-50/40 border-b border-gray-100">
-          <td colSpan={10} className="px-4 py-3">
+          <td colSpan={isAdmin ? 11 : 10} className="px-4 py-3">
             {s.notes && <p className="text-xs text-gray-400 mb-2">{s.notes}</p>}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
               {s.recurring_occurrences.map(o => <OccurrenceCard key={o.id} occ={o} isAdmin={isAdmin} />)}
@@ -434,6 +458,177 @@ function ModalAjout({ people, onClose }: { people: Person[]; onClose: () => void
           </div>
         </form>
       </div>
+    </div>
+  )
+}
+
+// ── Modal d'édition ────────────────────────────────────────────────
+
+function ModalEdition({ sale, people, onClose }: { sale: BackendSale; people: Person[]; onClose: () => void }) {
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const closers = people.filter(p => hasRole(p, 'closer_backend') || hasRole(p, 'closer'))
+  const setters = people.filter(p => hasRole(p, 'setter'))
+  const occs = [...sale.recurring_occurrences].sort((a, b) => a.date_attendue.localeCompare(b.date_attendue))
+
+  const run = (fn: () => Promise<void>, close = false) => {
+    setError(null)
+    startTransition(async () => {
+      try { await fn(); if (close) onClose() }
+      catch (err) { setError(err instanceof Error ? err.message : 'Erreur inconnue') }
+    })
+  }
+
+  const saveDeal = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    run(() => modifierBackendDeal(sale.id, {
+      client_name:      (fd.get('client_name') as string) ?? '',
+      date_debut:       fd.get('date_debut') as string,
+      closer_id:        (fd.get('closer_id') as string) || null,
+      setter_id:        (fd.get('setter_id') as string) || null,
+      methode_paiement: (fd.get('methode_paiement') as string) || null,
+      notes:            ((fd.get('notes') as string) ?? '').trim() || null,
+    }), true)
+  }
+
+  const supprimer = () => {
+    if (!window.confirm(`Supprimer la vente de ${sale.client_name} et tous ses versements ? Cette action est définitive.`)) return
+    run(() => supprimerBackendDeal(sale.id), true)
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <h2 className="text-gray-900 font-semibold text-base mb-5">Modifier la vente — {sale.client_name}</h2>
+
+        <form onSubmit={saveDeal} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Nom de la cliente *</label>
+              <input name="client_name" defaultValue={sale.client_name} className={INPUT} required />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Date de la vente *</label>
+              <input name="date_debut" type="date" defaultValue={sale.date_debut} className={INPUT} required />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Closer</label>
+              <select name="closer_id" defaultValue={sale.closer_id ?? ''} className={INPUT}>
+                <option value="">—</option>
+                {closers.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Setter</label>
+              <select name="setter_id" defaultValue={sale.setter_id ?? ''} className={INPUT}>
+                <option value="">—</option>
+                {setters.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Méthode</label>
+              <select name="methode_paiement" defaultValue={sale.methode_paiement ?? ''} className={INPUT}>
+                <option value="">—</option>
+                {METHODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
+            <input name="notes" defaultValue={sale.notes ?? ''} className={INPUT} />
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={pending} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 flex items-center gap-2 shadow-sm">
+              {pending && <Loader2 size={13} className="animate-spin" />}Enregistrer la vente
+            </button>
+          </div>
+        </form>
+
+        <div className="border-t border-gray-100 mt-5 pt-4">
+          <h3 className="text-sm font-semibold text-gray-900 mb-2">Versements (montants avant taxes)</h3>
+          <div className="space-y-2">
+            {occs.map(o => <LigneVersement key={o.id} occ={o} pending={pending} run={run} seul={occs.length === 1} />)}
+          </div>
+          <AjoutVersement saleId={sale.id} pending={pending} run={run} />
+        </div>
+
+        {error && <p className="text-red-600 text-xs bg-red-50 rounded-lg px-3 py-2 mt-4">{error}</p>}
+
+        <div className="flex justify-between gap-3 pt-5">
+          <button type="button" onClick={supprimer} disabled={pending} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
+            <Trash2 size={13} />Supprimer la vente
+          </button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-700">Fermer</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LigneVersement({ occ, pending, run, seul }: {
+  occ: BackendOccurrence; pending: boolean; seul: boolean
+  run: (fn: () => Promise<void>) => void
+}) {
+  const [montant, setMontant] = useState(String(occ.recu ? (occ.montant_recu ?? occ.montant_attendu) : occ.montant_attendu))
+  const [date, setDate] = useState(occ.date_attendue)
+  const [recu, setRecu] = useState(occ.recu)
+  const [dateRecue, setDateRecue] = useState(occ.date_recue ?? '')
+  const modifie = Number(montant) !== Number(occ.recu ? (occ.montant_recu ?? occ.montant_attendu) : occ.montant_attendu)
+    || date !== occ.date_attendue || recu !== occ.recu || (recu && dateRecue !== (occ.date_recue ?? ''))
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 p-2">
+      <input type="date" value={date} onChange={e => setDate(e.target.value)} className="border border-gray-200 rounded-md px-2 py-1 text-sm text-gray-900" title="Date prévue" />
+      <input type="number" min="0.01" step="0.01" value={montant} onChange={e => setMontant(e.target.value)} className="w-28 border border-gray-200 rounded-md px-2 py-1 text-sm text-gray-900 text-right" title="Montant avant taxes" />
+      <span className="text-xs text-gray-400">$</span>
+      <label className="flex items-center gap-1 text-xs text-gray-600 ml-2">
+        <input type="checkbox" checked={recu} onChange={e => setRecu(e.target.checked)} />Reçu
+      </label>
+      {recu && (
+        <input type="date" value={dateRecue} onChange={e => setDateRecue(e.target.value)} className="border border-gray-200 rounded-md px-2 py-1 text-sm text-gray-900" title="Date reçue" />
+      )}
+      <div className="ml-auto flex gap-1">
+        {modifie && (
+          <button
+            type="button" disabled={pending}
+            onClick={() => run(() => modifierVersementBackend(occ.id, { montant: Number(montant), date_attendue: date, recu, date_recue: recu ? (dateRecue || null) : null }))}
+            className="px-2.5 py-1 rounded-md bg-violet-600 text-white text-xs font-medium hover:bg-violet-700 disabled:opacity-50"
+          >
+            Enregistrer
+          </button>
+        )}
+        {!seul && (
+          <button
+            type="button" disabled={pending} title="Supprimer ce versement"
+            onClick={() => { if (window.confirm('Supprimer ce versement ?')) run(() => supprimerVersementBackend(occ.id)) }}
+            className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-50"
+          >
+            <Trash2 size={13} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AjoutVersement({ saleId, pending, run }: { saleId: string; pending: boolean; run: (fn: () => Promise<void>) => void }) {
+  const [montant, setMontant] = useState('')
+  const [date, setDate] = useState('')
+  return (
+    <div className="flex flex-wrap items-center gap-2 mt-3">
+      <span className="text-xs text-gray-500">Ajouter un versement :</span>
+      <input type="date" value={date} onChange={e => setDate(e.target.value)} className="border border-gray-200 rounded-md px-2 py-1 text-sm text-gray-900" />
+      <input type="number" min="0.01" step="0.01" placeholder="Montant" value={montant} onChange={e => setMontant(e.target.value)} className="w-28 border border-gray-200 rounded-md px-2 py-1 text-sm text-gray-900 text-right" />
+      <button
+        type="button" disabled={pending || !date || !(Number(montant) > 0)}
+        onClick={() => run(async () => { await ajouterVersementBackend(saleId, { montant: Number(montant), date_attendue: date }); setMontant(''); setDate('') })}
+        className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-gray-200 text-xs font-medium text-gray-700 hover:border-violet-400 disabled:opacity-40"
+      >
+        <Plus size={12} />Ajouter
+      </button>
     </div>
   )
 }
