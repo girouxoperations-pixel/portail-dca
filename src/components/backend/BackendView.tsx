@@ -66,7 +66,7 @@ type TabId = 'succession' | 'formation' | 'backend'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ entries, deals, people, formationClients, isAdmin, canEnterStats }: BackendViewProps) {
+export default function BackendView({ entries, deals, people, formationClients, canEnterStats }: BackendViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
@@ -91,7 +91,7 @@ export default function BackendView({ entries, deals, people, formationClients, 
 
       {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={canEnterStats} />}
       {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
-      {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={isAdmin} />}
+      {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={canEnterStats} />}
     </div>
   )
 }
