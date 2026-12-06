@@ -57,6 +57,11 @@ function weekEndSat(weekEnd: string): string {
   return d.toISOString().split('T')[0]
 }
 
+// Un versement récurrent (type « recurring » ou note « Récurrent… » / « Versement récurrent… ») ne compte jamais.
+function estRecurrent(e: { close_type: string | null; notes: string | null }): boolean {
+  return e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement récurrent')
+}
+
 export async function getCashJoueuses(weekStart: string, weekEnd: string): Promise<{
   closerCash: Record<string, number>
   setterCash: Record<string, number>
@@ -65,7 +70,7 @@ export async function getCashJoueuses(weekStart: string, weekEnd: string): Promi
 
   const { data: entries } = await db
     .from('cash_entries')
-    .select('closed_by, set_by, collected, close_type, notes, recurring_occurrences(recurring_deals(date_debut))')
+    .select('closed_by, set_by, collected, close_type, notes')
     .gte('entry_date', weekStart)
     .lte('entry_date', weekEndSat(weekEnd))
     .eq('is_refunded', false)
@@ -74,15 +79,9 @@ export async function getCashJoueuses(weekStart: string, weekEnd: string): Promi
   const setterCash: Record<string, number> = {}
 
   for (const e of entries ?? []) {
-    if (e.close_type === 'recurring') {
-      // Include only if the deal started during this week (new sale installments)
-      const occ = (e.recurring_occurrences as unknown as { recurring_deals: { date_debut: string }[] | null }[] | null)?.[0]
-      const dealDateDebut = occ?.recurring_deals?.[0]?.date_debut
-      if (!dealDateDebut || dealDateDebut < weekStart) continue
-    } else {
-      // Legacy note-based filter for non-recurring entries
-      if (e.notes?.startsWith('Récurrent') || e.notes?.startsWith('Versement récurrent')) continue
-    }
+    // Hunting Season : seulement le nouveau cash collect. Aucun versement récurrent ne compte,
+    // même si le plan a commencé cette semaine.
+    if (estRecurrent(e)) continue
 
     if (e.closed_by) closerCash[e.closed_by] = (closerCash[e.closed_by] ?? 0) + (e.collected ?? 0)
     if (e.set_by)    setterCash[e.set_by]    = (setterCash[e.set_by]    ?? 0) + (e.collected ?? 0)
@@ -114,22 +113,14 @@ export async function getCashBreakdown(
 
   const { data: entries } = await db
     .from('cash_entries')
-    .select('id, client_name, entry_date, collected, close_type, notes, recurring_occurrences(recurring_deals(date_debut))')
+    .select('id, client_name, entry_date, collected, close_type, notes')
     .eq(col, profileId)
     .gte('entry_date', weekStart)
     .lte('entry_date', weekEndSat(weekEnd))
     .eq('is_refunded', false)
     .order('entry_date', { ascending: true })
 
-  return (entries ?? []).filter(e => {
-    if (e.close_type === 'recurring') {
-      const occ = (e.recurring_occurrences as unknown as { recurring_deals: { date_debut: string }[] | null }[] | null)?.[0]
-      const dealDateDebut = occ?.recurring_deals?.[0]?.date_debut
-      return !!dealDateDebut && dealDateDebut >= weekStart
-    }
-    if (e.notes?.startsWith('Récurrent') || e.notes?.startsWith('Versement récurrent')) return false
-    return true
-  }).map(e => ({
+  return (entries ?? []).filter(e => !estRecurrent(e)).map(e => ({
     id:          e.id,
     client_name: e.client_name,
     entry_date:  e.entry_date,
