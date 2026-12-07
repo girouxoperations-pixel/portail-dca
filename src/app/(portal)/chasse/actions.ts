@@ -62,11 +62,18 @@ function estRecurrent(e: { close_type: string | null; notes: string | null }): b
   return e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement récurrent')
 }
 
+// TWIST de la semaine : closer dont les deals ne comptent pas pour les setters (null = pas de twist)
+async function closerExcluTwist(db: ReturnType<typeof createAdminClient>, weekStart: string): Promise<string | null> {
+  const { data } = await db.from('chasse_weeks').select('twist_exclure_closer').eq('week_start', weekStart).maybeSingle()
+  return (data?.twist_exclure_closer as string | null) ?? null
+}
+
 export async function getCashJoueuses(weekStart: string, weekEnd: string): Promise<{
   closerCash: Record<string, number>
   setterCash: Record<string, number>
 }> {
   const db = createAdminClient()
+  const exclu = await closerExcluTwist(db, weekStart)
 
   const { data: entries } = await db
     .from('cash_entries')
@@ -84,7 +91,8 @@ export async function getCashJoueuses(weekStart: string, weekEnd: string): Promi
     if (estRecurrent(e)) continue
 
     if (e.closed_by) closerCash[e.closed_by] = (closerCash[e.closed_by] ?? 0) + (e.collected ?? 0)
-    if (e.set_by)    setterCash[e.set_by]    = (setterCash[e.set_by]    ?? 0) + (e.collected ?? 0)
+    // TWIST : le cash d'un deal de la closer exclue ne compte pas pour la setter
+    if (e.set_by && !(exclu && e.closed_by === exclu)) setterCash[e.set_by] = (setterCash[e.set_by] ?? 0) + (e.collected ?? 0)
   }
 
   return { closerCash, setterCash }
@@ -110,17 +118,18 @@ export async function getCashBreakdown(
   const db = createAdminClient()
 
   const col = groupe === 'closer' ? 'closed_by' : 'set_by'
+  const exclu = groupe === 'setter' ? await closerExcluTwist(db, weekStart) : null
 
   const { data: entries } = await db
     .from('cash_entries')
-    .select('id, client_name, entry_date, collected, close_type, notes')
+    .select('id, client_name, entry_date, collected, close_type, notes, closed_by')
     .eq(col, profileId)
     .gte('entry_date', weekStart)
     .lte('entry_date', weekEndSat(weekEnd))
     .eq('is_refunded', false)
     .order('entry_date', { ascending: true })
 
-  return (entries ?? []).filter(e => !estRecurrent(e)).map(e => ({
+  return (entries ?? []).filter(e => !estRecurrent(e) && !(exclu && e.closed_by === exclu)).map(e => ({
     id:          e.id,
     client_name: e.client_name,
     entry_date:  e.entry_date,
@@ -161,6 +170,30 @@ export async function sauvegarderOverride(
 }
 
 // ── Confirmer la semaine ──────────────────────────────────────────────
+
+// ── TWIST ─────────────────────────────────────────────────────────────
+// Le nouveau cash collect des setters venant des deals d'une closer ne compte pas pour la semaine.
+
+export async function activerTwist(weekId: string, closerProfileId: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  const { data: w } = await db.from('chasse_weeks').select('status').eq('id', weekId).single()
+  if (w?.status === 'confirmed') throw new Error('Semaine déjà confirmée : le twist ne peut plus changer le résultat')
+  const { error } = await db.from('chasse_weeks')
+    .update({ twist_exclure_closer: closerProfileId, twist_active_le: new Date().toISOString() }).eq('id', weekId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/chasse')
+}
+
+export async function annulerTwist(weekId: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  const { data: w } = await db.from('chasse_weeks').select('status').eq('id', weekId).single()
+  if (w?.status === 'confirmed') throw new Error('Semaine déjà confirmée')
+  const { error } = await db.from('chasse_weeks').update({ twist_exclure_closer: null, twist_active_le: null }).eq('id', weekId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/chasse')
+}
 
 export async function confirmerSemaine(weekId: string, weekStart: string, weekEnd: string) {
   const adminId = await requireAdmin()
