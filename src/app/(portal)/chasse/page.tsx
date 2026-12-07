@@ -16,9 +16,14 @@ export default async function ChassePage() {
       getCSMCompetition().catch(() => []),
     ])
     const todayStr = new Date().toISOString().split('T')[0]
+    // Même choix de semaine que l'écran (ChassView) : semaine active, sinon celle qui contient aujourd'hui,
+    // sinon la première semaine pas encore confirmée. Sans ce dernier cas, la fin de semaine (samedi-dimanche,
+    // entre deux semaines) n'avait aucune semaine et le cash s'affichait à 0 $.
+    const semaines = [...(data.weeks ?? [])].sort((a, b) => a.week_number - b.week_number)
     const currentWeek =
-      (data.weeks ?? []).find(w => w.status === 'active') ??
-      (data.weeks ?? []).find(w => w.week_start <= todayStr && w.week_end >= todayStr)
+      [...semaines].reverse().find(w => w.status === 'active') ??
+      semaines.find(w => w.week_start <= todayStr && w.week_end >= todayStr) ??
+      semaines.find(w => w.status === 'pending')
     const cashSemaine = currentWeek
       ? await getCashJoueuses(currentWeek.week_start, currentWeek.week_end)
       : { closerCash: {} as Record<string, number>, setterCash: {} as Record<string, number> }
