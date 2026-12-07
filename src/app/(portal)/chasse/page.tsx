@@ -15,7 +15,8 @@ export default async function ChassePage() {
       getChassData(),
       getCSMCompetition().catch(() => []),
     ])
-    const todayStr = new Date().toISOString().split('T')[0]
+    // Date du jour à Montréal (pas en UTC : le soir, l'UTC est déjà le lendemain)
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date())
     // Même choix de semaine que l'écran (ChassView) : semaine active, sinon celle qui contient aujourd'hui,
     // sinon la première semaine pas encore confirmée. Sans ce dernier cas, la fin de semaine (samedi-dimanche,
     // entre deux semaines) n'avait aucune semaine et le cash s'affichait à 0 $.
@@ -49,6 +50,7 @@ export default async function ChassePage() {
         csmCompetition={csmCompetition}
         isAdmin={data.isAdmin}
         userId={data.userId}
+        semaineCouranteId={currentWeek?.id ?? null}
         closerCashMap={cashSemaine.closerCash}
         setterCashMap={cashSemaine.setterCash}
       />
