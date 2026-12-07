@@ -8,6 +8,7 @@ import DuelCard            from './DuelCard'
 import Standings           from './Standings'
 import AdminPanel          from './AdminPanel'
 import CashBreakdownModal  from './CashBreakdownModal'
+import TwistBox            from './TwistBox'
 import type { WEEKS } from '@/lib/chasse/types'
 import { classerJoueuses, cashEffectif, type PlayerScore } from '@/lib/chasse/engine'
 
@@ -22,6 +23,7 @@ interface Player {
 interface Week {
   id: string; week_number: number; week_start: string; week_end: string
   month: number; status: string
+  twist_exclure_closer?: string | null
 }
 
 interface Duel {
@@ -277,6 +279,27 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
           )}
         </div>
       </div>
+
+      {/* TWIST */}
+      {currentWeek && (() => {
+        const twistId = currentWeek.twist_exclure_closer ?? null
+        const nomDe = (pid: string | null) => {
+          const p = players.find(x => x.profile_id === pid)
+          return p?.profiles?.full_name?.split(' ')[0] ?? null
+        }
+        return (
+          <TwistBox
+            weekId={currentWeek.id}
+            weekNumber={currentWeek.week_number}
+            weekConfirmed={currentWeek.status === 'confirmed'}
+            isAdmin={isAdmin}
+            closers={players.filter(p => p.groupe === 'closer' && p.status === 'active')
+              .map(p => ({ profile_id: p.profile_id, nom: p.profiles?.full_name ?? '?' }))}
+            twistCloserId={twistId}
+            twistCloserNom={nomDe(twistId)}
+          />
+        )
+      })()}
 
       {/* Onglets */}
       <div className="flex gap-1 bg-stone-900/50 p-1 rounded-xl">
