@@ -23,6 +23,8 @@ export default async function ChassePage() {
     const semaines = [...(data.weeks ?? [])].sort((a, b) => a.week_number - b.week_number)
     const currentWeek =
       [...semaines].reverse().find(w => w.status === 'active') ??
+      // Une semaine terminée mais pas encore confirmée reste affichée jusqu'à sa confirmation
+      semaines.find(w => w.status === 'pending' && w.week_start <= todayStr) ??
       semaines.find(w => w.week_start <= todayStr && w.week_end >= todayStr) ??
       semaines.find(w => w.status === 'pending')
     const cashSemaine = currentWeek
