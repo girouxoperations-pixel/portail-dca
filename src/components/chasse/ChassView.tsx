@@ -68,6 +68,7 @@ interface Props {
   csmCompetition: CSMCompetitionRow[]
   isAdmin:        boolean
   userId:         string
+  semaineCouranteId?: string | null
   closerCashMap:  Record<string, number>
   setterCashMap:  Record<string, number>
 }
@@ -78,7 +79,7 @@ const dollar = (n: number) =>
 
 // ── Composant principal ────────────────────────────────────────────────
 
-export default function ChassView({ config, players, weeks, duels, monthlyResults, setterResults, csmCompetition, isAdmin, userId, closerCashMap, setterCashMap }: Props) {
+export default function ChassView({ config, players, weeks, duels, monthlyResults, setterResults, csmCompetition, isAdmin, userId, semaineCouranteId, closerCashMap, setterCashMap }: Props) {
   const showCash   = config?.show_cash ?? false
   const [tab, setTab] = useState<'duels' | 'classement' | 'bracket' | 'historique'>('duels')
   const [viewMonth, setViewMonth] = useState<number | null>(null)
@@ -107,15 +108,19 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
 
   // Semaine courante / prochaine
   const now    = new Date()
-  const todayS = now.toISOString().split('T')[0]
+  // Date du jour à Montréal (pas en UTC : le soir, l'UTC est déjà le lendemain)
+  const todayS = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date())
 
   const currentWeek = useMemo(() => {
+    // La page serveur a choisi la semaine dont elle a chargé le cash : on affiche exactement celle-là
+    const choisie = semaineCouranteId ? weeks.find(w => w.id === semaineCouranteId) : undefined
+    if (choisie) return choisie
     // Si plusieurs semaines sont 'active', prendre la plus récente
     const actives = weeks.filter(w => w.status === 'active').sort((a, b) => b.week_number - a.week_number)
     if (actives.length > 0) return actives[0]
     return weeks.find(w => w.week_start <= todayS && w.week_end >= todayS) ??
            weeks.find(w => w.status === 'pending')
-  }, [weeks, todayS])
+  }, [weeks, todayS, semaineCouranteId])
 
   const currentMonth = currentWeek?.month ?? 10
 
