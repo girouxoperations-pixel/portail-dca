@@ -31,6 +31,12 @@ export default async function ChassePage() {
       ? await getCashJoueuses(currentWeek.week_start, currentWeek.week_end)
       : { closerCash: {} as Record<string, number>, setterCash: {} as Record<string, number> }
 
+    // Grande Finale (semaines 10-11) : cash cumulé depuis le début de la finale
+    const debutFinale = semaines.find(w => w.week_number === 10)
+    const cashFinale = currentWeek && debutFinale && currentWeek.week_number >= 10
+      ? await getCashJoueuses(debutFinale.week_start, currentWeek.week_end)
+      : null
+
     const allWeeks = data.weeks ?? []
     const confirmedAndActiveIds = new Set(
       allWeeks.filter(w => w.status === 'confirmed' || w.status === 'active').map(w => w.id)
@@ -55,6 +61,7 @@ export default async function ChassePage() {
         semaineCouranteId={currentWeek?.id ?? null}
         closerCashMap={cashSemaine.closerCash}
         setterCashMap={cashSemaine.setterCash}
+        cashFinale={cashFinale}
       />
     )
   } catch {

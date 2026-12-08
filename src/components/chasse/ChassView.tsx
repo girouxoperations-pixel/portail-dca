@@ -73,6 +73,7 @@ interface Props {
   semaineCouranteId?: string | null
   closerCashMap:  Record<string, number>
   setterCashMap:  Record<string, number>
+  cashFinale?:    { closerCash: Record<string, number>; setterCash: Record<string, number> } | null
 }
 
 const MONTH_LABELS: Record<number, string> = { 10: 'Octobre', 11: 'Novembre', 12: 'Décembre' }
@@ -81,7 +82,7 @@ const dollar = (n: number) =>
 
 // ── Composant principal ────────────────────────────────────────────────
 
-export default function ChassView({ config, players, weeks, duels, monthlyResults, setterResults, csmCompetition, isAdmin, userId, semaineCouranteId, closerCashMap, setterCashMap }: Props) {
+export default function ChassView({ config, players, weeks, duels, monthlyResults, setterResults, csmCompetition, isAdmin, userId, semaineCouranteId, closerCashMap, setterCashMap, cashFinale }: Props) {
   const showCash   = config?.show_cash ?? false
   const [tab, setTab] = useState<'duels' | 'classement' | 'bracket' | 'historique'>('duels')
   const [viewMonth, setViewMonth] = useState<number | null>(null)
@@ -166,6 +167,8 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
   )
 
   const isNovDec = displayMonth >= 11
+  // Grande Finale : semaines 10 et 11 (7 au 18 décembre), les 2 finalistes encore actives
+  const isFinale = (currentWeek?.week_number ?? 0) >= 10
 
   // Calcul des scores pour les closers (format duel — Octobre)
   function computeCloserScores(): PlayerScore[] {
@@ -329,8 +332,59 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
         <div className="space-y-6">
           {currentWeek ? (
             <>
+              {/* ── Grande Finale : 1 contre 1 sur 2 semaines ────────── */}
+              {isFinale && (() => {
+                const finalistes = players.filter(p => p.status === 'active' || p.status === 'champion')
+                const voirCash = showCash || isAdmin
+                const rows = finalistes.map(p => {
+                  const map = p.groupe === 'closer' ? cashFinale?.closerCash : cashFinale?.setterCash
+                  return {
+                    id: p.id,
+                    profile_id: p.profile_id,
+                    nom: p.profiles?.full_name?.split(' ')[0] ?? '?',
+                    groupe: p.groupe as 'closer' | 'setter',
+                    total: map?.[p.profile_id] ?? 0,
+                    semaine: getCash(p.id, p.groupe),
+                    champion: p.status === 'champion',
+                  }
+                }).sort((a, b) => b.total - a.total)
+                const enTete = rows.length === 2 && rows[0].total > rows[1].total ? rows[0].id : null
+                return (
+                  <div className="rounded-2xl border border-amber-600/60 overflow-hidden" style={{ background: 'linear-gradient(135deg, #2a1d08, #4a3210)' }}>
+                    <div className="px-5 py-4 text-center border-b border-amber-700/40">
+                      <p className="text-lg font-bold text-amber-200">👑 Grande Finale</p>
+                      <p className="text-xs text-amber-400 mt-0.5">7 au 18 décembre · cash collecté cumulé sur les 2 semaines</p>
+                    </div>
+                    <div className="grid grid-cols-2 divide-x divide-amber-800/40">
+                      {rows.map(r => (
+                        <button
+                          key={r.id}
+                          onClick={() => setBreakdown({ profileId: r.profile_id, nom: r.nom, groupe: r.groupe })}
+                          className="px-4 py-6 text-center hover:bg-amber-900/20 transition-colors"
+                        >
+                          <p className="text-3xl">{r.groupe === 'closer' ? '🏹' : '📞'}</p>
+                          <p className="text-xl font-bold text-amber-100 mt-2">{r.nom}</p>
+                          <p className="text-[10px] uppercase tracking-wider text-amber-500">{r.groupe === 'closer' ? 'Closer' : 'Setter'}</p>
+                          {voirCash && (
+                            <>
+                              <p className="text-2xl font-mono font-bold text-amber-200 mt-3">{dollar(r.total)}</p>
+                              <p className="text-[11px] text-stone-400">cette semaine : {dollar(r.semaine)}</p>
+                            </>
+                          )}
+                          {r.champion && <p className="mt-2 text-xs font-bold text-amber-300">👑 Queen of She Closes</p>}
+                          {!r.champion && voirCash && enTete === r.id && <p className="mt-2 text-[11px] font-semibold text-emerald-400">En tête</p>}
+                        </button>
+                      ))}
+                    </div>
+                    {rows.length === 2 && (
+                      <p className="text-center text-xs font-bold text-amber-500 pb-3 -mt-1">VS</p>
+                    )}
+                  </div>
+                )
+              })()}
+
               {/* ── Nov/Dec : groupe combiné ──────────────────────────── */}
-              {isNovDec && (() => {
+              {isNovDec && !isFinale && (() => {
                 const activeAll = players.filter(p => p.status === 'active')
                 const weekCombined = setterResults.filter(r => r.week_id === currentWeek.id && r.is_confirmed)
                 const isCombinedConfirmed = weekCombined.length > 0
@@ -694,8 +748,8 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
             )
           })}
           <div className="border-t border-amber-800 pt-4 text-center">
-            <p className="text-sm text-amber-300 font-bold">👑 Grande Finale · 14–18 déc.</p>
-            <p className="text-xs text-stone-400 mt-1">Meilleure closer vs meilleure setter</p>
+            <p className="text-sm text-amber-300 font-bold">👑 Grande Finale · 7–18 déc.</p>
+            <p className="text-xs text-stone-400 mt-1">Shanny (closer) vs Mélika (setter) · cash cumulé sur 2 semaines</p>
           </div>
         </div>
       )}
