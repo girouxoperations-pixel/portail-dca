@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import {
   TrendingUp, GraduationCap, CheckCircle2,
-  Search, AlertCircle, BarChart2,
+  Search, AlertCircle, BarChart2, Users,
 } from 'lucide-react'
 import BackendSalesTab, { type Person, type BackendSale } from './BackendSalesTab'
 import BackendSuccessionTab, { type BackendEntry } from './BackendSuccessionTab'
+import BackendClientsTab from './BackendClientsTab'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ function MethBadge({ m }: { m: string | null }) {
   return <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${cls}`}>{label}</span>
 }
 
-type TabId = 'succession' | 'formation' | 'backend'
+type TabId = 'succession' | 'formation' | 'backend' | 'clients'
 
 // ── Main view ────────────────────────────────────────────────────
 
@@ -87,11 +88,13 @@ export default function BackendView({ entries, deals, people, formationClients, 
         <TabBtn id="succession" active={activeTab === 'succession'} onClick={() => setActiveTab('succession')} icon={<BarChart2 size={14} />}   label="Succession" />
         <TabBtn id="formation"  active={activeTab === 'formation'}  onClick={() => setActiveTab('formation')}  icon={<GraduationCap size={14} />} label="Formation" />
         <TabBtn id="backend"    active={activeTab === 'backend'}    onClick={() => setActiveTab('backend')}    icon={<TrendingUp size={14} />}    label="Produit backend" />
+        <TabBtn id="clients"    active={activeTab === 'clients'}    onClick={() => setActiveTab('clients')}    icon={<Users size={14} />}         label="Clients" />
       </div>
 
       {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={canEnterStats} />}
       {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
       {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={canEnterStats} />}
+      {activeTab === 'clients'    && <BackendClientsTab clients={deals} people={people} />}
     </div>
   )
 }
