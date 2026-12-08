@@ -41,6 +41,11 @@ export default async function BackendPage() {
     .eq('is_backend', true)
     .order('date_debut', { ascending: false })
 
+  const [{ data: suivis }, { data: notes }] = await Promise.all([
+    db.from('backend_suivis').select('*'),
+    db.from('backend_notes').select('id, deal_id, texte, auteur_id, created_at').order('created_at', { ascending: false }),
+  ])
+
   const { data: people } = await db
     .from('profiles')
     .select('id, full_name, role, roles')
@@ -146,6 +151,9 @@ export default async function BackendPage() {
       formationClients={allFormationClients}
       isAdmin={isAdmin}
       canEnterStats={canEnterStats}
+      suivis={suivis ?? []}
+      notes={notes ?? []}
+      userId={user.id}
     />
   )
 }

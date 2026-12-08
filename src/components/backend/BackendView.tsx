@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import BackendSalesTab, { type Person, type BackendSale } from './BackendSalesTab'
 import BackendSuccessionTab, { type BackendEntry } from './BackendSuccessionTab'
-import BackendClientsTab from './BackendClientsTab'
+import BackendClientsTab, { type SuiviCsm, type NoteBackend } from './BackendClientsTab'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -33,6 +33,9 @@ interface BackendViewProps {
   formationClients: FormationClient[]
   isAdmin: boolean
   canEnterStats: boolean
+  suivis: SuiviCsm[]
+  notes: NoteBackend[]
+  userId: string
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -67,7 +70,7 @@ type TabId = 'succession' | 'formation' | 'backend' | 'clients'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ entries, deals, people, formationClients, canEnterStats }: BackendViewProps) {
+export default function BackendView({ entries, deals, people, formationClients, isAdmin, canEnterStats, suivis, notes, userId }: BackendViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
@@ -94,7 +97,7 @@ export default function BackendView({ entries, deals, people, formationClients, 
       {activeTab === 'succession' && <BackendSuccessionTab entries={entries} isAdmin={canEnterStats} />}
       {activeTab === 'formation'  && <FormationTab clients={formationClients} />}
       {activeTab === 'backend'    && <BackendSalesTab sales={deals} people={people} isAdmin={canEnterStats} />}
-      {activeTab === 'clients'    && <BackendClientsTab clients={deals} people={people} />}
+      {activeTab === 'clients'    && <BackendClientsTab clients={deals} people={people} suivis={suivis} notes={notes} userId={userId} isAdmin={isAdmin} />}
     </div>
   )
 }
