@@ -20,6 +20,7 @@ import {
   ClipboardList,
   GraduationCap,
   TrendingUp,
+  Landmark,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -46,6 +47,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Paie',        href: '/payes',        icon: Banknote        },
     { label: 'Récurrents',  href: '/recurrents',   icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',         icon: Wallet          },
+    { label: 'À déposer',   href: '/depot',        icon: Landmark        },
     { label: 'Alveo',       href: '/alveo',        icon: CreditCard      },
     { label: 'Backend',     href: '/backend',      icon: TrendingUp      },
     { label: 'Suivi client', href: '/suivi-client', icon: HeartHandshake  },
@@ -63,6 +65,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Paie',         href: '/payes',      icon: Banknote        },
     { label: 'Récurrents',   href: '/recurrents', icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',       icon: Wallet          },
+    { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Backend',      href: '/backend',    icon: TrendingUp      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
@@ -76,6 +79,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Ma Paie',      href: '/payes',      icon: Banknote        },
     { label: 'Récurrents',   href: '/recurrents', icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',       icon: Wallet          },
+    { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
     { label: 'Analyseur',    href: '/analyseur',  icon: Mic             },
