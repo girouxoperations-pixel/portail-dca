@@ -26,6 +26,7 @@ const PUBLIC_PATHS = ['/login', '/unauthorized', '/reset-password', '/api/cron',
 // ----------------------------------------------------------------
 const ROUTE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: '/cash',         roles: ['admin', 'csm', 'head_csm']                       },
+  { prefix: '/depot',        roles: ['admin', 'csm', 'head_csm']                       },
   { prefix: '/admin',        roles: ['admin', 'csm', 'head_csm']                       },
   { prefix: '/closer',       roles: ['admin', 'csm', 'head_csm', 'closer']             },
   { prefix: '/setter',       roles: ['admin', 'csm', 'head_csm', 'setter']             },
