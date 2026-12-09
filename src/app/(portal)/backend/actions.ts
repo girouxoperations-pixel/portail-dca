@@ -272,3 +272,47 @@ export async function annulerVersementBackend(occurrenceId: string) {
 
   revalidatePath('/backend')
 }
+
+// ── Suivi CSM des clientes backend (SMS 1-2-3 + notes) ───────────
+
+export async function cocherSmsBackend(dealId: string, numero: 1 | 2 | 3, date: string | null) {
+  const userId = await requireAdmin()
+  if (![1, 2, 3].includes(numero)) throw new Error('SMS invalide')
+  if (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date invalide')
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  const { error } = await db.from('backend_suivis').upsert({
+    deal_id: dealId,
+    [`sms${numero}_le`]:  date,
+    [`sms${numero}_par`]: date ? userId : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'deal_id' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function ajouterNoteBackend(dealId: string, texte: string) {
+  const userId = await requireAdmin()
+  const t = texte.trim()
+  if (!t) throw new Error('Note vide')
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  const { error } = await db.from('backend_notes').insert({ deal_id: dealId, texte: t, auteur_id: userId })
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function supprimerNoteBackend(noteId: string) {
+  const userId = await requireAdmin()
+  const db = createAdminClient()
+  const { data: note } = await db.from('backend_notes').select('auteur_id').eq('id', noteId).single()
+  if (!note) throw new Error('Note introuvable')
+  if (note.auteur_id !== userId) {
+    const { data: profil } = await db.from('profiles').select('role, roles').eq('id', userId).single()
+    const roles = [profil?.role, ...((profil?.roles ?? []) as string[])]
+    if (!roles.some(r => r === 'admin' || r === 'head_csm')) throw new Error('Seule l’autrice ou une admin peut supprimer cette note')
+  }
+  const { error } = await db.from('backend_notes').delete().eq('id', noteId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
