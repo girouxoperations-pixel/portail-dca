@@ -135,6 +135,48 @@ export async function modifierNoms(dealId: string, setterName: string, closerNam
   revalidatePath('/alveo')
 }
 
+export async function modifierMontant(dealId: string, montant: number) {
+  await requireAdminOrCsm()
+  const db = createAdminClient()
+  const m = Math.round(Number(montant) * 100) / 100
+  if (!(m > 0)) throw new Error('Montant invalide')
+
+  const { data: deal } = await db.from('alveo_deals')
+    .select('setter_name, closer_name, cash_entry_id').eq('id', dealId).single()
+  if (!deal) throw new Error('Deal introuvable')
+  if (deal.cash_entry_id) throw new Error('Ce deal est lié à Cash / Stats : modifie le montant là-bas')
+
+  const commS = deal.setter_name ? Math.round(m * 0.05 * 100) / 100 : 0
+  const commC = deal.closer_name ? Math.round(m * 0.10 * 100) / 100 : 0
+
+  const { error } = await db.from('alveo_deals').update({
+    montant: m, commission_setter: commS, commission_closer: commC,
+  }).eq('id', dealId)
+  if (error) throw new Error(error.message)
+
+  // Les versements de commission non payés sont recalculés (le déjà payé ne bouge pas)
+  const { data: pays } = await db.from('alveo_payments')
+    .select('id, person_role, amount, paid').eq('deal_id', dealId)
+  for (const role of ['setter', 'closer'] as const) {
+    const liste = (pays ?? []).filter(p => p.person_role === role)
+    const nonPayes = liste.filter(p => !p.paid)
+    if (!nonPayes.length) continue
+    const dejaPaye = liste.filter(p => p.paid).reduce((t, p) => t + Number(p.amount), 0)
+    const reste = Math.max(0, (role === 'setter' ? commS : commC) - dejaPaye)
+    const part = Math.round((reste / nonPayes.length) * 100) / 100
+    for (const [i, p] of nonPayes.entries()) {
+      // Le dernier versement absorbe l'écart d'arrondi
+      const amount = i === nonPayes.length - 1
+        ? Math.round((reste - part * (nonPayes.length - 1)) * 100) / 100
+        : part
+      await db.from('alveo_payments').update({ amount }).eq('id', p.id)
+    }
+  }
+
+  revalidatePath('/alveo')
+  revalidatePath('/payes')
+}
+
 export async function modifierCollected(dealId: string, collected: number) {
   await requireAdminOrCsm()
   const db = createAdminClient()

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import {
   ajouterDeal,
   modifierCollected,
+  modifierMontant,
   modifierNoms,
   toggleRoleComplet,
   toggleFondsCollectes,
@@ -332,6 +333,8 @@ function DealRow({ deal, isAdmin, onRefund, onRestore }: { deal: Deal; isAdmin: 
   const [expanded, setExpanded]       = useState(false)
   const [editCollected, setEditCollected] = useState(false)
   const [collectedVal, setCollectedVal]   = useState(String(deal.collected))
+  const [editMontant, setEditMontant]     = useState(false)
+  const [montantVal, setMontantVal]       = useState(String(deal.montant))
   const [editNoms, setEditNoms]           = useState(false)
   const [setterVal, setSetterVal]         = useState(deal.setter_name ?? '')
   const [closerVal, setCloserVal]         = useState(deal.closer_name ?? '')
@@ -356,6 +359,19 @@ function DealRow({ deal, isAdmin, onRefund, onRestore }: { deal: Deal; isAdmin: 
     ...deal,
     commission_setter: commSetterEffectif,
     commission_closer: commCloserEffectif,
+  }
+
+  function saveMontant() {
+    const val = parseFloat(montantVal.replace(',', '.'))
+    if (!isNaN(val) && val > 0 && val !== deal.montant) {
+      startTransition(async () => {
+        try { await modifierMontant(deal.id, val) }
+        catch (e) { alert(e instanceof Error ? e.message : 'Erreur') }
+      })
+    } else {
+      setMontantVal(String(deal.montant))
+    }
+    setEditMontant(false)
   }
 
   function saveCollected() {
@@ -477,7 +493,31 @@ function DealRow({ deal, isAdmin, onRefund, onRestore }: { deal: Deal; isAdmin: 
 
         {/* Montant */}
         <td className="px-3 py-2.5 text-xs text-gray-700 text-right font-mono">
-          {dollar(montantEffectif)}
+          {editMontant && !deal.cash_entry_id ? (
+            <div className="flex items-center gap-1 justify-end">
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                className="w-24 bg-white border border-violet-500 rounded px-2 py-0.5 text-xs text-gray-900 text-right"
+                value={montantVal}
+                onChange={e => setMontantVal(e.target.value)}
+                onBlur={saveMontant}
+                onKeyDown={e => { if (e.key === 'Enter') saveMontant(); if (e.key === 'Escape') { setMontantVal(String(deal.montant)); setEditMontant(false) } }}
+                autoFocus
+              />
+            </div>
+          ) : (
+            <button
+              onClick={() => { if (isAdmin && !deal.cash_entry_id) { setMontantVal(String(deal.montant)); setEditMontant(true) } }}
+              className={isAdmin && !deal.cash_entry_id ? 'font-mono hover:text-violet-500' : 'font-mono cursor-default'}
+              title={isAdmin
+                ? (deal.cash_entry_id ? 'Montant lié à Cash / Stats : modifie-le là-bas' : 'Cliquer pour modifier (commissions recalculées)')
+                : undefined}
+            >
+              {dollar(montantEffectif)}
+            </button>
+          )}
         </td>
 
         {/* Collected */}
@@ -1223,7 +1263,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
         <div className="flex items-center gap-4 mt-4 text-xs text-gray-400">
           <span>· <span className="text-emerald-600 font-medium">✓ Payé</span> = commission payée et ajoutée à la paie</span>
           <span>· <span className="text-amber-600 font-medium">Payer →</span> = cliquer pour payer la commission complète</span>
-          {isAdmin && <span>· Cliquer sur le montant collecté pour le modifier</span>}
+          {isAdmin && <span>· Cliquer sur le montant ou le montant collecté pour le modifier</span>}
         </div>
         </>)}
       </div>
