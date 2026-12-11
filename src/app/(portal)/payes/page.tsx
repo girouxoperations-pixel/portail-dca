@@ -43,6 +43,7 @@ export default async function PayesPage() {
       { data: allProfiles },
       { data: csmCommissions },
       { data: csmProfiles },
+      { data: ventes },
     ] = await Promise.all([
       db.from('paye_entries')
         .select('id, period_label, month, year, client_name, closer_id, setter_id, montant, commission, commission_setter, statut, notes, cash_entries(collected)')
@@ -55,7 +56,23 @@ export default async function PayesPage() {
         .select('id, csm_id, client_name, type, amount, paid, paid_at, month, year, description, created_at')
         .order('created_at', { ascending: false }),
       db.from('profiles').select('id, full_name').or('roles.cs.{csm},roles.cs.{head_csm}'),
+      // Ventes Cash / Stats (dont Alveo) : pour retrouver une cliente sans entrée de paye à rembourser
+      db.from('cash_entries')
+        .select('id, client_name, closed_by, set_by, entry_date, methode')
+        .eq('is_refunded', false)
+        .gte('entry_date', `${annee - 1}-01-01`)
+        .order('entry_date', { ascending: false }),
     ])
+
+    const refundSources = (ventes ?? [])
+      .filter(v => v.client_name && (v.closed_by || v.set_by))
+      .map(v => ({
+        id:          `cash-${v.id}`,
+        client_name: v.client_name as string,
+        closer_id:   (v.closed_by as string | null) ?? null,
+        setter_id:   (v.set_by as string | null) ?? null,
+        label:       `Vente du ${v.entry_date}${v.methode ? ` · ${v.methode}` : ''}`,
+      }))
 
     const entreesNorm = (entrees ?? []).map(e => ({
       ...e,
@@ -74,6 +91,7 @@ export default async function PayesPage() {
         periodeDefaut={periode.label}
         csmCommissions={csmCommissions ?? []}
         csmProfiles={csmProfiles ?? []}
+        refundSources={refundSources}
       />
     )
   }
