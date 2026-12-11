@@ -4,12 +4,14 @@ import { useMemo, useState, useTransition } from 'react'
 import {
   Plus, ChevronDown, ChevronRight, CheckCircle2, Circle, Loader2,
   Wallet, DollarSign, TrendingDown, BarChart3, Zap, Pencil, Trash2,
+  Undo2, RotateCcw,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   creerBackendDeal, marquerVersementBackend, annulerVersementBackend,
   modifierBackendDeal, supprimerBackendDeal, modifierVersementBackend,
   ajouterVersementBackend, supprimerVersementBackend,
+  rembourserBackendDeal, annulerRemboursementBackend,
 } from '@/app/(portal)/backend/actions'
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -35,6 +37,9 @@ export type BackendSale = {
   closer_id: string | null
   setter_id: string | null
   methode_paiement: string | null
+  rembourse_le?: string | null
+  montant_rembourse?: number | null
+  raison_remboursement?: string | null
   recurring_occurrences: BackendOccurrence[]
 }
 
@@ -72,11 +77,16 @@ function planLabel(n: number) {
 
 function totals(s: BackendSale) {
   const occs = s.recurring_occurrences
+  const rembourse = !!s.rembourse_le
   const montant = occs.reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
-  const collecte = occs.filter(o => o.recu).reduce((t, o) => t + (o.montant_recu ?? o.montant_attendu ?? 0), 0)
-  const aCollecter = occs.filter(o => !o.recu).reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
-  const paye = occs.length > 0 && occs.every(o => o.recu)
-  return { montant, collecte, aCollecter, paye, recus: occs.filter(o => o.recu).length, total: occs.length }
+  const collecteBrut = occs.filter(o => o.recu).reduce((t, o) => t + (o.montant_recu ?? o.montant_attendu ?? 0), 0)
+  const montantRembourse = rembourse ? Number(s.montant_rembourse ?? 0) : 0
+  // Cash collecté net : le remboursement est retiré du cash
+  const collecte = collecteBrut - montantRembourse
+  // Une vente remboursée n'a plus rien à collecter
+  const aCollecter = rembourse ? 0 : occs.filter(o => !o.recu).reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
+  const paye = !rembourse && occs.length > 0 && occs.every(o => o.recu)
+  return { montant, collecteBrut, collecte, montantRembourse, rembourse, aCollecter, paye, recus: occs.filter(o => o.recu).length, total: occs.length }
 }
 
 // ── KPI card (même look que Cash / Stats) ──────────────────────────
@@ -116,24 +126,34 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
 
   const nameById = useMemo(() => new Map(people.map(p => [p.id, p.full_name])), [people])
 
+  // Les ventes remboursées sortent des ventes actives et vont dans la section Remboursements
+  const actives = useMemo(() => sales.filter(s => !s.rembourse_le), [sales])
+  const remboursees = useMemo(
+    () => sales.filter(s => !!s.rembourse_le).sort((a, b) => (b.rembourse_le ?? '').localeCompare(a.rembourse_le ?? '')),
+    [sales],
+  )
+
   const all = sales.map(s => ({ s, t: totals(s) }))
+  const act = all.filter(x => !x.t.rembourse)
+  const totalRembourse = all.reduce((t, x) => t + x.t.montantRembourse, 0)
   const kpi = {
+    // Cash collecté de toutes les ventes, moins les remboursements
     collecte:   all.reduce((t, x) => t + x.t.collecte, 0),
-    montant:    all.reduce((t, x) => t + x.t.montant, 0),
-    aCollecter: all.reduce((t, x) => t + x.t.aCollecter, 0),
-    payees:     all.filter(x => x.t.paye).length,
+    montant:    act.reduce((t, x) => t + x.t.montant, 0),
+    aCollecter: act.reduce((t, x) => t + x.t.aCollecter, 0),
+    payees:     act.filter(x => x.t.paye).length,
   }
-  const pct = kpi.montant > 0 ? Math.round((kpi.collecte / kpi.montant) * 100) : 0
+  const pct = kpi.montant > 0 ? Math.round((act.reduce((t, x) => t + x.t.collecte, 0) / kpi.montant) * 100) : 0
 
   // Regroupement par mois de vente (plus récent en premier)
   const grouped = useMemo(() => {
     const m = new Map<string, BackendSale[]>()
-    for (const s of [...sales].sort((a, b) => b.date_debut.localeCompare(a.date_debut))) {
+    for (const s of [...actives].sort((a, b) => b.date_debut.localeCompare(a.date_debut))) {
       const k = s.date_debut.slice(0, 7)
       m.set(k, [...(m.get(k) ?? []), s])
     }
     return [...m.entries()]
-  }, [sales])
+  }, [actives])
 
   return (
     <div className="space-y-5">
@@ -151,16 +171,18 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <KpiCard title="Cash collecté" value={dollar(kpi.collecte)} icon={Wallet} color="blue"
-          subtitle={`${all.reduce((t, x) => t + x.t.recus, 0)} versements reçus`} />
+          subtitle={totalRembourse > 0
+            ? `Net après ${dollar(totalRembourse)} remboursé`
+            : `${all.reduce((t, x) => t + x.t.recus, 0)} versements reçus`} />
         <KpiCard title="Revenue total" value={dollar(kpi.montant)} icon={DollarSign} color="green"
           subtitle={`${pct} % encaissé`} />
         <KpiCard title="À collecter" value={dollar(kpi.aCollecter)} icon={TrendingDown} color="red"
           subtitle="Solde en attente" />
-        <KpiCard title="Ventes" value={String(sales.length)} icon={BarChart3} color="violet"
-          subtitle={`${kpi.payees} payées · ${sales.length - kpi.payees} en cours`} />
+        <KpiCard title="Ventes" value={String(actives.length)} icon={BarChart3} color="violet"
+          subtitle={`${kpi.payees} payées · ${actives.length - kpi.payees} en cours${remboursees.length ? ` · ${remboursees.length} remboursée${remboursees.length > 1 ? 's' : ''}` : ''}`} />
       </div>
 
-      {grouped.length === 0 && (
+      {grouped.length === 0 && remboursees.length === 0 && (
         <div className="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-400 text-sm">
           Aucune vente backend enregistrée
         </div>
@@ -171,6 +193,10 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
           <MonthSection key={key} monthKey={key} sales={list} nameById={nameById} isAdmin={isAdmin} defaultOpen={i === 0} onEdit={setEditing} />
         ))}
       </div>
+
+      {remboursees.length > 0 && (
+        <RefundSection sales={remboursees} nameById={nameById} isAdmin={isAdmin} onEdit={setEditing} />
+      )}
 
       {showModal && <ModalAjout people={people} onClose={() => setShowModal(false)} />}
       {editing && (
@@ -345,6 +371,177 @@ function OccurrenceCard({ occ, isAdmin }: { occ: BackendOccurrence; isAdmin: boo
         {dollar(occ.recu ? (occ.montant_recu ?? occ.montant_attendu) : occ.montant_attendu)}
       </p>
       {occ.recu && occ.date_recue && <p className="text-[10px] text-green-500 mt-0.5">{formatDate(occ.date_recue)}</p>}
+    </div>
+  )
+}
+
+// ── Section Remboursements ─────────────────────────────────────────
+
+function RefundSection({ sales, nameById, isAdmin, onEdit }: {
+  sales: BackendSale[]; nameById: Map<string, string>; isAdmin: boolean
+  onEdit: (s: BackendSale) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const ts = sales.map(totals)
+  const rembourse = ts.reduce((t, x) => t + x.montantRembourse, 0)
+  const brut = ts.reduce((t, x) => t + x.collecteBrut, 0)
+
+  return (
+    <div className="bg-white rounded-xl border border-red-100 shadow-sm overflow-hidden">
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="w-full px-5 py-4 flex items-center gap-3 hover:bg-red-50/40 transition-colors text-left"
+      >
+        <span className="text-gray-400 flex-shrink-0">{open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</span>
+        <Undo2 size={15} className="text-red-500" />
+        <span className="font-semibold text-gray-900 text-sm">Remboursements</span>
+        <div className="flex items-center gap-2 ml-auto">
+          <span className="hidden sm:inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700">
+            {sales.length} vente{sales.length > 1 ? 's' : ''} remboursée{sales.length > 1 ? 's' : ''}
+          </span>
+          <span className="text-sm font-bold text-red-600 tabular-nums">−{dollar(rembourse)}</span>
+          <span className="text-xs text-gray-400">retiré du cash</span>
+        </div>
+      </button>
+
+      {open && (
+        <div className="border-t border-gray-100 overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr className="text-xs font-medium text-gray-400 border-b border-gray-50">
+                <th className="px-4 py-2.5 text-left whitespace-nowrap">Remboursée le</th>
+                <th className="px-4 py-2.5 text-left">Cliente</th>
+                <th className="px-4 py-2.5 text-left whitespace-nowrap">Date de vente</th>
+                <th className="px-4 py-2.5 text-left">Closer</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap">Collecté</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap">Remboursé</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap">Net conservé</th>
+                <th className="px-4 py-2.5 text-left">Raison</th>
+                {isAdmin && <th className="w-12" />}
+              </tr>
+            </thead>
+            <tbody>
+              {sales.map((s, i) => {
+                const t = ts[i]
+                return (
+                  <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50/60">
+                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(s.rembourse_le ?? null)}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium whitespace-nowrap">{s.client_name}</td>
+                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(s.date_debut)}</td>
+                    <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{s.closer_id ? nameById.get(s.closer_id) ?? '—' : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-gray-700">{dollar(t.collecteBrut)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-red-600">−{dollar(t.montantRembourse)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-blue-600">{t.collecte > 0.005 ? dollar(t.collecte) : '—'}</td>
+                    <td className="px-4 py-3 text-gray-500 max-w-xs truncate" title={s.raison_remboursement ?? ''}>{s.raison_remboursement || '—'}</td>
+                    {isAdmin && (
+                      <td className="px-2 py-3 text-right">
+                        <button
+                          onClick={() => onEdit(s)}
+                          title="Modifier la vente"
+                          className="p-1.5 rounded text-gray-400 hover:text-violet-600 hover:bg-violet-50 transition-colors"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+              <tr className="border-t border-gray-100 bg-gray-50/60 text-xs font-semibold text-gray-600">
+                <td colSpan={4} className="px-4 py-2 text-gray-400">Total</td>
+                <td className="px-4 py-2 text-right tabular-nums">{dollar(brut)}</td>
+                <td className="px-4 py-2 text-right tabular-nums text-red-600">−{dollar(rembourse)}</td>
+                <td className="px-4 py-2 text-right tabular-nums text-blue-600">{dollar(brut - rembourse)}</td>
+                <td colSpan={isAdmin ? 2 : 1} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Bloc Remboursement (dans la modale d'édition) ──────────────────
+
+function BlocRemboursement({ sale, pending, run }: {
+  sale: BackendSale; pending: boolean
+  run: (fn: () => Promise<void>, close?: boolean) => void
+}) {
+  const t = totals(sale)
+  const [ouvert, setOuvert] = useState(false)
+  const [montant, setMontant] = useState(t.collecteBrut.toFixed(2))
+  const [date, setDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()))
+  const [raison, setRaison] = useState('')
+
+  if (t.rembourse) {
+    return (
+      <div className="border-t border-gray-100 mt-5 pt-4">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 flex flex-wrap items-center gap-3">
+          <Undo2 size={15} className="text-red-500" />
+          <div className="text-sm text-red-800">
+            Remboursée le <strong>{formatDate(sale.rembourse_le ?? null)}</strong> : <strong>{dollar(t.montantRembourse)}</strong> retiré du cash collecté
+            {sale.raison_remboursement && <span className="block text-xs text-red-600 mt-0.5">{sale.raison_remboursement}</span>}
+          </div>
+          <button
+            type="button" disabled={pending}
+            onClick={() => { if (window.confirm(`Annuler le remboursement de ${sale.client_name} ? La vente redevient active.`)) run(() => annulerRemboursementBackend(sale.id), true) }}
+            className="ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-red-200 bg-white text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+          >
+            <RotateCcw size={12} />Annuler le remboursement
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="border-t border-gray-100 mt-5 pt-4">
+      {!ouvert ? (
+        <button
+          type="button" onClick={() => setOuvert(true)} disabled={t.collecteBrut <= 0}
+          title={t.collecteBrut <= 0 ? 'Aucun versement reçu à rembourser' : undefined}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+        >
+          <Undo2 size={13} />Rembourser la vente
+        </button>
+      ) : (
+        <div className="rounded-lg border border-red-200 bg-red-50/50 p-3 space-y-3">
+          <h3 className="text-sm font-semibold text-gray-900">Rembourser la vente</h3>
+          <p className="text-xs text-gray-500">
+            La vente sort des ventes actives, le montant remboursé est retiré du cash collecté et les versements restants ne sont plus à collecter.
+            Cash collecté sur cette vente : <strong>{dollar(t.collecteBrut)}</strong> (avant taxes).
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Montant remboursé avant taxes ($) *</label>
+              <input type="number" min="0.01" step="0.01" max={t.collecteBrut} value={montant} onChange={e => setMontant(e.target.value)} className={INPUT} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Date du remboursement *</label>
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} className={INPUT} />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Raison</label>
+            <input value={raison} onChange={e => setRaison(e.target.value)} className={INPUT} placeholder="Optionnel" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setOuvert(false)} className="px-3 py-1.5 rounded-lg text-sm text-gray-500 hover:text-gray-700">Annuler</button>
+            <button
+              type="button"
+              disabled={pending || !date || !(Number(montant) > 0) || Number(montant) > t.collecteBrut + 0.005}
+              onClick={() => {
+                if (!window.confirm(`Rembourser ${dollar(Number(montant))} à ${sale.client_name} ? Ce montant sera retiré du cash collecté.`)) return
+                run(() => rembourserBackendDeal(sale.id, { montant: Number(montant), date, raison: raison.trim() || null }), true)
+              }}
+              className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
+            >
+              {pending && <Loader2 size={13} className="animate-spin" />}Confirmer le remboursement
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -554,6 +751,8 @@ function ModalEdition({ sale, people, onClose }: { sale: BackendSale; people: Pe
           </div>
           <AjoutVersement saleId={sale.id} pending={pending} run={run} />
         </div>
+
+        <BlocRemboursement sale={sale} pending={pending} run={run} />
 
         {error && <p className="text-red-600 text-xs bg-red-50 rounded-lg px-3 py-2 mt-4">{error}</p>}
 
