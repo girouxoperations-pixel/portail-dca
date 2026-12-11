@@ -9,7 +9,7 @@ import { cocherSmsBackend, ajouterNoteBackend, supprimerNoteBackend } from '@/ap
 
 type ClientRow = BackendSale & { annule_le?: string | null; client_email?: string | null }
 
-type StatutFilter = 'tous' | 'payee' | 'en_cours' | 'annulee'
+type StatutFilter = 'tous' | 'payee' | 'en_cours' | 'annulee' | 'remboursee'
 type SmsFilter = 'tous' | 'sms1' | 'sms2' | 'sms3' | 'complet'
 
 export type SuiviCsm = {
@@ -47,11 +47,14 @@ function formatDate(d: string | null) {
 function totals(s: ClientRow) {
   const occs = s.recurring_occurrences ?? []
   const montant = occs.reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
-  const collecte = occs.filter(o => o.recu).reduce((t, o) => t + (o.montant_recu ?? o.montant_attendu ?? 0), 0)
-  const reste = occs.filter(o => !o.recu).reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
+  const remboursee = !!s.rembourse_le
+  const montantRembourse = remboursee ? Number(s.montant_rembourse ?? 0) : 0
+  // Cash collecté net : le remboursement est retiré
+  const collecte = occs.filter(o => o.recu).reduce((t, o) => t + (o.montant_recu ?? o.montant_attendu ?? 0), 0) - montantRembourse
+  const reste = remboursee ? 0 : occs.filter(o => !o.recu).reduce((t, o) => t + (o.montant_attendu ?? 0), 0)
   const annulee = !!s.annule_le
-  const payee = !annulee && occs.length > 0 && occs.every(o => o.recu)
-  return { montant, collecte, reste, payee, annulee, recus: occs.filter(o => o.recu).length, total: occs.length }
+  const payee = !annulee && !remboursee && occs.length > 0 && occs.every(o => o.recu)
+  return { montant, collecte, montantRembourse, reste, payee, annulee, remboursee, recus: occs.filter(o => o.recu).length, total: occs.length }
 }
 
 export default function BackendClientsTab({ clients, people, suivis, notes, userId, isAdmin }: {
@@ -99,8 +102,9 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
     }
     if (closer && c.closer_id !== closer) return false
     if (statut === 'payee' && !t.payee) return false
-    if (statut === 'en_cours' && (t.payee || t.annulee)) return false
+    if (statut === 'en_cours' && (t.payee || t.annulee || t.remboursee)) return false
     if (statut === 'annulee' && !t.annulee) return false
+    if (statut === 'remboursee' && !t.remboursee) return false
     if (smsFilter !== 'tous') {
       const sv = suiviPar.get(c.id)
       if (smsFilter === 'complet' && smsFaits(sv) < 3) return false
@@ -111,7 +115,8 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
     return true
   })
 
-  const actives = rows.filter(r => !r.t.annulee)
+  const actives = rows.filter(r => !r.t.annulee && !r.t.remboursee)
+  const nbRemboursees = rows.filter(r => r.t.remboursee).length
   const totalVendu = actives.reduce((s, r) => s + r.t.montant, 0)
   const totalCollecte = rows.reduce((s, r) => s + r.t.collecte, 0)
   const totalReste = actives.reduce((s, r) => s + r.t.reste, 0)
@@ -120,7 +125,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
     <div className="space-y-5">
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="Clientes backend" value={String(actives.length)} sub={`${rows.length - actives.length} annulée(s)`} />
+        <Stat label="Clientes backend" value={String(actives.length)} sub={`${rows.length - actives.length - nbRemboursees} annulée(s) · ${nbRemboursees} remboursée(s)`} />
         <Stat label="Total vendu" value={dollar(totalVendu)} />
         <Stat label="Cash collecté" value={dollar(totalCollecte)} tone="green" />
         <Stat label="À collecter" value={dollar(totalReste)} tone="amber" />
@@ -146,6 +151,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
           <option value="payee">Payée au complet</option>
           <option value="en_cours">Paiements en cours</option>
           <option value="annulee">Annulée</option>
+          <option value="remboursee">Remboursée</option>
         </select>
         <select
           value={closer}
@@ -194,7 +200,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
               const estOuverte = ouverte === c.id
               return (
               <Fragment key={c.id}>
-              <tr className={t.annulee ? 'opacity-50 bg-gray-50' : t.payee ? 'bg-green-50/50 hover:bg-green-50' : 'hover:bg-gray-50'}>
+              <tr className={t.annulee || t.remboursee ? 'opacity-50 bg-gray-50' : t.payee ? 'bg-green-50/50 hover:bg-green-50' : 'hover:bg-gray-50'}>
                 <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
                 <td className="px-4 py-3">
                   <div className="font-medium text-gray-900">{c.client_name}</div>
@@ -217,7 +223,9 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
                   <div className="text-[10px] text-gray-400">{t.recus}/{t.total} versement{t.total !== 1 ? 's' : ''}</div>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {t.annulee ? (
+                  {t.remboursee ? (
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600">Remboursée {dollar(t.montantRembourse)}</span>
+                  ) : t.annulee ? (
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Annulée</span>
                   ) : t.payee ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700">

@@ -117,10 +117,12 @@ async function resynchroniserDeal(db: ReturnType<typeof createAdminClient>, deal
   const { data: occs } = await db.from('recurring_occurrences')
     .select('montant_attendu, recu, date_attendue').eq('recurring_deal_id', dealId).order('date_attendue')
   const liste = occs ?? []
+  const { data: deal } = await db.from('recurring_deals').select('rembourse_le').eq('id', dealId).single()
   await db.from('recurring_deals').update({
     versements_total: liste.length,
     montant_mensuel:  liste.length ? Number(liste[liste.length - 1].montant_attendu) : 0,
-    actif:            liste.length === 0 || !liste.every(o => o.recu),
+    // Une vente remboursée reste inactive : plus aucune relance
+    actif:            !deal?.rembourse_le && (liste.length === 0 || !liste.every(o => o.recu)),
   }).eq('id', dealId)
 }
 
@@ -155,6 +157,52 @@ export async function supprimerBackendDeal(dealId: string) {
   await db.from('recurring_occurrences').delete().eq('recurring_deal_id', dealId)
   const { error } = await db.from('recurring_deals').delete().eq('id', dealId)
   if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+// ── Remboursement d'une vente backend ────────────────────────────
+// La vente sort des ventes actives : le montant remboursé est retiré du cash collecté
+// et les versements non reçus ne sont plus à collecter.
+
+export async function rembourserBackendDeal(dealId: string, data: {
+  montant: number
+  date:    string
+  raison:  string | null
+}) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) throw new Error('Date invalide')
+  const montant = Math.round(Number(data.montant) * 100) / 100
+  if (!(montant > 0)) throw new Error('Montant invalide')
+
+  const { data: occs } = await db.from('recurring_occurrences')
+    .select('montant_recu, montant_attendu, recu').eq('recurring_deal_id', dealId)
+  const collecte = (occs ?? []).filter(o => o.recu)
+    .reduce((t, o) => t + Number(o.montant_recu ?? o.montant_attendu ?? 0), 0)
+  if (montant > collecte + 0.005) {
+    throw new Error(`Le remboursement (${montant.toFixed(2)} $) dépasse le cash collecté (${collecte.toFixed(2)} $)`)
+  }
+
+  const { error } = await db.from('recurring_deals').update({
+    rembourse_le:         data.date,
+    montant_rembourse:    montant,
+    raison_remboursement: data.raison?.trim() || null,
+    actif:                false,
+  }).eq('id', dealId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backend')
+}
+
+export async function annulerRemboursementBackend(dealId: string) {
+  await requireAdmin()
+  const db = createAdminClient()
+  await dealBackend(db, dealId)
+  const { error } = await db.from('recurring_deals').update({
+    rembourse_le: null, montant_rembourse: null, raison_remboursement: null,
+  }).eq('id', dealId)
+  if (error) throw new Error(error.message)
+  await resynchroniserDeal(db, dealId)
   revalidatePath('/backend')
 }
 
@@ -266,9 +314,7 @@ export async function annulerVersementBackend(occurrenceId: string) {
     recu: false, date_recue: null, montant_recu: null,
   }).eq('id', occurrenceId)
 
-  if (occ.recurring_deal_id) {
-    await db.from('recurring_deals').update({ actif: true }).eq('id', occ.recurring_deal_id)
-  }
+  if (occ.recurring_deal_id) await resynchroniserDeal(db, occ.recurring_deal_id)
 
   revalidatePath('/backend')
 }

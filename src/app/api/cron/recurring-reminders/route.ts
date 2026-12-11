@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   // Load all pending virement occurrences in the window
   const { data: occurrences, error: occErr } = await db
     .from('recurring_occurrences')
-    .select('id, date_attendue, recurring_deal_id, recurring_deals(client_name, methode_paiement)')
+    .select('id, date_attendue, recurring_deal_id, recurring_deals(client_name, methode_paiement, annule_le, rembourse_le)')
     .eq('recu', false)
     .gte('date_attendue', windowStart)
     .lte('date_attendue', windowEnd)
@@ -34,7 +34,8 @@ export async function GET(req: Request) {
   // Filter virement only
   const virementOccs = occurrences.filter(o => {
     const deal = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals
-    return deal?.methode_paiement === 'virement'
+    // Pas de relance pour une vente annulée ou remboursée
+    return deal?.methode_paiement === 'virement' && !deal?.annule_le && !deal?.rembourse_le
   })
 
   if (!virementOccs.length) return NextResponse.json({ created: 0 })
