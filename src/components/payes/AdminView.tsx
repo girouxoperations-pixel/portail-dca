@@ -32,6 +32,18 @@ interface PayeEntry {
   cash_entries: { collected: number } | null
 }
 
+// Vente sans entrée de paye (ex. financement Alveo dont la commission n'est pas encore payée) :
+// on peut quand même la retrouver pour un remboursement
+export interface RefundSource {
+  id:          string
+  client_name: string
+  closer_id:   string | null
+  setter_id:   string | null
+  label:       string
+}
+
+type RefundCandidate = { id: string; client_name: string; closer_id: string | null; setter_id: string | null; label: string }
+
 interface Profil {
   id: string
   full_name: string | null
@@ -63,6 +75,7 @@ interface Props {
   periodeDefaut:    string
   csmCommissions:   CsmCommission[]
   csmProfiles:      { id: string; full_name: string | null }[]
+  refundSources?:   RefundSource[]
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────
@@ -218,16 +231,17 @@ function SectionBonus({ isAdmin, teamMembers, periodes }: {
 
 // ── Section remboursement ─────────────────────────────────────────────
 
-function SectionRefund({ isAdmin, entrees, allProfiles, periodes }: {
+function SectionRefund({ isAdmin, entrees, sources, allProfiles, periodes }: {
   isAdmin:     boolean
   entrees:     PayeEntry[]
+  sources:     RefundSource[]
   allProfiles: Profil[]
   periodes:    { label: string; month: number; year: number }[]
 }) {
   const [periodeIdx,   setPeriodeIdx]   = useState(0)
   const [query,        setQuery]        = useState('')
   const [showDrop,     setShowDrop]     = useState(false)
-  const [selected,     setSelected]     = useState<PayeEntry | null>(null)
+  const [selected,     setSelected]     = useState<RefundCandidate | null>(null)
   const [montantInput, setMontantInput] = useState('')
   const [commCloserIn, setCommCloserIn] = useState('')
   const [commSetterIn, setCommSetterIn] = useState('')
@@ -242,18 +256,25 @@ function SectionRefund({ isAdmin, entrees, allProfiles, periodes }: {
 
   const candidates = useMemo(() => {
     if (query.trim().length < 2) return []
-    const q = query.toLowerCase()
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+    const q = norm(query)
+    // Clé par cliente (nom sans accents, sans « — Alveo ») : une entrée de paye passe avant la vente Cash / Stats
+    const cle = (nom: string) => norm(nom.replace(/\s+[—-]\s*Alveo\s*$/i, ''))
     const seen = new Set<string>()
-    return entrees
-      .filter(e => !isRefundNote(e.notes) && e.client_name.toLowerCase().includes(q))
-      .filter(e => {
-        const key = `${e.client_name}|${e.closer_id}|${e.setter_id}`
+    const fromPayes: RefundCandidate[] = entrees
+      .filter(e => !isRefundNote(e.notes))
+      .map(e => ({ id: e.id, client_name: e.client_name, closer_id: e.closer_id, setter_id: e.setter_id, label: e.period_label }))
+    const fromVentes: RefundCandidate[] = sources.map(s => ({ ...s }))
+    return [...fromPayes, ...fromVentes]
+      .filter(c => norm(c.client_name).includes(q))
+      .filter(c => {
+        const key = `${cle(c.client_name)}|${c.closer_id}|${c.setter_id}`
         if (seen.has(key)) return false
         seen.add(key)
         return true
       })
-      .slice(0, 6)
-  }, [entrees, query])
+      .slice(0, 8)
+  }, [entrees, sources, query])
 
   const amount = montantInput === '' ? NaN : parseFloat(montantInput)
   const amountValid = !isNaN(amount) && amount >= 0
@@ -267,7 +288,7 @@ function SectionRefund({ isAdmin, entrees, allProfiles, periodes }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [montantInput, selected?.id])
 
-  function pick(entry: PayeEntry) {
+  function pick(entry: RefundCandidate) {
     setSelected(entry)
     setQuery(entry.client_name)
     setShowDrop(false)
@@ -388,7 +409,7 @@ function SectionRefund({ isAdmin, entrees, allProfiles, periodes }: {
                   {e.closer_id && e.setter_id && <span className="text-gray-300"> · </span>}
                   {e.setter_id && <span className="text-blue-600">{profileMap.get(e.setter_id)}</span>}
                   <span className="text-gray-300"> — </span>
-                  <span>{e.period_label}</span>
+                  <span>{e.label}</span>
                 </p>
               </button>
             ))}
@@ -1441,7 +1462,7 @@ function SectionCsm({ isAdmin, commissions, csmProfiles }: {
 export default function AdminView({
   entrees, allProfiles, teamMembers,
   isAdmin, periodesCourant, periodeDefaut,
-  csmCommissions, csmProfiles,
+  csmCommissions, csmProfiles, refundSources = [],
 }: Props) {
   const [modeGlobal, setModeGlobal]             = useState<'periode' | 'historique'>('periode')
   const [periodeSelect, setPeriodeSelect]       = useState<string>(periodeDefaut)
@@ -1655,6 +1676,7 @@ export default function AdminView({
       <SectionRefund
         isAdmin={isAdmin}
         entrees={entrees}
+        sources={refundSources}
         allProfiles={allProfiles}
         periodes={periodesCourant}
       />
