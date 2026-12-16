@@ -5,10 +5,9 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
-  Controls,
-  ControlButton,
-  MiniMap,
+  BackgroundVariant,
   Handle,
+  Panel,
   Position,
   useReactFlow,
   type Node,
@@ -18,8 +17,8 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
-  AlertTriangle, Check, ChevronDown, ChevronRight, Home, Maximize, Maximize2, Minimize2,
-  Plus, Search, Trash2, UserPlus, Users, X,
+  AlertTriangle, Check, ChevronDown, ChevronRight, Expand, Home, Maximize2, Minimize2,
+  Minus, Plus, Search, Trash2, UserPlus, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { saveOrgChart } from './actions'
@@ -29,16 +28,15 @@ import {
   type OrgItem, type Urgency,
 } from './orgModel'
 
-/** Conservé pour AdminView : les données brutes de la table org_chart. */
-export type OrgNode = unknown
+const SF = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif'
 
 const dollar = (n: number) =>
   new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n)
 
-const URGENCY_STYLE: Record<Urgency, { border: string; badge: string; dot: string }> = {
-  urgent:    { border: 'border-red-400',   badge: 'bg-red-100 text-red-700',     dot: 'bg-red-500' },
-  bientot:   { border: 'border-amber-400', badge: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
-  plus_tard: { border: 'border-gray-300',  badge: 'bg-gray-100 text-gray-600',   dot: 'bg-gray-400' },
+const URGENCY_TONE: Record<Urgency, { dot: string; text: string; ring: string }> = {
+  urgent:    { dot: '#ff3b30', text: 'text-[#d70015]', ring: 'rgba(255,59,48,0.45)' },
+  bientot:   { dot: '#ff9500', text: 'text-[#c93400]', ring: 'rgba(255,149,0,0.45)' },
+  plus_tard: { dot: '#8e8e93', text: 'text-[#636366]', ring: 'rgba(142,142,147,0.45)' },
 }
 
 function initials(s: string) {
@@ -48,7 +46,25 @@ function initials(s: string) {
 function fmtDate(d: string) {
   if (!d) return ''
   const [y, m, day] = d.split('-').map(Number)
-  return new Date(y, m - 1, day).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })
+  return new Date(y, m - 1, day).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })
+}
+
+const SHADOW      = '0 0 0 0.5px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04), 0 6px 20px rgba(0,0,0,0.06)'
+const SHADOW_LIFT = '0 0 0 0.5px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.06), 0 18px 40px rgba(0,0,0,0.12)'
+
+function Avatar({ name, color, size = 48 }: { name: string; color: string; size?: number }) {
+  return (
+    <div
+      className="rounded-full flex items-center justify-center text-white font-semibold shrink-0"
+      style={{
+        width: size, height: size, fontSize: size * 0.36, letterSpacing: '0.02em',
+        background: `linear-gradient(145deg, ${color}bb 0%, ${color} 100%)`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 6px ${color}40`,
+      }}
+    >
+      {initials(name)}
+    </div>
+  )
 }
 
 // ── Cartes ─────────────────────────────────────────────────────────────
@@ -68,109 +84,101 @@ type CardNode = Node<CardData, 'card'>
 
 const hiddenHandle: React.CSSProperties = { opacity: 0, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0 }
 
-function OrgCard({ data, selected }: NodeProps<CardNode>) {
+function OrgCard({ data, selected, dragging }: NodeProps<CardNode>) {
   const { item, color, childCount, teamCount, vacantCount, dimmed, dropTarget, onAdd, onToggle } = data
   const isGroup = item.kind !== 'poste'
-  const u = URGENCY_STYLE[item.urgency]
+  const tone = URGENCY_TONE[item.urgency]
 
   return (
     <div
       className={cn(
-        'group relative rounded-2xl bg-white transition-all duration-150 select-none',
-        isGroup ? 'border-2' : 'border',
-        item.vacant ? cn('border-dashed border-2', u.border, 'bg-white/90') : !isGroup && 'border-gray-200',
-        selected && 'ring-4 ring-violet-300/70',
-        dropTarget && 'ring-4 ring-emerald-400 scale-[1.03]',
-        dimmed && 'opacity-30',
-        'hover:shadow-lg shadow-sm cursor-pointer',
+        'group relative rounded-[22px] select-none cursor-pointer',
+        'transition-[opacity,transform,box-shadow,filter] duration-300 ease-out',
+        dimmed && 'opacity-25 saturate-50',
+        (selected || dragging) && 'scale-[1.04]',
+        dropTarget && 'scale-[1.06]',
       )}
       style={{
         width: CARD_W,
         height: isGroup ? DEPT_H : CARD_H,
-        borderColor: isGroup ? color : undefined,
-        background: isGroup ? `linear-gradient(180deg, ${color}1f 0%, #ffffff 70%)` : undefined,
+        fontFamily: SF,
+        background: item.vacant ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.97)',
+        boxShadow: dropTarget
+          ? `0 0 0 3px #34c759, ${SHADOW_LIFT}`
+          : selected
+            ? `0 0 0 3px ${item.vacant ? tone.ring : color + '66'}, ${SHADOW_LIFT}`
+            : item.vacant ? 'none' : SHADOW,
+        outline: item.vacant ? `1.5px dashed ${tone.ring}` : undefined,
+        outlineOffset: -1.5,
       }}
     >
-      <Handle type="target" position={Position.Top}    id="top"   style={hiddenHandle} />
-      <Handle type="target" position={Position.Left}   id="left"  style={hiddenHandle} />
+      <Handle type="target" position={Position.Top}    id="top"    style={hiddenHandle} />
+      <Handle type="target" position={Position.Left}   id="left"   style={hiddenHandle} />
       <Handle type="source" position={Position.Bottom} id="bottom" style={hiddenHandle} />
-      <Handle type="source" position={Position.Bottom} id="stack" style={{ ...hiddenHandle, left: 14 }} />
+      <Handle type="source" position={Position.Bottom} id="stack"  style={{ ...hiddenHandle, left: 14 }} />
 
       {isGroup ? (
-        <div className="h-full flex flex-col justify-center px-4 gap-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-            <p className="text-[15px] font-bold text-gray-900 truncate flex-1">{item.name || 'Sans nom'}</p>
-          </div>
-          {item.title && <p className="text-[11px] text-gray-500 -mt-1 truncate">{item.title}</p>}
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/80 border border-gray-200 text-gray-600">
-              <Users size={11} /> {teamCount}
-            </span>
-            {vacantCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 font-medium">
-                <UserPlus size={11} /> {vacantCount} à combler
-              </span>
-            )}
-            {item.cost > 0 && <span className="ml-auto text-emerald-700 font-semibold">{dollar(item.cost)}</span>}
+        <div className="h-full flex items-center gap-3.5 px-5">
+          <div className="w-1.5 self-stretch my-5 rounded-full" style={{ backgroundColor: color }} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[17px] font-semibold text-[#1d1d1f] tracking-[-0.01em] truncate">{item.name || 'Sans nom'}</p>
+            <p className="text-[13px] text-[#86868b] truncate">
+              {item.title ? `${item.title} · ` : ''}{teamCount} {teamCount > 1 ? 'personnes' : 'personne'}
+              {vacantCount > 0 && <span className="text-[#d70015]"> · {vacantCount} ouvert{vacantCount > 1 ? 's' : ''}</span>}
+            </p>
           </div>
         </div>
       ) : item.vacant ? (
-        <div className="h-full flex items-center gap-3 px-4">
-          <div className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-2 border-dashed', u.border)}>
-            <UserPlus size={18} className="text-gray-400" />
+        <div className="h-full flex items-center gap-3.5 px-5">
+          <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: 'rgba(120,120,128,0.10)' }}>
+            <UserPlus size={20} className="text-[#86868b]" strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Poste à combler</p>
-            <p className="text-[15px] font-bold text-gray-900 truncate">{item.title || 'Rôle à définir'}</p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold', u.badge)}>
-                <span className={cn('w-1.5 h-1.5 rounded-full', u.dot, item.urgency === 'urgent' && 'animate-pulse')} />
-                {URGENCY[item.urgency].label}
-              </span>
-              {item.dueDate && <span className="text-[11px] text-gray-500">d’ici le {fmtDate(item.dueDate)}</span>}
-            </div>
+            <p className="text-[16px] font-semibold text-[#1d1d1f] tracking-[-0.01em] truncate">{item.title || 'Nouveau poste'}</p>
+            <p className={cn('text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap', tone.text)}>
+              <span className={cn('w-2 h-2 rounded-full', item.urgency === 'urgent' && 'animate-pulse')} style={{ backgroundColor: tone.dot }} />
+              Ouvert · {URGENCY[item.urgency].label}
+            </p>
+            {item.dueDate && <p className="text-[12px] text-[#86868b] truncate">D’ici le {fmtDate(item.dueDate)}</p>}
           </div>
         </div>
       ) : (
-        <div className="h-full flex items-center gap-3 px-4 border-l-[5px] rounded-2xl" style={{ borderLeftColor: color }}>
-          <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: color }}>
-            {initials(item.name)}
-          </div>
+        <div className="h-full flex items-center gap-3.5 px-5">
+          <Avatar name={item.name} color={color} />
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold text-gray-900 truncate">{item.name || 'Sans nom'}</p>
-            <p className="text-[12px] text-gray-500 truncate">{item.title || '—'}</p>
-            {item.cost > 0 && <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{dollar(item.cost)} / mois</p>}
+            <p className="text-[16px] font-semibold text-[#1d1d1f] tracking-[-0.01em] truncate">{item.name || 'Sans nom'}</p>
+            <p className="text-[13px] text-[#86868b] truncate">{item.title || '—'}</p>
           </div>
         </div>
       )}
 
-      {/* Replier / déplier */}
       {childCount > 0 && (
         <button
           onClick={e => { e.stopPropagation(); onToggle(item.id) }}
-          className="nodrag absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-2 h-6 rounded-full bg-white border border-gray-200 shadow-sm text-[11px] font-semibold text-gray-600 hover:bg-gray-50"
-          title={item.collapsed ? 'Déplier' : 'Replier'}
+          className="nodrag absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 h-6 px-2.5 rounded-full bg-white text-[11px] font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition-colors"
+          style={{ boxShadow: SHADOW }}
+          title={item.collapsed ? 'Afficher l’équipe' : 'Masquer l’équipe'}
         >
-          {item.collapsed ? <><ChevronRight size={12} /> {childCount}</> : <ChevronDown size={12} />}
+          {item.collapsed ? <><ChevronRight size={12} strokeWidth={2.5} />{childCount}</> : <ChevronDown size={12} strokeWidth={2.5} />}
         </button>
       )}
 
-      {/* Ajout rapide */}
-      <div className="nodrag absolute -right-3 top-1/2 -translate-y-1/2 flex-col gap-1 hidden group-hover:flex">
+      <div className="nodrag absolute -right-4 top-1/2 -translate-y-1/2 flex flex-col gap-1.5 opacity-0 scale-90 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-hover:scale-100 transition-all duration-200">
         <button
           onClick={e => { e.stopPropagation(); onAdd(item.id, false) }}
-          className="w-7 h-7 rounded-full bg-violet-600 text-white shadow-md flex items-center justify-center hover:bg-violet-700"
-          title="Ajouter une personne sous ce poste"
+          className="w-8 h-8 rounded-full bg-[#0071e3] text-white flex items-center justify-center hover:bg-[#0077ed] active:scale-95 transition"
+          style={{ boxShadow: '0 4px 12px rgba(0,113,227,0.35)' }}
+          title="Ajouter une personne"
         >
-          <Plus size={14} />
+          <Plus size={16} strokeWidth={2.5} />
         </button>
         <button
           onClick={e => { e.stopPropagation(); onAdd(item.id, true) }}
-          className="w-7 h-7 rounded-full bg-white text-red-600 border-2 border-dashed border-red-300 shadow-md flex items-center justify-center hover:bg-red-50"
-          title="Ajouter un poste à combler"
+          className="w-8 h-8 rounded-full bg-white text-[#ff3b30] flex items-center justify-center active:scale-95 transition"
+          style={{ boxShadow: SHADOW_LIFT }}
+          title="Ouvrir un poste"
         >
-          <UserPlus size={13} />
+          <UserPlus size={15} strokeWidth={2} />
         </button>
       </div>
     </div>
@@ -179,216 +187,247 @@ function OrgCard({ data, selected }: NodeProps<CardNode>) {
 
 const nodeTypes = { card: OrgCard }
 
-// ── Panneau d'édition ──────────────────────────────────────────────────
+// ── Fiche (panneau de droite) ──────────────────────────────────────────
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, children, last }: { label: string; children: React.ReactNode; last?: boolean }) {
   return (
-    <div>
-      <label className="text-xs font-medium text-gray-500 mb-1 block">{label}</label>
-      {children}
+    <div className={cn('flex items-center gap-3 px-4 min-h-[44px]', !last && 'border-b border-black/[0.06]')}>
+      <span className="text-[14px] text-[#1d1d1f] shrink-0 w-[104px]">{label}</span>
+      <div className="flex-1 min-w-0 flex justify-end">{children}</div>
     </div>
   )
 }
 
-const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500'
+function Group({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      {title && <p className="px-4 pb-1.5 text-[12px] uppercase tracking-wide text-[#86868b]">{title}</p>}
+      <div className="bg-white rounded-xl overflow-hidden">{children}</div>
+    </div>
+  )
+}
 
-function EditPanel({
-  item, items, onChange, onAdd, onDelete, onClose,
+function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex p-0.5 rounded-[9px] bg-[#767680]/[0.12]">
+      {options.map(([k, l]) => (
+        <button key={k} onClick={() => onChange(k)}
+          className={cn('flex-1 px-3 py-1 text-[13px] rounded-[7px] transition-all duration-200',
+            value === k ? 'bg-white font-semibold text-[#1d1d1f] shadow-[0_3px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)]' : 'text-[#1d1d1f]/80')}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const fieldCls = 'w-full bg-transparent text-right text-[14px] text-[#1d1d1f] placeholder:text-[#c7c7cc] focus:outline-none'
+
+function DetailSheet({
+  item, items, color, onChange, onAdd, onDelete, onClose,
 }: {
   item:     OrgItem
   items:    OrgItem[]
+  color:    string
   onChange: (patch: Partial<OrgItem>) => void
   onAdd:    (parentId: string, vacant: boolean) => void
   onDelete: () => void
   onClose:  () => void
 }) {
   const [confirmDel, setConfirmDel] = useState(false)
-
   const blocked = useMemo(() => new Set([item.id, ...descendants(items, item.id)]), [items, item.id])
   const parents = items.filter(i => !blocked.has(i.id))
   const label = (i: OrgItem) =>
-    i.kind === 'poste' ? `${i.vacant ? '(à combler) ' : ''}${i.name || i.title}${i.title && i.name ? ` · ${i.title}` : ''}` : i.name
+    i.kind === 'poste' ? (i.vacant ? `${i.title || 'Poste'} (ouvert)` : `${i.name}${i.title ? ` · ${i.title}` : ''}`) : i.name
   const isPoste = item.kind === 'poste'
+  const tone = URGENCY_TONE[item.urgency]
+  const reports = childrenOf(items, item.id)
 
   return (
-    <div className="w-[340px] h-full bg-white border border-gray-100 rounded-2xl shadow-xl flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <p className="text-sm font-semibold text-gray-900">
-          {item.kind === 'direction' ? 'Direction' : isPoste ? (item.vacant ? 'Poste à combler' : 'Poste') : 'Département'}
+    <div className="w-[360px] h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: '#f2f2f7', boxShadow: SHADOW_LIFT, fontFamily: SF }}>
+      <div className="relative px-6 pt-8 pb-5 flex flex-col items-center text-center">
+        <button onClick={onClose} className="absolute top-4 right-4 w-7 h-7 rounded-full bg-[#767680]/[0.12] flex items-center justify-center text-[#6e6e73] hover:bg-[#767680]/20">
+          <X size={14} strokeWidth={2.5} />
+        </button>
+        {isPoste && !item.vacant ? (
+          <Avatar name={item.name} color={color} size={84} />
+        ) : isPoste ? (
+          <div className="w-[84px] h-[84px] rounded-full flex items-center justify-center" style={{ background: 'rgba(120,120,128,0.12)', outline: `1.5px dashed ${tone.ring}`, outlineOffset: -1.5 }}>
+            <UserPlus size={32} className="text-[#86868b]" strokeWidth={1.5} />
+          </div>
+        ) : (
+          <div className="w-[84px] h-[84px] rounded-[24px] flex items-center justify-center text-white text-[30px] font-semibold"
+            style={{ background: `linear-gradient(145deg, ${color}bb, ${color})`, boxShadow: `0 8px 24px ${color}55` }}>
+            {initials(item.name)}
+          </div>
+        )}
+        <p className="mt-3 text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f] leading-tight">
+          {isPoste ? (item.vacant ? (item.title || 'Nouveau poste') : (item.name || 'Sans nom')) : (item.name || 'Nouveau département')}
         </p>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
+        <p className={cn('text-[14px] mt-0.5', isPoste && item.vacant ? tone.text : 'text-[#86868b]')}>
+          {isPoste ? (item.vacant ? `Poste ouvert · ${URGENCY[item.urgency].label}` : item.title || 'Rôle à préciser')
+            : item.kind === 'direction' ? 'Direction' : 'Département'}
+        </p>
       </div>
 
-      <div className="p-5 space-y-4 flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-5">
         {item.kind !== 'direction' && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
-            {(['departement', 'poste'] as const).map(k => (
-              <button key={k} onClick={() => onChange({ kind: k, vacant: k === 'poste' ? item.vacant : false })}
-                className={cn('py-1.5 text-xs font-semibold rounded-lg', item.kind === k ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500')}>
-                {k === 'poste' ? 'Poste' : 'Département'}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {isPoste && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
-            <button onClick={() => onChange({ vacant: false })}
-              className={cn('py-1.5 text-xs font-semibold rounded-lg', !item.vacant ? 'bg-white shadow-sm text-emerald-700' : 'text-gray-500')}>
-              Comblé
-            </button>
-            <button onClick={() => onChange({ vacant: true })}
-              className={cn('py-1.5 text-xs font-semibold rounded-lg', item.vacant ? 'bg-white shadow-sm text-red-600' : 'text-gray-500')}>
-              À combler
-            </button>
-          </div>
-        )}
-
-        {isPoste ? (
-          <>
-            <Field label="Rôle">
-              <input value={item.title} onChange={e => onChange({ title: e.target.value })} placeholder="ex. Closer, Setter, CSM…" className={inputCls} autoFocus={!item.title} />
-            </Field>
-            {!item.vacant && (
-              <Field label="Personne">
-                <input value={item.name} onChange={e => onChange({ name: e.target.value })} placeholder="Prénom et nom" className={inputCls} />
-              </Field>
+          <div className="space-y-2">
+            <Segmented value={item.kind === 'poste' ? 'poste' : 'departement'} options={[['poste', 'Poste'], ['departement', 'Département']]}
+              onChange={k => onChange({ kind: k, vacant: k === 'poste' ? item.vacant : false })} />
+            {isPoste && (
+              <Segmented value={item.vacant ? 'ouvert' : 'comble'} options={[['comble', 'Comblé'], ['ouvert', 'Ouvert']]}
+                onChange={v => onChange({ vacant: v === 'ouvert' })} />
             )}
-          </>
-        ) : (
-          <>
-            <Field label="Nom">
-              <input value={item.name} onChange={e => onChange({ name: e.target.value })} placeholder="ex. Sales, CSM, Marketing…" className={inputCls} autoFocus={!item.name} />
-            </Field>
-            <Field label="Sous-titre (facultatif)">
-              <input value={item.title} onChange={e => onChange({ title: e.target.value })} className={inputCls} />
-            </Field>
-            <Field label="Couleur">
-              <div className="flex flex-wrap gap-2">
-                {COLORS.map(c => (
-                  <button key={c} onClick={() => onChange({ color: c })}
-                    className={cn('w-7 h-7 rounded-full transition-all', item.color === c ? 'ring-2 ring-offset-2 ring-gray-400' : 'hover:scale-110')}
-                    style={{ backgroundColor: c }} />
-                ))}
-              </div>
-            </Field>
-          </>
+          </div>
         )}
+
+        <Group>
+          {isPoste ? (
+            <>
+              <Row label="Rôle" last={item.vacant}>
+                <input value={item.title} onChange={e => onChange({ title: e.target.value })} placeholder="Closer, Setter…" className={fieldCls} autoFocus={!item.title} />
+              </Row>
+              {!item.vacant && (
+                <Row label="Personne" last>
+                  <input value={item.name} onChange={e => onChange({ name: e.target.value })} placeholder="Prénom Nom" className={fieldCls} />
+                </Row>
+              )}
+            </>
+          ) : (
+            <>
+              <Row label="Nom">
+                <input value={item.name} onChange={e => onChange({ name: e.target.value })} placeholder="Sales, CSM…" className={fieldCls} autoFocus={!item.name} />
+              </Row>
+              <Row label="Sous-titre">
+                <input value={item.title} onChange={e => onChange({ title: e.target.value })} placeholder="Facultatif" className={fieldCls} />
+              </Row>
+              <Row label="Couleur" last>
+                <div className="flex gap-1.5">
+                  {COLORS.map(c => (
+                    <button key={c} onClick={() => onChange({ color: c })}
+                      className={cn('w-5 h-5 rounded-full transition-transform', item.color === c ? 'ring-2 ring-offset-2 ring-[#0071e3]' : 'hover:scale-110')}
+                      style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+              </Row>
+            </>
+          )}
+        </Group>
 
         {isPoste && item.vacant && (
-          <>
-            <Field label="Urgence">
-              <div className="grid grid-cols-3 gap-1.5">
-                {(Object.keys(URGENCY) as Urgency[]).map(k => (
-                  <button key={k} onClick={() => onChange({ urgency: k })}
-                    className={cn('py-1.5 text-xs font-semibold rounded-lg border',
-                      item.urgency === k ? cn(URGENCY_STYLE[k].badge, 'border-transparent') : 'border-gray-200 text-gray-500 hover:bg-gray-50')}>
-                    {URGENCY[k].label}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="À combler d'ici le">
-              <input type="date" value={item.dueDate} onChange={e => onChange({ dueDate: e.target.value })} className={inputCls} />
-            </Field>
-            <Field label="Profil recherché / notes">
+          <Group title="Recrutement">
+            <div className="px-4 py-2.5 border-b border-black/[0.06]">
+              <Segmented value={item.urgency} options={(Object.keys(URGENCY) as Urgency[]).map(k => [k, URGENCY[k].label] as [Urgency, string])} onChange={u => onChange({ urgency: u })} />
+            </div>
+            <Row label="D’ici le">
+              <input type="date" value={item.dueDate} onChange={e => onChange({ dueDate: e.target.value })} className={cn(fieldCls, 'w-auto')} />
+            </Row>
+            <div className="px-4 py-3">
               <textarea value={item.notes} onChange={e => onChange({ notes: e.target.value })} rows={3}
-                placeholder="Ce qu'on cherche, où on en est dans le recrutement…" className={cn(inputCls, 'resize-none')} />
-            </Field>
-          </>
+                placeholder="Profil recherché, où on en est…" className="w-full bg-transparent text-[14px] text-[#1d1d1f] placeholder:text-[#c7c7cc] resize-none focus:outline-none" />
+            </div>
+          </Group>
         )}
 
-        <Field label={item.vacant ? 'Budget mensuel prévu ($)' : 'Coût fixe mensuel ($)'}>
-          <input type="number" min="0" step="1" value={item.cost || ''} placeholder="0"
-            onChange={e => onChange({ cost: parseFloat(e.target.value) || 0 })} className={inputCls} />
-        </Field>
+        <Group>
+          <Row label={item.vacant ? 'Budget / mois' : 'Coût / mois'} last={item.kind === 'direction'}>
+            <input type="number" min="0" step="1" value={item.cost || ''} placeholder="0 $"
+              onChange={e => onChange({ cost: parseFloat(e.target.value) || 0 })} className={fieldCls} />
+          </Row>
+          {item.kind !== 'direction' && (
+            <Row label="Relève de" last={!(isPoste && !item.vacant)}>
+              <select value={item.parentId ?? ''} onChange={e => onChange({ parentId: e.target.value, order: Date.now() })}
+                className={cn(fieldCls, 'appearance-none cursor-pointer text-[#0071e3]')} dir="rtl">
+                {parents.map(p => <option key={p.id} value={p.id}>{label(p)}</option>)}
+              </select>
+            </Row>
+          )}
+          {isPoste && !item.vacant && (
+            <div className="px-4 py-3">
+              <textarea value={item.notes} onChange={e => onChange({ notes: e.target.value })} rows={2}
+                placeholder="Notes" className="w-full bg-transparent text-[14px] text-[#1d1d1f] placeholder:text-[#c7c7cc] resize-none focus:outline-none" />
+            </div>
+          )}
+        </Group>
 
-        {item.kind !== 'direction' && (
-          <Field label="Relève de">
-            <select value={item.parentId ?? ''} onChange={e => onChange({ parentId: e.target.value, order: Date.now() })} className={inputCls}>
-              {parents.map(p => <option key={p.id} value={p.id}>{label(p)}</option>)}
-            </select>
-            <p className="text-[11px] text-gray-400 mt-1">Tu peux aussi glisser la carte sur une autre carte.</p>
-          </Field>
-        )}
-
-        {isPoste && !item.vacant && (
-          <Field label="Notes">
-            <textarea value={item.notes} onChange={e => onChange({ notes: e.target.value })} rows={2} className={cn(inputCls, 'resize-none')} />
-          </Field>
-        )}
-      </div>
-
-      <div className="p-5 pt-3 space-y-2 border-t border-gray-100">
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => onAdd(item.id, false)}
-            className="py-2 text-xs font-semibold rounded-xl bg-violet-600 hover:bg-violet-700 text-white flex items-center justify-center gap-1.5">
-            <Plus size={13} /> Personne
+        <Group>
+          <button onClick={() => onAdd(item.id, false)} className="w-full flex items-center gap-2 px-4 h-11 text-[14px] text-[#0071e3] border-b border-black/[0.06] hover:bg-black/[0.02]">
+            <Plus size={16} strokeWidth={2.25} /> Ajouter une personne en dessous
           </button>
-          <button onClick={() => onAdd(item.id, true)}
-            className="py-2 text-xs font-semibold rounded-xl border-2 border-dashed border-red-300 text-red-600 hover:bg-red-50 flex items-center justify-center gap-1.5">
-            <UserPlus size={13} /> Poste à combler
+          <button onClick={() => onAdd(item.id, true)} className={cn('w-full flex items-center gap-2 px-4 h-11 text-[14px] text-[#0071e3] hover:bg-black/[0.02]', item.kind !== 'direction' && 'border-b border-black/[0.06]')}>
+            <UserPlus size={16} strokeWidth={2} /> Ouvrir un poste en dessous
           </button>
-        </div>
-        {item.kind !== 'direction' && (confirmDel ? (
-          <div className="flex gap-2">
-            <button onClick={onDelete} className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl">
-              Confirmer la suppression
-            </button>
-            <button onClick={() => setConfirmDel(false)} className="px-3 py-2 border border-gray-200 rounded-xl text-gray-500"><X size={12} /></button>
-          </div>
-        ) : (
-          <button onClick={() => setConfirmDel(true)}
-            className="w-full py-2 text-xs font-medium rounded-xl border border-red-100 text-red-500 hover:bg-red-50 flex items-center justify-center gap-1.5">
-            <Trash2 size={12} /> Supprimer {childrenOf(items, item.id).length > 0 && '(les postes en dessous remontent d\'un niveau)'}
-          </button>
-        ))}
+          {item.kind !== 'direction' && (
+            confirmDel ? (
+              <div className="flex">
+                <button onClick={onDelete} className="flex-1 h-11 text-[14px] font-semibold text-white bg-[#ff3b30]">Supprimer</button>
+                <button onClick={() => setConfirmDel(false)} className="flex-1 h-11 text-[14px] text-[#0071e3]">Annuler</button>
+              </div>
+            ) : (
+              <button onClick={() => setConfirmDel(true)} className="w-full flex items-center gap-2 px-4 h-11 text-[14px] text-[#ff3b30] hover:bg-black/[0.02]">
+                <Trash2 size={15} /> Supprimer{reports.length > 0 && ' (l’équipe remonte d’un niveau)'}
+              </button>
+            )
+          )}
+        </Group>
       </div>
     </div>
   )
 }
 
-// ── Liste des postes à combler ─────────────────────────────────────────
+// ── Postes ouverts ─────────────────────────────────────────────────────
 
-function VacantList({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string) => void }) {
+function OpenRoles({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string) => void }) {
   const byId = new Map(items.map(i => [i.id, i]))
   const vacants = items
     .filter(i => i.kind === 'poste' && i.vacant)
     .sort((a, b) => URGENCY[a.urgency].rank - URGENCY[b.urgency].rank || (a.dueDate || '9').localeCompare(b.dueDate || '9'))
-
   const deptOf = (i: OrgItem) => {
     let cur = i.parentId ? byId.get(i.parentId) : undefined
     while (cur && cur.kind === 'poste') cur = cur.parentId ? byId.get(cur.parentId) : undefined
-    return cur?.name ?? ''
+    return cur
   }
 
   return (
-    <div className="w-[300px] h-full bg-white border border-gray-100 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100">
-        <p className="text-sm font-semibold text-gray-900 flex items-center gap-2"><UserPlus size={15} className="text-red-500" /> Postes à combler</p>
-        <p className="text-xs text-gray-400 mt-0.5">Clique sur un poste pour le voir dans l’organigramme.</p>
+    <div className="w-[320px] h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: '#f2f2f7', boxShadow: SHADOW, fontFamily: SF }}>
+      <div className="px-5 pt-6 pb-3">
+        <p className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f]">Postes ouverts</p>
+        <p className="text-[13px] text-[#86868b]">
+          {vacants.length === 0 ? 'Aucun pour le moment' : `${vacants.length} à combler, du plus urgent au moins urgent`}
+        </p>
       </div>
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
-        {vacants.length === 0 && (
-          <p className="text-sm text-gray-400 text-center py-8 px-4">
-            Aucun poste à combler. Survole une carte et clique sur <UserPlus size={12} className="inline text-red-500" /> pour en ajouter un.
-          </p>
-        )}
-        {vacants.map(v => (
-          <button key={v.id} onClick={() => onFocus(v.id)}
-            className={cn('w-full text-left p-3 rounded-xl border-2 border-dashed hover:bg-gray-50 transition-colors', URGENCY_STYLE[v.urgency].border)}>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-gray-900 truncate">{v.title || 'Rôle à définir'}</p>
-              <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0', URGENCY_STYLE[v.urgency].badge)}>
-                {URGENCY[v.urgency].label}
-              </span>
+      <div className="flex-1 overflow-y-auto px-4 pb-4">
+        {vacants.length === 0 ? (
+          <div className="mt-10 text-center px-4">
+            <div className="w-14 h-14 mx-auto rounded-full bg-white flex items-center justify-center" style={{ boxShadow: SHADOW }}>
+              <UserPlus size={22} className="text-[#86868b]" strokeWidth={1.75} />
             </div>
-            <p className="text-xs text-gray-500 mt-0.5 truncate">
-              {deptOf(v)}{v.dueDate && ` · d'ici le ${fmtDate(v.dueDate)}`}{v.cost > 0 && ` · ${dollar(v.cost)}/mois`}
+            <p className="mt-3 text-[14px] text-[#6e6e73] leading-snug">
+              Survole une carte et clique sur <UserPlus size={13} className="inline text-[#ff3b30] -mt-0.5" /> pour ouvrir un poste.
             </p>
-            {v.notes && <p className="text-[11px] text-gray-400 mt-1 line-clamp-2">{v.notes}</p>}
-          </button>
-        ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl overflow-hidden">
+            {vacants.map((v, idx) => {
+              const d = deptOf(v)
+              const tone = URGENCY_TONE[v.urgency]
+              return (
+                <button key={v.id} onClick={() => onFocus(v.id)}
+                  className={cn('w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-black/[0.03] transition-colors', idx < vacants.length - 1 && 'border-b border-black/[0.06]')}>
+                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', v.urgency === 'urgent' && 'animate-pulse')} style={{ backgroundColor: tone.dot }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold text-[#1d1d1f] truncate">{v.title || 'Nouveau poste'}</p>
+                    <p className="text-[12px] text-[#86868b] truncate">
+                      {d?.name}{v.dueDate && ` · d’ici le ${fmtDate(v.dueDate)}`}{v.cost > 0 && ` · ${dollar(v.cost)}/mois`}
+                    </p>
+                  </div>
+                  <ChevronRight size={16} className="text-[#c7c7cc] shrink-0" />
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -396,7 +435,7 @@ function VacantList({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string
 
 // ── Vue principale ─────────────────────────────────────────────────────
 
-type Filter = 'tout' | 'a_combler' | 'urgent'
+type Filter = 'tout' | 'ouverts' | 'urgents'
 
 function OrgChartInner({ initialData }: { initialData: unknown }) {
   const [items, setItems]           = useState<OrgItem[]>(() => parseOrgData(initialData))
@@ -411,9 +450,9 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
   const [dirty, setDirty]           = useState(false)
   const [saved, setSaved]           = useState(false)
   const [error, setError]           = useState('')
-  const [pending, startT]           = useTransition()
   const [focusId, setFocusId]       = useState<string | null>(null)
-  const { setCenter, setViewport, fitView, getIntersectingNodes, getZoom } = useReactFlow()
+  const [pending, startT]           = useTransition()
+  const { setCenter, setViewport, fitView, zoomIn, zoomOut, getIntersectingNodes, getZoom } = useReactFlow()
   const canvasRef = useRef<HTMLDivElement>(null)
 
   const update = useCallback((fn: (prev: OrgItem[]) => OrgItem[]) => {
@@ -421,7 +460,6 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     setDirty(true)
   }, [])
 
-  // Avertir avant de quitter avec des changements non sauvegardés
   useEffect(() => {
     if (!dirty) return
     const h = (e: BeforeUnloadEvent) => { e.preventDefault() }
@@ -448,19 +486,19 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     const minX = Math.min(...placed.map(p => p.x))
     const maxX = Math.max(...placed.map(p => p.x)) + CARD_W
     const w = el.clientWidth
-    const zoom = Math.min(1, Math.max(0.75, (w - 48) / (maxX - minX)))
-    setViewport({ x: w / 2 - ((minX + maxX) / 2) * zoom, y: 32, zoom }, { duration })
+    const zoom = Math.min(1, Math.max(0.75, (w - 64) / (maxX - minX)))
+    setViewport({ x: w / 2 - ((minX + maxX) / 2) * zoom, y: 104, zoom }, { duration })
   }, [placed, setViewport])
 
-  useEffect(() => { const t = setTimeout(() => showTop(300), 60); return () => clearTimeout(t) }, [fullscreen]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => showTop(400), 60); return () => clearTimeout(t) }, [fullscreen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Centrer la vue sur une carte qu'on vient d'ajouter ou de choisir dans la liste
+  // Centrer la vue sur une carte choisie ou ajoutée
   useEffect(() => {
     if (!focusId) return
     const p = placed.find(x => x.id === focusId)
     if (!p) return
     const t = setTimeout(() => {
-      setCenter(p.x + CARD_W / 2, p.y + CARD_H / 2, { zoom: Math.max(getZoom(), 0.9), duration: 450 })
+      setCenter(p.x + CARD_W / 2, p.y + CARD_H / 2, { zoom: Math.max(getZoom(), 0.95), duration: 550 })
       setFocusId(null)
     }, 40)
     return () => clearTimeout(t)
@@ -478,22 +516,23 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     }
   }, [items])
 
-  const matches = useMemo(() => {
+  // Ce qui reste net : la recherche, le filtre, ou la carte choisie avec sa chaîne et son équipe directe
+  const visibleSet = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q && filter === 'tout') return null
-    return new Set(items.filter(i => {
-      if (filter === 'a_combler' && !(i.kind === 'poste' && i.vacant)) return false
-      if (filter === 'urgent' && !(i.kind === 'poste' && i.vacant && i.urgency === 'urgent')) return false
-      return !q || `${i.name} ${i.title} ${i.notes}`.toLowerCase().includes(q)
-    }).map(i => i.id))
-  }, [items, query, filter])
+    if (q || filter !== 'tout') {
+      return new Set(items.filter(i => {
+        if (filter === 'ouverts' && !(i.kind === 'poste' && i.vacant)) return false
+        if (filter === 'urgents' && !(i.kind === 'poste' && i.vacant && i.urgency === 'urgent')) return false
+        return !q || `${i.name} ${i.title} ${i.notes}`.toLowerCase().includes(q)
+      }).map(i => i.id))
+    }
+    if (selectedId) return new Set([selectedId, ...ancestors(items, selectedId), ...childrenOf(items, selectedId).map(c => c.id)])
+    return null
+  }, [items, query, filter, selectedId])
 
   const addChild = useCallback((parentId: string, vacant: boolean) => {
     const parent = items.find(i => i.id === parentId)
-    const child = blankItem({
-      parentId, kind: 'poste', vacant, urgency: vacant ? 'urgent' : 'bientot',
-      color: parent?.color ?? '#7c3aed',
-    })
+    const child = blankItem({ parentId, kind: 'poste', vacant, urgency: vacant ? 'urgent' : 'bientot', color: parent?.color ?? '#7c3aed' })
     update(prev => prev.map(i => i.id === parentId ? { ...i, collapsed: false } : i).concat(child))
     setSelectedId(child.id)
     setFocusId(child.id)
@@ -513,20 +552,15 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     update(prev => prev.map(i => i.id === id ? { ...i, collapsed: !i.collapsed } : i))
   }, [update])
 
-  const setAllCollapsed = (collapsed: boolean) =>
-    update(prev => prev.map(i => (i.kind === 'departement' ? { ...i, collapsed } : { ...i, collapsed: false })))
-
   const focusItem = useCallback((id: string) => {
     const anc = new Set(ancestors(items, id))
-    if (items.some(i => anc.has(i.id) && i.collapsed)) {
-      update(prev => prev.map(i => anc.has(i.id) ? { ...i, collapsed: false } : i))
-    }
+    if (items.some(i => anc.has(i.id) && i.collapsed)) update(prev => prev.map(i => anc.has(i.id) ? { ...i, collapsed: false } : i))
     setSelectedId(id)
     setFocusId(id)
   }, [items, update])
 
-  // Chemin survolé jusqu'à la direction
   const hoverPath = useMemo(() => (hoverId ? new Set([hoverId, ...ancestors(items, hoverId)]) : null), [items, hoverId])
+  const selPath   = useMemo(() => (selectedId ? new Set([selectedId, ...ancestors(items, selectedId)]) : null), [items, selectedId])
 
   const nodes: CardNode[] = useMemo(() => {
     const byId = new Map(items.map(i => [i.id, i]))
@@ -534,49 +568,52 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
       const item = byId.get(p.id)!
       const desc = descendants(items, item.id)
       const team = items.filter(i => desc.has(i.id) && i.kind === 'poste')
-      const pos  = drag?.id === p.id ? { x: drag.x, y: drag.y } : { x: p.x, y: p.y }
       return {
-        id: p.id, type: 'card' as const, position: pos,
+        id: p.id, type: 'card' as const,
+        position: drag?.id === p.id ? { x: drag.x, y: drag.y } : { x: p.x, y: p.y },
         measured: measured[p.id],
         selected: selectedId === p.id,
         draggable: item.kind !== 'direction',
-        zIndex: drag?.id === p.id ? 1000 : 0,
+        zIndex: drag?.id === p.id ? 1000 : selectedId === p.id ? 10 : 0,
         data: {
           item,
           color:       colorOf(items, item),
           childCount:  childrenOf(items, item.id).length,
           teamCount:   team.filter(t => !t.vacant).length,
           vacantCount: team.filter(t => t.vacant).length,
-          dimmed:      matches ? !matches.has(item.id) : false,
+          dimmed:      visibleSet ? !visibleSet.has(item.id) : false,
           dropTarget:  dropId === p.id,
           onAdd:       addChild,
           onToggle:    toggle,
         },
       }
     })
-  }, [placed, items, drag, selectedId, matches, dropId, addChild, toggle, measured])
+  }, [placed, items, drag, selectedId, visibleSet, dropId, addChild, toggle, measured])
 
   const edges: Edge[] = useMemo(() => {
     const byId = new Map(items.map(i => [i.id, i]))
     return placed.flatMap(p => {
       const item = byId.get(p.id)!
       if (!item.parentId || !byId.has(item.parentId)) return []
-      const onPath = hoverPath?.has(item.id) && hoverPath.has(item.parentId)
-      const color  = colorOf(items, item)
+      const lit = (hoverPath?.has(item.id) && hoverPath.has(item.parentId)) || (selPath?.has(item.id) && selPath.has(item.parentId))
+      const faded = visibleSet && !(visibleSet.has(item.id) && visibleSet.has(item.parentId))
       return [{
         id: `${item.parentId}->${item.id}`,
         source: item.parentId, target: item.id,
         sourceHandle: p.stacked ? 'stack' : 'bottom',
         targetHandle: p.stacked ? 'left' : 'top',
         type: 'smoothstep',
+        pathOptions: { borderRadius: 18 },
         style: {
-          stroke: onPath ? color : item.vacant ? '#fca5a5' : '#cbd5e1',
-          strokeWidth: onPath ? 3 : 2,
-          strokeDasharray: item.vacant ? '6 4' : undefined,
+          stroke: lit ? colorOf(items, item) : '#d2d2d7',
+          strokeWidth: lit ? 2.5 : 1.5,
+          strokeDasharray: item.vacant ? '5 5' : undefined,
+          opacity: faded ? 0.25 : 1,
+          transition: 'stroke 200ms, opacity 300ms',
         },
       }]
     })
-  }, [placed, items, hoverPath])
+  }, [placed, items, hoverPath, selPath, visibleSet])
 
   // Seul le glisser-déposer passe par React Flow : la position finale vient toujours du placement automatique.
   const onNodesChange = useCallback((changes: NodeChange<CardNode>[]) => {
@@ -631,121 +668,124 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     })
   }
 
+  const glass: React.CSSProperties = {
+    background: 'rgba(255,255,255,0.72)',
+    backdropFilter: 'saturate(180%) blur(20px)',
+    WebkitBackdropFilter: 'saturate(180%) blur(20px)',
+    boxShadow: SHADOW,
+  }
+  const iconBtn = 'w-9 h-9 rounded-full flex items-center justify-center text-[#1d1d1f] hover:bg-black/[0.05] active:scale-95 transition'
+
   return (
-    <div className={cn('flex flex-col gap-3', fullscreen && 'fixed inset-0 z-[60] bg-gray-50 p-4')}>
-      {/* Chiffres clés */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Personnes en poste" value={String(stats.people)} />
-        <button onClick={() => setFilter(f => (f === 'a_combler' ? 'tout' : 'a_combler'))} className="text-left">
-          <Stat
-            label="Postes à combler"
-            value={String(stats.vacants)}
-            sub={stats.urgent > 0 ? `dont ${stats.urgent} urgent${stats.urgent > 1 ? 's' : ''}` : undefined}
-            tone={stats.urgent > 0 ? 'red' : undefined}
-            active={filter === 'a_combler'}
+    <div className={cn('flex gap-4', fullscreen ? 'fixed inset-0 z-[60] p-4' : 'h-[calc(100vh-200px)] min-h-[720px]')}
+      style={{ fontFamily: SF, background: fullscreen ? '#ffffff' : undefined }}>
+      <style>{`
+        .org-canvas .react-flow__node { transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
+        .org-canvas .react-flow__node.dragging { transition: none; }
+      `}</style>
+
+      <div ref={canvasRef} className="org-canvas relative flex-1 rounded-[28px] overflow-hidden" style={{ background: '#f5f5f7', boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.06)' }}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onNodeDrag={onNodeDrag}
+          onNodeDragStop={onNodeDragStop}
+          onNodeClick={(_, n) => {
+            if (selectedId === n.id) { setSelectedId(null); return }
+            setSelectedId(n.id)
+            setFocusId(n.id)
+          }}
+          onNodeMouseEnter={(_, n) => setHoverId(n.id)}
+          onNodeMouseLeave={() => setHoverId(null)}
+          onPaneClick={() => setSelectedId(null)}
+          onInit={() => showTop()}
+          nodesConnectable={false}
+          deleteKeyCode={null}
+          minZoom={0.2}
+          maxZoom={1.8}
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background variant={BackgroundVariant.Dots} color="#d2d2d7" gap={32} size={1} />
+
+          {/* Barre du haut en verre dépoli */}
+          <Panel position="top-left" className="!m-4" style={{ width: 'calc(100% - 32px)' }}>
+            <div className="flex items-center gap-3 rounded-full pl-2 pr-2 h-14" style={glass}>
+              <div className="relative">
+                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868b]" />
+                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher"
+                  className="h-10 w-52 pl-9 pr-3 rounded-full bg-[#767680]/[0.12] text-[14px] text-[#1d1d1f] placeholder:text-[#86868b] focus:outline-none focus:ring-4 focus:ring-[#0071e3]/25" />
+              </div>
+              <div className="w-56">
+                <Segmented value={filter} options={[['tout', 'Tout'], ['ouverts', 'Ouverts'], ['urgents', 'Urgents']]} onChange={setFilter} />
+              </div>
+
+              <div className="hidden xl:flex items-center gap-6 mx-auto">
+                <Metric value={String(stats.people)} label="en poste" />
+                <Metric value={String(stats.vacants)} label={stats.urgent ? `ouverts · ${stats.urgent} urgent${stats.urgent > 1 ? 's' : ''}` : 'ouverts'} accent={stats.urgent > 0} />
+                <Metric value={dollar(stats.costNow)} label="/ mois" />
+                {stats.costVacant > 0 && <Metric value={dollar(stats.costNow + stats.costVacant)} label="une fois comblés" />}
+              </div>
+
+              <div className="ml-auto flex items-center gap-1">
+                {error && <span className="text-[12px] text-[#ff3b30] flex items-center gap-1 mr-2"><AlertTriangle size={12} /> {error}</span>}
+                <button onClick={addDepartment} className={iconBtn} title="Nouveau département"><Plus size={18} /></button>
+                <button onClick={() => setFullscreen(f => !f)} className={iconBtn} title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}>
+                  {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </button>
+                <button onClick={handleSave} disabled={pending || !dirty}
+                  className={cn('ml-1 h-10 px-5 rounded-full text-[14px] font-semibold transition-all active:scale-95',
+                    saved ? 'bg-[#34c759] text-white' : dirty ? 'bg-[#0071e3] hover:bg-[#0077ed] text-white' : 'bg-[#767680]/[0.12] text-[#86868b]')}>
+                  {saved ? <span className="flex items-center gap-1.5"><Check size={15} strokeWidth={2.5} /> Enregistré</span> : pending ? 'Enregistrement…' : 'Enregistrer'}
+                </button>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel position="bottom-left" className="!m-4">
+            <div className="flex items-center gap-0.5 rounded-full p-1" style={glass}>
+              <button onClick={() => zoomOut({ duration: 200 })} className={iconBtn} title="Zoom arrière"><Minus size={16} /></button>
+              <button onClick={() => zoomIn({ duration: 200 })} className={iconBtn} title="Zoom avant"><Plus size={16} /></button>
+              <div className="w-px h-5 bg-black/10 mx-0.5" />
+              <button onClick={() => showTop(400)} className={iconBtn} title="Revenir en haut"><Home size={15} /></button>
+              <button onClick={() => fitView({ padding: 0.1, duration: 400 })} className={iconBtn} title="Voir tout"><Expand size={15} /></button>
+            </div>
+          </Panel>
+
+          <Panel position="bottom-center" className="!mb-5">
+            <p className="text-[12px] text-[#86868b] px-3.5 py-1.5 rounded-full whitespace-nowrap" style={glass}>
+              Glisse une carte sur une autre pour changer son responsable
+            </p>
+          </Panel>
+        </ReactFlow>
+      </div>
+
+      <div className="shrink-0 h-full">
+        {selected ? (
+          <DetailSheet
+            key={selected.id}
+            item={selected}
+            items={items}
+            color={colorOf(items, selected)}
+            onChange={patch => update(prev => prev.map(i => i.id === selected.id ? { ...i, ...patch } : i))}
+            onAdd={addChild}
+            onDelete={() => handleDelete(selected.id)}
+            onClose={() => setSelectedId(null)}
           />
-        </button>
-        <Stat label="Coûts fixes actuels" value={dollar(stats.costNow)} sub={`${dollar(stats.costNow * 12)} / an`} tone="green" />
-        <Stat label="Budget des postes à combler" value={dollar(stats.costVacant)} sub={`Total une fois comblés : ${dollar(stats.costNow + stats.costVacant)} / mois`} />
+        ) : (
+          <OpenRoles items={items} onFocus={focusItem} />
+        )}
       </div>
-
-      {/* Barre d'outils */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Chercher une personne, un rôle…"
-            className="pl-9 pr-3 py-2 w-64 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
-        </div>
-        <div className="flex p-1 bg-white border border-gray-200 rounded-xl">
-          {([['tout', 'Tout'], ['a_combler', 'À combler'], ['urgent', 'Urgents']] as [Filter, string][]).map(([k, l]) => (
-            <button key={k} onClick={() => setFilter(k)}
-              className={cn('px-3 py-1 text-xs font-semibold rounded-lg', filter === k ? 'bg-violet-600 text-white' : 'text-gray-500 hover:text-gray-800')}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <button onClick={() => setAllCollapsed(false)} className="px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">Tout déplier</button>
-        <button onClick={() => setAllCollapsed(true)} className="px-3 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">Replier les départements</button>
-
-        <div className="ml-auto flex items-center gap-2">
-          {error && <span className="text-xs text-red-600 flex items-center gap-1"><AlertTriangle size={12} /> {error}</span>}
-          {dirty && !pending && <span className="text-xs text-amber-600">Modifications non sauvegardées</span>}
-          <button onClick={addDepartment}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-violet-700 bg-white border border-violet-200 rounded-xl hover:bg-violet-50">
-            <Plus size={13} /> Département
-          </button>
-          <button onClick={() => setFullscreen(f => !f)} title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
-            className="p-2 text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">
-            {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
-          <button onClick={handleSave} disabled={pending || !dirty}
-            className={cn('flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl transition-all',
-              saved ? 'bg-green-600 text-white' : 'bg-violet-600 hover:bg-violet-700 text-white',
-              (pending || !dirty) && !saved && 'opacity-50 cursor-not-allowed')}>
-            {saved ? <><Check size={13} /> Sauvegardé</> : pending ? 'Sauvegarde…' : 'Sauvegarder'}
-          </button>
-        </div>
-      </div>
-
-      {/* Organigramme + panneau */}
-      <div className={cn('flex gap-3', fullscreen ? 'flex-1 min-h-0' : 'h-[calc(100vh-300px)] min-h-[680px]')}>
-        <div ref={canvasRef} className="flex-1 rounded-2xl border border-gray-200 overflow-hidden bg-gray-50">
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onNodeDrag={onNodeDrag}
-            onNodeDragStop={onNodeDragStop}
-            onNodeClick={(_, n) => setSelectedId(prev => (prev === n.id ? null : n.id))}
-            onNodeMouseEnter={(_, n) => setHoverId(n.id)}
-            onNodeMouseLeave={() => setHoverId(null)}
-            onPaneClick={() => setSelectedId(null)}
-            nodesConnectable={false}
-            deleteKeyCode={null}
-            onInit={() => showTop()}
-            minZoom={0.2}
-            maxZoom={1.8}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background color="#e2e8f0" gap={28} />
-            <Controls showInteractive={false} showFitView={false}>
-              <ControlButton onClick={() => showTop(300)} title="Revenir en haut"><Home size={14} /></ControlButton>
-              <ControlButton onClick={() => fitView({ padding: 0.1, duration: 300 })} title="Voir tout l’organigramme"><Maximize size={14} /></ControlButton>
-            </Controls>
-            <MiniMap pannable zoomable nodeColor={n => ((n.data as CardData).item.vacant ? '#fca5a5' : (n.data as CardData).color)} style={{ width: 150, height: 100 }} className="!rounded-xl !border !border-gray-200" />
-          </ReactFlow>
-        </div>
-        <div className="shrink-0 h-full">
-          {selected ? (
-            <EditPanel
-              key={selected.id}
-              item={selected}
-              items={items}
-              onChange={patch => update(prev => prev.map(i => i.id === selected.id ? { ...i, ...patch } : i))}
-              onAdd={addChild}
-              onDelete={() => handleDelete(selected.id)}
-              onClose={() => setSelectedId(null)}
-            />
-          ) : (
-            <VacantList items={items} onFocus={focusItem} />
-          )}
-        </div>
-      </div>
-
-      <p className="text-[11px] text-gray-400">
-        Clique sur une carte pour la modifier · Survole une carte pour ajouter une personne <Plus size={10} className="inline" /> ou un poste à combler <UserPlus size={10} className="inline" /> · Glisse une carte sur une autre pour changer à qui elle se rapporte · Échap pour fermer
-      </p>
     </div>
   )
 }
 
-function Stat({ label, value, sub, tone, active }: { label: string; value: string; sub?: string; tone?: 'red' | 'green'; active?: boolean }) {
+function Metric({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
-    <div className={cn('bg-white rounded-2xl border px-4 py-3 h-full', active ? 'border-violet-400 ring-2 ring-violet-200' : 'border-gray-200')}>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{label}</p>
-      <p className={cn('text-2xl font-bold mt-0.5', tone === 'red' ? 'text-red-600' : tone === 'green' ? 'text-emerald-600' : 'text-gray-900')}>{value}</p>
-      {sub && <p className={cn('text-xs mt-0.5', tone === 'red' ? 'text-red-500 font-medium' : 'text-gray-500')}>{sub}</p>}
+    <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+      <span className={cn('text-[17px] font-semibold tracking-[-0.01em]', accent ? 'text-[#ff3b30]' : 'text-[#1d1d1f]')}>{value}</span>
+      <span className="text-[12px] text-[#86868b]">{label}</span>
     </div>
   )
 }
