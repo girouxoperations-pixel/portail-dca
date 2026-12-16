@@ -164,8 +164,10 @@ export const CARD_W   = 240
 export const CARD_H   = 104
 export const DEPT_H   = 88
 export const GAP_X    = 40
-export const GAP_Y    = 72
-export const STACK_GAP = 14
+export const GAP_Y    = 60
+export const STACK_GAP = 10
+/** Hauteur d'une carte empilée (équipe en colonne) : plus compacte */
+export const STACK_H = 64
 export const STACK_INDENT = 28
 
 export interface Placed { id: string; x: number; y: number; stacked: boolean }
@@ -209,7 +211,7 @@ export function layout(items: OrgItem[]): Placed[] {
     const childY = y + h(item) + GAP_Y
     if (isStack(item.id)) {
       let cy = childY
-      for (const c of k) { place(c, x + STACK_INDENT, cy, true); cy += h(c) + STACK_GAP }
+      for (const c of k) { place(c, x + STACK_INDENT, cy, true); cy += STACK_H + STACK_GAP }
       return
     }
     let cx = left + (w - (k.reduce((s, c) => s + width(c.id), 0) + GAP_X * (k.length - 1))) / 2

@@ -17,13 +17,13 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
-  AlertTriangle, Check, ChevronDown, ChevronRight, Expand, Home, Maximize2, Minimize2,
+  AlertTriangle, Check, ChevronDown, ChevronRight, Expand, Maximize2, Minimize2,
   Minus, Plus, Search, Trash2, UserPlus, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { saveOrgChart } from './actions'
 import {
-  CARD_H, CARD_W, COLORS, DEPT_H, URGENCY,
+  CARD_H, CARD_W, COLORS, DEPT_H, STACK_H, URGENCY,
   ancestors, blankItem, childrenOf, colorOf, descendants, layout, parseOrgData,
   type OrgItem, type Urgency,
 } from './orgModel'
@@ -76,6 +76,7 @@ type CardData = {
   teamCount:   number
   vacantCount: number
   dimmed:      boolean
+  stacked:     boolean
   dropTarget:  boolean
   onAdd:       (parentId: string, vacant: boolean) => void
   onToggle:    (id: string) => void
@@ -85,8 +86,9 @@ type CardNode = Node<CardData, 'card'>
 const hiddenHandle: React.CSSProperties = { opacity: 0, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0 }
 
 function OrgCard({ data, selected, dragging }: NodeProps<CardNode>) {
-  const { item, color, childCount, teamCount, vacantCount, dimmed, dropTarget, onAdd, onToggle } = data
+  const { item, color, childCount, teamCount, vacantCount, dimmed, stacked, dropTarget, onAdd, onToggle } = data
   const isGroup = item.kind !== 'poste'
+  const compact = stacked && !isGroup
   const tone = URGENCY_TONE[item.urgency]
 
   return (
@@ -100,7 +102,7 @@ function OrgCard({ data, selected, dragging }: NodeProps<CardNode>) {
       )}
       style={{
         width: CARD_W,
-        height: isGroup ? DEPT_H : CARD_H,
+        height: isGroup ? DEPT_H : compact ? STACK_H : CARD_H,
         fontFamily: SF,
         background: item.vacant ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.97)',
         boxShadow: dropTarget
@@ -126,6 +128,27 @@ function OrgCard({ data, selected, dragging }: NodeProps<CardNode>) {
               {item.title ? `${item.title} · ` : ''}{teamCount} {teamCount > 1 ? 'personnes' : 'personne'}
               {vacantCount > 0 && <span className="text-[#d70015]"> · {vacantCount} ouvert{vacantCount > 1 ? 's' : ''}</span>}
             </p>
+          </div>
+        </div>
+      ) : item.vacant && compact ? (
+        <div className="h-full flex items-center gap-3 px-4">
+          <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: 'rgba(120,120,128,0.10)' }}>
+            <UserPlus size={16} className="text-[#86868b]" strokeWidth={1.75} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-[#1d1d1f] tracking-[-0.01em] truncate">{item.title || 'Nouveau poste'}</p>
+            <p className={cn('text-[12px] font-medium flex items-center gap-1.5 whitespace-nowrap', tone.text)}>
+              <span className={cn('w-1.5 h-1.5 rounded-full', item.urgency === 'urgent' && 'animate-pulse')} style={{ backgroundColor: tone.dot }} />
+              Ouvert · {URGENCY[item.urgency].label}
+            </p>
+          </div>
+        </div>
+      ) : compact ? (
+        <div className="h-full flex items-center gap-3 px-4">
+          <Avatar name={item.name} color={color} size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-[#1d1d1f] tracking-[-0.01em] truncate">{item.name || 'Sans nom'}</p>
+            <p className="text-[12px] text-[#86868b] truncate">{item.title || '—'}</p>
           </div>
         </div>
       ) : item.vacant ? (
@@ -378,7 +401,7 @@ function DetailSheet({
 
 // ── Postes ouverts ─────────────────────────────────────────────────────
 
-function OpenRoles({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string) => void }) {
+function OpenRoles({ items, onFocus, onClose }: { items: OrgItem[]; onFocus: (id: string) => void; onClose: () => void }) {
   const byId = new Map(items.map(i => [i.id, i]))
   const vacants = items
     .filter(i => i.kind === 'poste' && i.vacant)
@@ -390,14 +413,17 @@ function OpenRoles({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string)
   }
 
   return (
-    <div className="w-[300px] max-h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: 'rgba(242,242,247,0.85)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: SHADOW, fontFamily: SF }}>
-      <div className="px-5 pt-5 pb-3">
-        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#1d1d1f]">Postes ouverts</p>
+    <div className="w-[300px] max-h-full rounded-[18px] overflow-hidden flex flex-col" style={{ background: 'rgba(242,242,247,0.92)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: SHADOW_LIFT, fontFamily: SF }}>
+      <div className="relative px-4 pt-3.5 pb-2.5">
+        <button onClick={onClose} className="absolute top-3 right-3 w-6 h-6 rounded-full bg-[#767680]/[0.12] flex items-center justify-center text-[#6e6e73] hover:bg-[#767680]/20">
+          <X size={12} strokeWidth={2.5} />
+        </button>
+        <p className="text-[15px] font-semibold text-[#1d1d1f]">Postes ouverts</p>
         <p className="text-[13px] text-[#86868b]">
           {vacants.length === 0 ? 'Aucun pour le moment' : `${vacants.length} à combler, du plus urgent au moins urgent`}
         </p>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 pb-4">
+      <div className="flex-1 overflow-y-auto px-3 pb-3">
         {vacants.length === 0 ? (
           <div className="pb-1 px-1">
             <p className="text-[13px] text-[#6e6e73] leading-snug">
@@ -448,8 +474,9 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
   const [saved, setSaved]           = useState(false)
   const [error, setError]           = useState('')
   const [focusId, setFocusId]       = useState<string | null>(null)
+  const [showOpen, setShowOpen]     = useState(false)
   const [pending, startT]           = useTransition()
-  const { setCenter, setViewport, fitView, zoomIn, zoomOut, getIntersectingNodes, getZoom } = useReactFlow()
+  const { setCenter, setViewport, zoomIn, zoomOut, getIntersectingNodes, getZoom } = useReactFlow()
   const canvasRef = useRef<HTMLDivElement>(null)
 
   const update = useCallback((fn: (prev: OrgItem[]) => OrgItem[]) => {
@@ -468,23 +495,29 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     const h = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       if (selectedId) setSelectedId(null)
+      else if (showOpen) setShowOpen(false)
       else if (fullscreen) setFullscreen(false)
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [selectedId, fullscreen])
+  }, [selectedId, showOpen, fullscreen])
 
   const placed = useMemo(() => layout(items), [items])
 
-  // Vue de départ : le haut de l'organigramme, centré, à une taille lisible
+  // Vue de départ : l'organigramme au complet, centré
   const showTop = useCallback((duration = 0) => {
     const el = canvasRef.current
     if (!el || !placed.length) return
     const minX = Math.min(...placed.map(p => p.x))
     const maxX = Math.max(...placed.map(p => p.x)) + CARD_W
-    const w = el.clientWidth - 340          // la colonne de droite flotte par-dessus
-    const zoom = Math.min(1.1, Math.max(0.8, (w - 48) / (maxX - minX)))
-    setViewport({ x: w / 2 - ((minX + maxX) / 2) * zoom, y: 104, zoom }, { duration })
+    const maxY = Math.max(...placed.map(p => p.y)) + CARD_H
+    const w = el.clientWidth
+    const h = el.clientHeight - 96 - 64     // sous la barre du haut, au-dessus des boutons du bas
+    // Toute la largeur de l'organigramme à l'écran, le plus gros possible (et toute la hauteur si l'écran le permet)
+    const fitW = (w - 48) / (maxX - minX)
+    const fitAll = Math.min(fitW, h / maxY)
+    const zoom = Math.min(1.1, Math.max(0.6, fitAll >= 0.75 ? fitAll : fitW))
+    setViewport({ x: w / 2 - ((minX + maxX) / 2) * zoom, y: 96 + Math.max(0, (h - maxY * zoom) / 2), zoom }, { duration })
   }, [placed, setViewport])
 
   useEffect(() => { const t = setTimeout(() => showTop(400), 60); return () => clearTimeout(t) }, [fullscreen]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -581,6 +614,7 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
           teamCount:   team.filter(t => !t.vacant).length,
           vacantCount: team.filter(t => t.vacant).length,
           dimmed:      visibleSet ? !visibleSet.has(item.id) : false,
+          stacked:     p.stacked,
           dropTarget:  dropId === p.id,
           onAdd:       addChild,
           onToggle:    toggle,
@@ -698,7 +732,7 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
           }}
           onNodeMouseEnter={(_, n) => setHoverId(n.id)}
           onNodeMouseLeave={() => setHoverId(null)}
-          onPaneClick={() => setSelectedId(null)}
+          onPaneClick={() => { setSelectedId(null); setShowOpen(false) }}
           onInit={() => showTop()}
           nodesConnectable={false}
           deleteKeyCode={null}
@@ -722,12 +756,18 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
 
               <div className="hidden xl:flex items-center gap-6 mx-auto">
                 <Metric value={String(stats.people)} label="en poste" />
-                <Metric value={String(stats.vacants)} label={stats.urgent ? `ouverts · ${stats.urgent} urgent${stats.urgent > 1 ? 's' : ''}` : 'ouverts'} accent={stats.urgent > 0} />
                 <Metric value={dollar(stats.costNow)} label="/ mois" />
                 {stats.costVacant > 0 && <Metric value={dollar(stats.costNow + stats.costVacant)} label="une fois comblés" />}
               </div>
 
               <div className="ml-auto flex items-center gap-1">
+                <button onClick={() => { setShowOpen(o => !o); setSelectedId(null) }}
+                  className={cn('h-10 pl-3 pr-3.5 rounded-full flex items-center gap-1.5 text-[14px] font-medium whitespace-nowrap transition active:scale-95',
+                    showOpen ? 'bg-[#1d1d1f] text-white' : stats.urgent > 0 ? 'bg-[#ff3b30]/10 text-[#d70015]' : 'bg-[#767680]/[0.12] text-[#1d1d1f]')}
+                  title="Postes ouverts">
+                  <UserPlus size={15} strokeWidth={2} />
+                  {stats.vacants} ouvert{stats.vacants > 1 ? 's' : ''}{stats.urgent > 0 && ` · ${stats.urgent} urgent${stats.urgent > 1 ? 's' : ''}`}
+                </button>
                 {error && <span className="text-[12px] text-[#ff3b30] flex items-center gap-1 mr-2"><AlertTriangle size={12} /> {error}</span>}
                 <button onClick={addDepartment} className={iconBtn} title="Nouveau département"><Plus size={18} /></button>
                 <button onClick={() => setFullscreen(f => !f)} className={iconBtn} title={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}>
@@ -747,20 +787,15 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
               <button onClick={() => zoomOut({ duration: 200 })} className={iconBtn} title="Zoom arrière"><Minus size={16} /></button>
               <button onClick={() => zoomIn({ duration: 200 })} className={iconBtn} title="Zoom avant"><Plus size={16} /></button>
               <div className="w-px h-5 bg-black/10 mx-0.5" />
-              <button onClick={() => showTop(400)} className={iconBtn} title="Revenir en haut"><Home size={15} /></button>
-              <button onClick={() => fitView({ padding: 0.1, duration: 400 })} className={iconBtn} title="Voir tout"><Expand size={15} /></button>
+              <button onClick={() => showTop(400)} className={iconBtn} title="Voir tout l’organigramme"><Expand size={15} /></button>
             </div>
           </Panel>
 
-          <Panel position="bottom-center" className="!mb-5">
-            <p className="text-[12px] text-[#86868b] px-3.5 py-1.5 rounded-full whitespace-nowrap" style={glass}>
-              Glisse une carte sur une autre pour changer son responsable
-            </p>
-          </Panel>
         </ReactFlow>
       </div>
 
-      {/* Fiche ou postes ouverts : flotte à droite, sous la barre */}
+      {/* Fiche ou postes ouverts : flotte à droite, sous la barre, seulement quand on en a besoin */}
+      {(selected || showOpen) && (
       <div className={cn('absolute right-4 bottom-4 z-10 flex flex-col justify-start pointer-events-none', fullscreen ? 'top-[92px] right-7 bottom-7' : 'top-[88px]')}>
         <div className="pointer-events-auto max-h-full flex">
         {selected ? (
@@ -775,10 +810,11 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
             onClose={() => setSelectedId(null)}
           />
         ) : (
-          <OpenRoles items={items} onFocus={focusItem} />
+          <OpenRoles items={items} onFocus={id => { setShowOpen(false); focusItem(id) }} onClose={() => setShowOpen(false)} />
         )}
         </div>
       </div>
+      )}
     </div>
   )
 }
