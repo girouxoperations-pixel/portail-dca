@@ -10,7 +10,7 @@ import {
   inviterMembre, modifierMembre, supprimerMembre, assignerMVP,
 } from '@/app/(portal)/admin/actions'
 import { PALIERS, dollar, getPalier } from '@/lib/constants'
-import OrgChartView, { type OrgNode }     from '@/app/(portal)/admin/organigramme/OrgChartView'
+import OrgChartView                     from '@/app/(portal)/admin/organigramme/OrgChartView'
 import PLView,       { type PLMonthRecord } from '@/app/(portal)/admin/pl/PLView'
 import RefundStatsView from '@/components/admin/RefundStats'
 
@@ -436,7 +436,7 @@ export default function AdminView({
   currentUserId: string
   isAdmin:       boolean
   isOwner?:      boolean
-  orgChartData:  OrgNode
+  orgChartData:  unknown
   plMonths:      PLMonthRecord[]
   refundStats:   RefundStats
 }) {
