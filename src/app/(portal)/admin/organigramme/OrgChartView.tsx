@@ -244,7 +244,7 @@ function DetailSheet({
   const reports = childrenOf(items, item.id)
 
   return (
-    <div className="w-[360px] h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: '#f2f2f7', boxShadow: SHADOW_LIFT, fontFamily: SF }}>
+    <div className="w-[360px] max-h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: 'rgba(242,242,247,0.92)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: SHADOW_LIFT, fontFamily: SF }}>
       <div className="relative px-6 pt-8 pb-5 flex flex-col items-center text-center">
         <button onClick={onClose} className="absolute top-4 right-4 w-7 h-7 rounded-full bg-[#767680]/[0.12] flex items-center justify-center text-[#6e6e73] hover:bg-[#767680]/20">
           <X size={14} strokeWidth={2.5} />
@@ -390,20 +390,17 @@ function OpenRoles({ items, onFocus }: { items: OrgItem[]; onFocus: (id: string)
   }
 
   return (
-    <div className="w-[320px] h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: '#f2f2f7', boxShadow: SHADOW, fontFamily: SF }}>
-      <div className="px-5 pt-6 pb-3">
-        <p className="text-[22px] font-bold tracking-[-0.02em] text-[#1d1d1f]">Postes ouverts</p>
+    <div className="w-[300px] max-h-full rounded-[22px] overflow-hidden flex flex-col" style={{ background: 'rgba(242,242,247,0.85)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: SHADOW, fontFamily: SF }}>
+      <div className="px-5 pt-5 pb-3">
+        <p className="text-[20px] font-bold tracking-[-0.02em] text-[#1d1d1f]">Postes ouverts</p>
         <p className="text-[13px] text-[#86868b]">
           {vacants.length === 0 ? 'Aucun pour le moment' : `${vacants.length} à combler, du plus urgent au moins urgent`}
         </p>
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         {vacants.length === 0 ? (
-          <div className="mt-10 text-center px-4">
-            <div className="w-14 h-14 mx-auto rounded-full bg-white flex items-center justify-center" style={{ boxShadow: SHADOW }}>
-              <UserPlus size={22} className="text-[#86868b]" strokeWidth={1.75} />
-            </div>
-            <p className="mt-3 text-[14px] text-[#6e6e73] leading-snug">
+          <div className="pb-1 px-1">
+            <p className="text-[13px] text-[#6e6e73] leading-snug">
               Survole une carte et clique sur <UserPlus size={13} className="inline text-[#ff3b30] -mt-0.5" /> pour ouvrir un poste.
             </p>
           </div>
@@ -485,8 +482,8 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     if (!el || !placed.length) return
     const minX = Math.min(...placed.map(p => p.x))
     const maxX = Math.max(...placed.map(p => p.x)) + CARD_W
-    const w = el.clientWidth
-    const zoom = Math.min(1, Math.max(0.75, (w - 64) / (maxX - minX)))
+    const w = el.clientWidth - 340          // la colonne de droite flotte par-dessus
+    const zoom = Math.min(1.1, Math.max(0.8, (w - 48) / (maxX - minX)))
     setViewport({ x: w / 2 - ((minX + maxX) / 2) * zoom, y: 104, zoom }, { duration })
   }, [placed, setViewport])
 
@@ -498,7 +495,9 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
     const p = placed.find(x => x.id === focusId)
     if (!p) return
     const t = setTimeout(() => {
-      setCenter(p.x + CARD_W / 2, p.y + CARD_H / 2, { zoom: Math.max(getZoom(), 0.95), duration: 550 })
+      const zoom = Math.max(getZoom(), 0.95)
+      // décalé pour que la carte ne tombe pas sous la fiche de droite
+      setCenter(p.x + CARD_W / 2 + 180 / zoom, p.y + CARD_H / 2, { zoom, duration: 550 })
       setFocusId(null)
     }, 40)
     return () => clearTimeout(t)
@@ -677,14 +676,14 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
   const iconBtn = 'w-9 h-9 rounded-full flex items-center justify-center text-[#1d1d1f] hover:bg-black/[0.05] active:scale-95 transition'
 
   return (
-    <div className={cn('flex gap-4', fullscreen ? 'fixed inset-0 z-[60] p-4' : 'h-[calc(100vh-200px)] min-h-[720px]')}
+    <div className={cn('relative', fullscreen ? 'fixed inset-0 z-[60] p-3' : 'h-[calc(100vh-170px)] min-h-[640px]')}
       style={{ fontFamily: SF, background: fullscreen ? '#ffffff' : undefined }}>
       <style>{`
         .org-canvas .react-flow__node { transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
         .org-canvas .react-flow__node.dragging { transition: none; }
       `}</style>
 
-      <div ref={canvasRef} className="org-canvas relative flex-1 rounded-[28px] overflow-hidden" style={{ background: '#f5f5f7', boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.06)' }}>
+      <div ref={canvasRef} className="org-canvas relative h-full w-full rounded-[28px] overflow-hidden" style={{ background: '#f5f5f7', boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.06)' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -761,7 +760,9 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
         </ReactFlow>
       </div>
 
-      <div className="shrink-0 h-full">
+      {/* Fiche ou postes ouverts : flotte à droite, sous la barre */}
+      <div className={cn('absolute right-4 bottom-4 z-10 flex flex-col justify-start pointer-events-none', fullscreen ? 'top-[92px] right-7 bottom-7' : 'top-[88px]')}>
+        <div className="pointer-events-auto max-h-full flex">
         {selected ? (
           <DetailSheet
             key={selected.id}
@@ -776,6 +777,7 @@ function OrgChartInner({ initialData }: { initialData: unknown }) {
         ) : (
           <OpenRoles items={items} onFocus={focusItem} />
         )}
+        </div>
       </div>
     </div>
   )

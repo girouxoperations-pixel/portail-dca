@@ -613,7 +613,10 @@ export default function AdminView({
 
       {/* ── TAB : ORGANIGRAMME ─────────────────────────────────────────── */}
       {activeTab === 'organigramme' && (
-        <OrgChartView initialData={orgChartData} />
+        // Pleine largeur de l'écran, même si le reste de la page est centré
+        <div className="relative left-1/2 -translate-x-1/2 w-[calc(100vw-48px)]">
+          <OrgChartView initialData={orgChartData} />
+        </div>
       )}
 
       {/* ── TAB : P&L ──────────────────────────────────────────────────── */}
