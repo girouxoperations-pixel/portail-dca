@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CashView from '@/components/cash/CashView'
+import { fetchAll } from '@/lib/supabase/fetchAll'
 
 export default async function CashPage() {
   const supabase = await createClient()
@@ -21,29 +22,46 @@ export default async function CashPage() {
 
   const db = createAdminClient()
 
-  const [{ data: entrees }, { data: allProfiles }, { data: recOccs }, { data: perfs }, { data: csmClients }, { data: csmMembers }, { data: closerEntries }, { data: snapshots }] = await Promise.all([
-    db.from('cash_entries')
+  // cash_entries, recurring_occurrences and csm_clients pass 1000 rows: load every page
+  const [entrees, recOccs, csmClients, backendDeals] = await Promise.all([
+    fetchAll((from, to) => db.from('cash_entries')
       .select('*')
-      .order('entry_date', { ascending: false }),
+      .order('entry_date', { ascending: false })
+      .order('id')
+      .range(from, to)),
+    fetchAll<{ id: string; cash_entry_id: string | null }>((from, to) => db.from('recurring_occurrences')
+      .select('id, cash_entry_id')
+      .not('cash_entry_id', 'is', null)
+      .order('id')
+      .range(from, to)),
+    fetchAll((from, to) => db.from('csm_clients')
+      .select('id, status, payment_type, cash_entry_id, csm_id')
+      .order('id')
+      .range(from, to)),
+    fetchAll((from, to) => db.from('recurring_deals')
+      .select('id, date_debut, rembourse_le, montant_rembourse, recurring_occurrences(date_attendue, montant_attendu, montant_recu, recu, date_recue)')
+      .eq('is_backend', true)
+      .order('id')
+      .range(from, to)),
+  ])
+
+  const [{ data: allProfiles }, { data: perfs }, { data: csmMembers }, { data: closerEntries }, { data: snapshots }] = await Promise.all([
     db.from('profiles')
       .select('id, full_name, role')
       .in('role', ['closer', 'setter'])
       .eq('active', true),
-    db.from('recurring_occurrences')
-      .select('id, cash_entry_id')
-      .not('cash_entry_id', 'is', null),
     db.from('weekly_perf')
       .select('*')
       .order('year', { ascending: false })
       .order('quarter', { ascending: false })
       .order('week_number', { ascending: true }),
-    db.from('csm_clients')
-      .select('id, status, payment_type, cash_entry_id, csm_id'),
     db.from('profiles')
       .select('id, full_name, role')
       .or('roles.cs.{csm},roles.cs.{head_csm}'),
-    db.from('closer_entries')
-      .select('entry_date, pitch_calls, closes'),
+    fetchAll<{ entry_date: string; pitch_calls: number; closes: number }>((from, to) => db.from('closer_entries')
+      .select('entry_date, pitch_calls, closes')
+      .order('id')
+      .range(from, to)).then(data => ({ data })),
     db.from('cash_monthly_snapshots')
       .select('month_key, collected'),
   ])
@@ -71,6 +89,7 @@ export default async function CashPage() {
       perfs={perfs ?? []}
       closerEntries={closerEntries ?? []}
       csmClients={csmClients ?? []}
+      backendDeals={backendDeals}
       snapshots={snapshots ?? []}
     />
   )
