@@ -38,6 +38,15 @@ const ROUTE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: '/chasse',      roles: ['admin', 'csm', 'head_csm', 'closer', 'setter']  },
 ]
 
+// ----------------------------------------------------------------
+// Rôles qui n'ont accès qu'à une seule section du portail.
+// S'applique seulement si la personne n'a AUCUN autre rôle
+// (ex. une closer backend qui est aussi admin garde tout son accès).
+// ----------------------------------------------------------------
+const RESTRICTED_ROLES: { role: string; home: string }[] = [
+  { role: 'closer_backend', home: '/backend' },
+]
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -91,15 +100,28 @@ export async function proxy(request: NextRequest) {
     }
 
     // ── Vérification du rôle ─────────────────────────────────────
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('roles')
+      .eq('id', user.id)
+      .single()
+    const userRoles = (profile?.roles ?? []) as string[]
+
+    // Rôles limités à une seule section : ils ne voient rien d'autre du portail
+    // (ni Dashboard, ni Équipe, ni Documents…). Toute autre page les renvoie à leur section.
+    const restricted = RESTRICTED_ROLES.find(
+      (r) => userRoles.includes(r.role) && userRoles.every((x) => x === r.role),
+    )
+    if (restricted) {
+      const allowed = pathname === restricted.home || pathname.startsWith(restricted.home + '/')
+      if (!allowed && !pathname.startsWith('/api/')) {
+        return NextResponse.redirect(new URL(restricted.home, request.url))
+      }
+      return response
+    }
+
     const rule = ROUTE_RULES.find((r) => pathname.startsWith(r.prefix))
     if (rule) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('roles')
-        .eq('id', user.id)
-        .single()
-
-      const userRoles = (profile?.roles ?? []) as string[]
       if (!profile || !userRoles.some((r) => rule.roles.includes(r))) {
         return NextResponse.redirect(new URL('/unauthorized', request.url))
       }
