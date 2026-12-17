@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { nowQC }             from '@/lib/dates'
 import PersonCard            from '@/components/equipe/PersonCard'
 import type { PersonGoal }   from '@/components/equipe/PersonCard'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 const MOIS_FR = [
   'Janvier','Février','Mars','Avril','Mai','Juin',
@@ -68,18 +69,18 @@ export default async function EquipePage({
       .select('user_id, target_cash, target_closes, target_rdv, target_calls')
       .eq('year', selYear)
       .eq('month', selMonth),
-    db.from('setter_entries')
+    allRows(db.from('setter_entries')
       .select('user_id, attempts')
       .gte('entry_date', dateMin)
-      .lt('entry_date', dateMax),
-    db.from('cash_entries')
+      .lt('entry_date', dateMax)),
+    allRows(db.from('cash_entries')
       .select('closed_by, set_by, collected, close_type, notes')
       .gte('entry_date', dateMin)
-      .lt('entry_date', dateMax),
-    db.from('cash_entries')
+      .lt('entry_date', dateMax)),
+    allRows(db.from('cash_entries')
       .select('closed_by, set_by, collected')
       .gte('entry_date', '2026-10-01')
-      .lt('entry_date', '2027-01-01'),
+      .lt('entry_date', '2027-01-01')),
   ])
 
   const goalMap = new Map((goals ?? []).map(g => [g.user_id, g]))

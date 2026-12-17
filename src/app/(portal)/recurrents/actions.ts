@@ -5,6 +5,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
 import { periodLabel }       from '@/lib/payroll'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 const TAUX_CLOSER = 0.10
 const TAUX_SETTER = 0.05
@@ -135,10 +136,10 @@ export async function ajouterOccurrencesEnLot(
   if (error) throw new Error(error.message)
 
   // Update versements_total to reflect new reality
-  const { data: allOccs } = await db
+  const { data: allOccs } = await allRows(db
     .from('recurring_occurrences')
     .select('id')
-    .eq('recurring_deal_id', dealId)
+    .eq('recurring_deal_id', dealId))
   if (allOccs) {
     await db.from('recurring_deals')
       .update({ versements_total: allOccs.length, actif: true })
@@ -162,7 +163,7 @@ export async function planifierVersement(dealId: string, montant: number, date: 
     recu:              false,
   })
   if (error) throw new Error(error.message)
-  const { data: allOccs } = await db.from('recurring_occurrences').select('id').eq('recurring_deal_id', dealId)
+  const { data: allOccs } = await allRows(db.from('recurring_occurrences').select('id').eq('recurring_deal_id', dealId))
   if (allOccs) {
     await db.from('recurring_deals').update({ versements_total: allOccs.length }).eq('id', dealId)
   }
@@ -321,10 +322,10 @@ export async function marquerRecu(occurrenceId: string, montantRecu: number, csm
   }).eq('id', occurrenceId)
 
   // Auto-désactiver le deal si toutes les occurrences sont maintenant reçues
-  const { data: toutes } = await db
+  const { data: toutes } = await allRows(db
     .from('recurring_occurrences')
     .select('recu')
-    .eq('recurring_deal_id', occ.recurring_deal_id)
+    .eq('recurring_deal_id', occ.recurring_deal_id))
 
   if (toutes && toutes.every(o => o.recu)) {
     await db.from('recurring_deals').update({ actif: false }).eq('id', occ.recurring_deal_id)
@@ -775,10 +776,10 @@ export async function ajouterPaiementManuel(
   }
 
   // Auto-désactiver si toutes les occurrences sont reçues
-  const { data: allOccs } = await db
+  const { data: allOccs } = await allRows(db
     .from('recurring_occurrences')
     .select('recu')
-    .eq('recurring_deal_id', dealId)
+    .eq('recurring_deal_id', dealId))
   if (allOccs && allOccs.every(o => o.recu)) {
     await db.from('recurring_deals').update({ actif: false }).eq('id', dealId)
   }
@@ -822,10 +823,10 @@ export async function reactiverDeal(id: string) {
 export async function supprimerImportRecent(sinceISO: string) {
   await requireRole(['admin', 'csm'])
   const db = createAdminClient()
-  const { data: deals } = await db
+  const { data: deals } = await allRows(db
     .from('recurring_deals')
     .select('id')
-    .gte('created_at', sinceISO)
+    .gte('created_at', sinceISO))
   if (!deals?.length) return { count: 0 }
   const ids = deals.map(d => d.id)
   await db.from('recurring_occurrences').delete().in('recurring_deal_id', ids)
@@ -861,10 +862,10 @@ export async function effacerOccurrenceRecue(occurrenceId: string) {
 
   // Re-activate deal only if there are still pending occurrences remaining
   if (occ.recurring_deal_id) {
-    const { data: remaining } = await db
+    const { data: remaining } = await allRows(db
       .from('recurring_occurrences')
       .select('recu')
-      .eq('recurring_deal_id', occ.recurring_deal_id)
+      .eq('recurring_deal_id', occ.recurring_deal_id))
     if ((remaining ?? []).some(o => !o.recu))
       await db.from('recurring_deals').update({ actif: true }).eq('id', occ.recurring_deal_id)
 

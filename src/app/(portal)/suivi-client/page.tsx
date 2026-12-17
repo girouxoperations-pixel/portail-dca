@@ -3,6 +3,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CloserFollowupView    from './CloserFollowupView'
 import AdminFollowupView     from './AdminFollowupView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function SuiviClientPage() {
   const supabase = await createClient()
@@ -24,23 +25,23 @@ export default async function SuiviClientPage() {
 
   if (role === 'closer') {
     // Fetch recurring cash entry IDs to exclude their followups
-    const { data: recurringCashIds } = await db
+    const { data: recurringCashIds } = await allRows(db
       .from('cash_entries')
       .select('id')
-      .or("close_type.eq.recurring,notes.ilike.Récurrent%,notes.ilike.Versement%")
+      .or("close_type.eq.recurring,notes.ilike.Récurrent%,notes.ilike.Versement%"))
 
     const recurringSet = new Set((recurringCashIds ?? []).map(r => r.id))
 
     const [{ data: followupsRaw }, { data: prospects }] = await Promise.all([
-      db.from('client_followups')
+      allRows(db.from('client_followups')
         .select('*')
         .eq('closer_id', user.id)
-        .order('close_date', { ascending: false }),
-      db.from('prospect_followups')
+        .order('close_date', { ascending: false })),
+      allRows(db.from('prospect_followups')
         .select('id, prospect_name, followup_date, notes, done, done_date, statut')
         .eq('closer_id', user.id)
         .in('statut', ['actif', 'contacté'])
-        .order('followup_date', { ascending: true }),
+        .order('followup_date', { ascending: true })),
     ])
 
     const prospectItems = (prospects ?? []).map(p => ({
@@ -61,24 +62,24 @@ export default async function SuiviClientPage() {
   }
 
   // admin / csm — fetch recurring cash IDs to exclude
-  const { data: recurringCashIds } = await db
+  const { data: recurringCashIds } = await allRows(db
     .from('cash_entries')
     .select('id')
-    .or("close_type.eq.recurring,notes.ilike.Récurrent%,notes.ilike.Versement%")
+    .or("close_type.eq.recurring,notes.ilike.Récurrent%,notes.ilike.Versement%"))
 
   const recurringSet = new Set((recurringCashIds ?? []).map(r => r.id))
 
   const [{ data: followupsRaw }, { data: profiles }, { data: allProspects }] = await Promise.all([
-    db.from('client_followups')
+    allRows(db.from('client_followups')
       .select('*')
-      .order('close_date', { ascending: false }),
+      .order('close_date', { ascending: false })),
     db.from('profiles')
       .select('id, full_name')
       .eq('role', 'closer')
       .eq('active', true),
-    db.from('prospect_followups')
+    allRows(db.from('prospect_followups')
       .select('id, closer_id, prospect_name, followup_date, notes, done, done_date, statut')
-      .order('followup_date', { ascending: false }),
+      .order('followup_date', { ascending: false })),
   ])
 
   const adminProspects = (allProspects ?? []).map(p => ({

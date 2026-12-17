@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import AdminView, { type RefundStats } from '@/components/admin/AdminView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 const DEFAULT_TREE = {
   id: 'root', name: 'She Closes', title: 'Direction', color: '#7c3aed', children: [],
@@ -69,10 +70,10 @@ export default async function AdminPage() {
       .order('created_at', { ascending: true }),
     db.from('org_chart').select('data').eq('id', 'main').single(),
     db.from('pl_months').select('id, year, month, data').order('year').order('month'),
-    db.from('cash_entries')
+    allRows(db.from('cash_entries')
       .select('entry_date, is_refunded, refunded_at')
       .neq('close_type', 'recurring')
-      .not('notes', 'ilike', 'Récurrent%'),
+      .not('notes', 'ilike', 'Récurrent%')),
   ])
 
   const refundStats = buildRefundStats(refundEntries ?? [])

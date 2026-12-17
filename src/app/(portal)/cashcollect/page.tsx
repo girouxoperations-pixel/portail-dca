@@ -3,6 +3,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CashCollectView from '@/components/cashcollect/CashCollectView'
 import { nowQC }        from '@/lib/dates'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,20 +34,20 @@ export default async function CashCollectPage() {
     { data: recOccs },
     { data: recurringDeals },
   ] = await Promise.all([
-    db.from('cash_entries')
+    allRows(db.from('cash_entries')
       .select('*')
       .eq('year', annee)
-      .order('entry_date', { ascending: false }),
+      .order('entry_date', { ascending: false })),
     db.from('profiles').select('id, full_name').eq('role', 'closer').eq('active', true),
     db.from('profiles').select('id, full_name').eq('role', 'setter').eq('active', true),
     db.from('profiles').select('id, full_name').or('roles.cs.{csm},roles.cs.{head_csm}'),
-    db.from('recurring_occurrences')
+    allRows(db.from('recurring_occurrences')
       .select('cash_entry_id')
-      .not('cash_entry_id', 'is', null),
-    db.from('recurring_deals')
+      .not('cash_entry_id', 'is', null)),
+    allRows(db.from('recurring_deals')
       .select('id, client_name, montant_mensuel, closer_id, setter_id')
       .eq('actif', true)
-      .order('client_name', { ascending: true }),
+      .order('client_name', { ascending: true })),
   ])
 
   const recurringCashIds = (recOccs ?? [])

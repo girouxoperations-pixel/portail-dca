@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { currentPeriode }    from '@/lib/payroll'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 async function requireAdminOrCsm() {
   const supabase = await createClient()
@@ -155,8 +156,8 @@ export async function modifierMontant(dealId: string, montant: number) {
   if (error) throw new Error(error.message)
 
   // Les versements de commission non payés sont recalculés (le déjà payé ne bouge pas)
-  const { data: pays } = await db.from('alveo_payments')
-    .select('id, person_role, amount, paid').eq('deal_id', dealId)
+  const { data: pays } = await allRows(db.from('alveo_payments')
+    .select('id, person_role, amount, paid').eq('deal_id', dealId))
   for (const role of ['setter', 'closer'] as const) {
     const liste = (pays ?? []).filter(p => p.person_role === role)
     const nonPayes = liste.filter(p => !p.paid)
@@ -269,11 +270,11 @@ export async function toggleRoleComplet(dealId: string, role: 'setter' | 'closer
   const { data: deal } = await db.from('alveo_deals').select('*').eq('id', dealId).single()
   if (!deal) throw new Error('Deal introuvable')
 
-  const { data: payments } = await db
+  const { data: payments } = await allRows(db
     .from('alveo_payments')
     .select('id, amount')
     .eq('deal_id', dealId)
-    .eq('person_role', role)
+    .eq('person_role', role))
 
   if (pay) {
     // Marquer tous les paiements comme payés

@@ -5,6 +5,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { calculerDuel, calculerCerf, classerJoueuses, cashEffectif, type PlayerScore } from '@/lib/chasse/engine'
 import type { ChassConfig, Player, WeekConfig, Duel } from '@/lib/chasse/types'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 async function requireAdmin() {
   const supabase = await createClient()
@@ -75,12 +76,12 @@ export async function getCashJoueuses(weekStart: string, weekEnd: string): Promi
   const db = createAdminClient()
   const exclu = await closerExcluTwist(db, weekStart)
 
-  const { data: entries } = await db
+  const { data: entries } = await allRows(db
     .from('cash_entries')
     .select('closed_by, set_by, collected, close_type, notes')
     .gte('entry_date', weekStart)
     .lte('entry_date', weekEndSat(weekEnd))
-    .eq('is_refunded', false)
+    .eq('is_refunded', false))
 
   const closerCash: Record<string, number> = {}
   const setterCash: Record<string, number> = {}
@@ -120,14 +121,14 @@ export async function getCashBreakdown(
   const col = groupe === 'closer' ? 'closed_by' : 'set_by'
   const exclu = groupe === 'setter' ? await closerExcluTwist(db, weekStart) : null
 
-  const { data: entries } = await db
+  const { data: entries } = await allRows(db
     .from('cash_entries')
     .select('id, client_name, entry_date, collected, close_type, notes, closed_by')
     .eq(col, profileId)
     .gte('entry_date', weekStart)
     .lte('entry_date', weekEndSat(weekEnd))
     .eq('is_refunded', false)
-    .order('entry_date', { ascending: true })
+    .order('entry_date', { ascending: true }))
 
   return (entries ?? []).filter(e => !estRecurrent(e) && !(exclu && e.closed_by === exclu)).map(e => ({
     id:          e.id,
@@ -500,11 +501,11 @@ export async function getCSMCompetition(): Promise<CSMCompetitionRow[]> {
   const CUTOFF = '2026-10-01'
 
   // Chercher les clients éligibles + leur CSM directement depuis csm_clients
-  const { data: clients } = await db
+  const { data: clients } = await allRows(db
     .from('csm_clients')
     .select('id, csm_id')
     .gte('enrollment_date', CUTOFF)
-    .not('csm_id', 'is', null)
+    .not('csm_id', 'is', null))
 
   const clientIds = (clients ?? []).map(c => c.id)
   const csmIds    = [...new Set((clients ?? []).map(c => c.csm_id as string))]
@@ -514,9 +515,9 @@ export async function getCSMCompetition(): Promise<CSMCompetitionRow[]> {
   const [{ data: profiles }, { data: commissions }] = await Promise.all([
     db.from('profiles').select('id, full_name').in('id', csmIds).order('full_name'),
     clientIds.length > 0
-      ? db.from('csm_commissions').select('csm_id, type')
+      ? allRows(db.from('csm_commissions').select('csm_id, type')
           .in('type', ['cert_setter', 'placement', 'cert_closer'])
-          .in('client_id', clientIds)
+          .in('client_id', clientIds))
       : Promise.resolve({ data: [] as { csm_id: string; type: string }[] }),
   ])
 

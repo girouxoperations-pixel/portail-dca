@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CmView from '@/components/cm/CmView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function CmPage() {
   const supabase = await createClient()
@@ -26,8 +27,8 @@ export default async function CmPage() {
 
   // CM users see only their own followups
   const { data: followups } = isPrivileged
-    ? await query
-    : await query.eq('cm_id', user.id)
+    ? await allRows(query)
+    : await allRows(query.eq('cm_id', user.id))
 
   return (
     <CmView

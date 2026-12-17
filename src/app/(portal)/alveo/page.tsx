@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import AlveoView from '@/components/alveo/AlveoView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function AlveoPage() {
   const supabase = await createClient()
@@ -21,12 +22,12 @@ export default async function AlveoPage() {
   const db = createAdminClient()
 
   const [{ data: deals }, { data: payments }, { data: profiles }, { data: creances }, { data: csmMembers }] = await Promise.all([
-    db.from('alveo_deals')
+    allRows(db.from('alveo_deals')
       .select('*, cash_entries(id, montant_courant, collected, entry_date)')
-      .order('deal_date', { ascending: false }),
-    db.from('alveo_payments')
+      .order('deal_date', { ascending: false })),
+    allRows(db.from('alveo_payments')
       .select('*')
-      .order('mois', { ascending: true }),
+      .order('mois', { ascending: true })),
     db.from('profiles')
       .select('id, full_name, role')
       .in('role', ['closer', 'setter'])

@@ -4,6 +4,7 @@ import { revalidatePath }    from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 async function requireAdmin() {
   const supabase = await createClient()
@@ -114,8 +115,8 @@ async function dealBackend(db: ReturnType<typeof createAdminClient>, dealId: str
 
 // Recalcule le nombre de versements, le montant et l'état actif/payé à partir des versements
 async function resynchroniserDeal(db: ReturnType<typeof createAdminClient>, dealId: string) {
-  const { data: occs } = await db.from('recurring_occurrences')
-    .select('montant_attendu, recu, date_attendue').eq('recurring_deal_id', dealId).order('date_attendue')
+  const { data: occs } = await allRows(db.from('recurring_occurrences')
+    .select('montant_attendu, recu, date_attendue').eq('recurring_deal_id', dealId).order('date_attendue'))
   const liste = occs ?? []
   const { data: deal } = await db.from('recurring_deals').select('rembourse_le').eq('id', dealId).single()
   await db.from('recurring_deals').update({
@@ -176,8 +177,8 @@ export async function rembourserBackendDeal(dealId: string, data: {
   const montant = Math.round(Number(data.montant) * 100) / 100
   if (!(montant > 0)) throw new Error('Montant invalide')
 
-  const { data: occs } = await db.from('recurring_occurrences')
-    .select('montant_recu, montant_attendu, recu').eq('recurring_deal_id', dealId)
+  const { data: occs } = await allRows(db.from('recurring_occurrences')
+    .select('montant_recu, montant_attendu, recu').eq('recurring_deal_id', dealId))
   const collecte = (occs ?? []).filter(o => o.recu)
     .reduce((t, o) => t + Number(o.montant_recu ?? o.montant_attendu ?? 0), 0)
   if (montant > collecte + 0.005) {
@@ -286,10 +287,10 @@ export async function marquerVersementBackend(occurrenceId: string, montantRecu:
   }).eq('id', occurrenceId)
 
   // Auto-désactiver si tout est payé
-  const { data: toutes } = await db
+  const { data: toutes } = await allRows(db
     .from('recurring_occurrences')
     .select('recu')
-    .eq('recurring_deal_id', occ.recurring_deal_id)
+    .eq('recurring_deal_id', occ.recurring_deal_id))
 
   if (toutes && toutes.every(o => o.recu)) {
     await db.from('recurring_deals').update({ actif: false }).eq('id', occ.recurring_deal_id)

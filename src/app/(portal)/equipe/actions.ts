@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export type MonthStat = {
   year:          number
@@ -32,17 +33,17 @@ export async function getHistoriqueUser(
   const cashField = role === 'closer' ? 'closed_by' : 'set_by'
 
   const [cashRes, closerRes, setterRes, goalsRes] = await Promise.all([
-    db.from('cash_entries')
+    allRows(db.from('cash_entries')
       .select('year, month, collected, close_type, notes')
       .eq(cashField, userId)
       .not('year', 'is', null)
-      .not('month', 'is', null),
-    db.from('closer_entries')
+      .not('month', 'is', null)),
+    allRows(db.from('closer_entries')
       .select('entry_date, closes, scheduled_calls, show_calls')
-      .eq('user_id', userId),
-    db.from('setter_entries')
+      .eq('user_id', userId)),
+    allRows(db.from('setter_entries')
       .select('entry_date, rdv_booked, attempts')
-      .eq('user_id', userId),
+      .eq('user_id', userId)),
     db.from('user_goals')
       .select('year, month, target_cash, target_closes, target_rdv, target_calls')
       .eq('user_id', userId),
