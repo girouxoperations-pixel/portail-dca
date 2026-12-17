@@ -1197,6 +1197,10 @@ export default function CashView({
   }
 
   const recurringIds = useMemo(() => new Set(recurringCashIds), [recurringCashIds])
+  const frontDealIds = useMemo(
+    () => new Set(entrees.filter(e => getSourceType(e, recurringIds) === 'deal').map(e => e.id)),
+    [entrees, recurringIds],
+  )
 
   const profileMap = useMemo(
     () => new Map(allProfiles.map(p => [p.id, p.full_name ?? 'Inconnu'])),
@@ -1765,6 +1769,7 @@ export default function CashView({
           frontDealCount={entrees.filter(e =>
             !e.is_refunded && e.entry_date >= filterStart && e.entry_date <= filterEnd &&
             getSourceType(e, recurringIds) === 'deal').length}
+          frontDealIds={frontDealIds}
         />
       )}
 
