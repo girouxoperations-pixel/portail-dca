@@ -23,6 +23,13 @@ export default async function BackendPage() {
   const isAdmin = ['admin', 'head_csm'].includes(profil.role as string) ||
     userRoles.some(r => ['admin', 'head_csm'].includes(r))
 
+  // Closer backend sans autre rôle de gestion : ne voit que SES ventes
+  // (Produit backend, Stats, Clients). Filtré ici, côté serveur, pour que les
+  // ventes des autres ne soient jamais envoyées au navigateur.
+  const seulementSesVentes = !isAdmin &&
+    !['csm'].includes(profil.role as string) && !userRoles.includes('csm') &&
+    (profil.role === 'closer_backend' || userRoles.includes('closer_backend'))
+
   // Le closer backend entre ses propres stats dans l'onglet Succession
   const canEnterStats = isAdmin || profil.role === 'closer_backend' || userRoles.includes('closer_backend')
 
@@ -36,11 +43,14 @@ export default async function BackendPage() {
     .order('entry_date', { ascending: false })
 
   // ── Backend product tracker (is_backend=true) ─────────────────────
-  const { data: backendDeals } = await allRows(db
+  const dealsQuery = db
     .from('recurring_deals')
     .select('*, recurring_occurrences(*)')
     .eq('is_backend', true)
-    .order('date_debut', { ascending: false }))
+    .order('date_debut', { ascending: false })
+  const { data: backendDeals } = await allRows(
+    seulementSesVentes ? dealsQuery.eq('closer_id', user.id) : dealsQuery,
+  )
 
   const [{ data: suivis }, { data: notes }] = await Promise.all([
     db.from('backend_suivis').select('*'),
@@ -142,6 +152,8 @@ export default async function BackendPage() {
     status:       c.status as string,
   }))
 
+  const mesDeals = new Set(backendDealsNorm.map(d => d.id))
+
   const allFormationClients = [...formationCurrent, ...formationHistorical]
 
   return (
@@ -152,9 +164,10 @@ export default async function BackendPage() {
       formationClients={allFormationClients}
       isAdmin={isAdmin}
       canEnterStats={canEnterStats}
-      suivis={suivis ?? []}
-      notes={notes ?? []}
+      suivis={seulementSesVentes ? (suivis ?? []).filter(x => mesDeals.has(x.deal_id)) : (suivis ?? [])}
+      notes={seulementSesVentes ? (notes ?? []).filter(x => mesDeals.has(x.deal_id)) : (notes ?? [])}
       userId={user.id}
+      seulementSesVentes={seulementSesVentes}
     />
   )
 }
