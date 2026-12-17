@@ -5,6 +5,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
 import { periodLabel }       from '@/lib/payroll'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 // ── Commission helpers ────────────────────────────────────────────────
 
@@ -306,11 +307,11 @@ export async function marquerRemboursementAvecMontant(clientId: string, montantA
   }
 
   if (client.name) {
-    const { data: activeDeals } = await db
+    const { data: activeDeals } = await allRows(db
       .from('recurring_deals')
       .select('id')
       .eq('client_name', client.name)
-      .eq('actif', true)
+      .eq('actif', true))
 
     if (activeDeals && activeDeals.length > 0) {
       await db.from('recurring_deals')
@@ -472,12 +473,12 @@ export async function genererTachesVirement(): Promise<{ created: number }> {
 
   const moisFr = ['jan.','fév.','mar.','avr.','mai','juin','juil.','août','sep.','oct.','nov.','déc.']
 
-  const { data: occurrences } = await db
+  const { data: occurrences } = await allRows(db
     .from('recurring_occurrences')
     .select('id, date_attendue, recurring_deal_id, recurring_deals(client_name, methode_paiement)')
     .eq('recu', false)
     .gte('date_attendue', windowStart)
-    .lte('date_attendue', windowEnd)
+    .lte('date_attendue', windowEnd))
 
   if (!occurrences?.length) { revalidatePath('/csm'); return { created: 0 } }
 
@@ -488,7 +489,7 @@ export async function genererTachesVirement(): Promise<{ created: number }> {
 
   if (!virementOccs.length) { revalidatePath('/csm'); return { created: 0 } }
 
-  const { data: csmClients } = await db.from('csm_clients').select('id, name')
+  const { data: csmClients } = await allRows(db.from('csm_clients').select('id, name'))
 
   const occurrenceIds = virementOccs.map(o => o.id)
   const { data: existingTasks } = await db

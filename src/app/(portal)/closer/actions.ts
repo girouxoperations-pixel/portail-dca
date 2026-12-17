@@ -5,6 +5,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
 import { periodLabel }       from '@/lib/payroll'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 const TAUX_CLOSER = 0.10
 const TAUX_SETTER = 0.05
@@ -317,10 +318,10 @@ export async function marquerRecuCloser(occurrenceId: string, montantRecu: numbe
     paye_entry_id: payeEntry.id,
   }).eq('id', occurrenceId)
 
-  const { data: toutes } = await db
+  const { data: toutes } = await allRows(db
     .from('recurring_occurrences')
     .select('recu')
-    .eq('recurring_deal_id', occ.recurring_deal_id)
+    .eq('recurring_deal_id', occ.recurring_deal_id))
 
   if (toutes && toutes.every(o => o.recu)) {
     await db.from('recurring_deals').update({ actif: false }).eq('id', occ.recurring_deal_id)

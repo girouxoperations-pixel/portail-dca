@@ -24,6 +24,7 @@ import type { TrendPoint }   from '@/components/dashboard/TrendChart'
 import { MOIS_FR, MOIS_COURT, PALIERS, dollar, getPalier } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import type { Periode } from '@/components/ui/PeriodFilter'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 // ── Server-side period helpers ────────────────────────────────────────
 
@@ -599,59 +600,57 @@ export default async function DashboardPage({
   ] = await Promise.all([
     supabase.from('monthly_stats')
       .select('source, closer_name, user_id, year, month, scheduled_calls, show_calls, pitch_calls, closes, cash_collected, revenue'),
-    supabase.from('cash_entries')
+    allRows(supabase.from('cash_entries')
       .select('id, montant_courant, collected, closed_by, set_by, close_type, notes')
       .gte('entry_date', dateMin)
       .lt('entry_date', dateMax)
-      .neq('is_refunded', true),
-    supabase.from('cash_entries')
+      .neq('is_refunded', true)),
+    allRows(supabase.from('cash_entries')
       .select('montant_courant, collected')
       .gte('entry_date', prevMin)
       .lt('entry_date', prevMax)
-      .neq('is_refunded', true),
+      .neq('is_refunded', true)),
     supabase.from('profiles')
       .select('id, full_name, role'),
-    supabase.from('cash_entries')
+    allRows(supabase.from('cash_entries')
       .select('year, month')
       .not('year', 'is', null)
-      .not('month', 'is', null),
+      .not('month', 'is', null)),
     supabase.from('goals')
       .select('target_cash, target_closes, target_revenue')
       .eq('year', selYear)
       .eq('month', selMonth)
       .maybeSingle(),
-    supabase.from('closer_entries')
-      .select('user_id, entry_date, scheduled_calls, show_calls, pitch_calls, closes, cash_collected, revenue'),
-    supabase.from('setter_entries')
+    allRows(supabase.from('closer_entries')
+      .select('user_id, entry_date, scheduled_calls, show_calls, pitch_calls, closes, cash_collected, revenue')),
+    allRows(supabase.from('setter_entries')
       .select('user_id, entry_date, attempts, contacts, rdv_booked, rdv_agenda, showed, no_show, disqualified, cancelled')
       .gte('entry_date', dateMin)
-      .lt('entry_date', dateMax),
-    db.from('recurring_occurrences')
+      .lt('entry_date', dateMax)),
+    allRows(db.from('recurring_occurrences')
       .select('id, recurring_deal_id, date_attendue, montant_attendu, recu, mois, annee, recurring_deals(client_name, closer_id, csm_id, methode_paiement, actif, notes)')
-      .eq('recu', false),
-    db.from('recurring_deals')
+      .eq('recu', false)),
+    allRows(db.from('recurring_deals')
       .select('id, client_name, montant_mensuel, annule_le, notes')
       .eq('actif', false)
-      .eq('raison_annulation', '__PERDU__'),
-    db.from('recurring_occurrences')
+      .eq('raison_annulation', '__PERDU__')),
+    allRows(db.from('recurring_occurrences')
       .select('cash_entry_id')
       .eq('recu', true)
-      .not('cash_entry_id', 'is', null)
-      .limit(50000),
-    supabase.from('cash_entries')
+      .not('cash_entry_id', 'is', null)),
+    allRows(supabase.from('cash_entries')
       .select('id, entry_date, closed_by, set_by, collected, close_type, notes')
       .neq('is_refunded', true)
-      .gte('entry_date', `${now.getFullYear()}-01-01`)
-      .limit(5000),
+      .gte('entry_date', `${now.getFullYear()}-01-01`)),
     db.from('profiles').select('id, full_name').or('roles.cs.{csm},roles.cs.{head_csm}'),
-    db.from('csm_clients').select('name, csm_id'),
-    db.from('csm_clients')
+    allRows(db.from('csm_clients').select('name, csm_id')),
+    allRows(db.from('csm_clients')
       .select('name, csm_id, onboarding_date')
       .not('onboarding_date', 'is', null)
-      .neq('status', 'refund'),
-    db.from('alveo_deals')
+      .neq('status', 'refund')),
+    allRows(db.from('alveo_deals')
       .select('deal_date, montant, closer_name, setter_name, statut')
-      .neq('statut', 'remboursé'),
+      .neq('statut', 'remboursé')),
   ])
 
   // ── Profile maps ──────────────────────────────────────────────────

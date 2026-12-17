@@ -1,6 +1,7 @@
 'use server'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 // Runs on the 2nd of each month — snapshots the previous month's collected total
 export async function GET(req: NextRequest) {
@@ -22,11 +23,11 @@ export async function GET(req: NextRequest) {
   const lastDay = new Date(now.getFullYear(), now.getMonth(), 0)
   const endDate = lastDay.toISOString().split('T')[0]
 
-  const { data: entries } = await db
+  const { data: entries } = await allRows(db
     .from('cash_entries')
     .select('collected, is_refunded')
     .gte('entry_date', startDate)
-    .lte('entry_date', endDate)
+    .lte('entry_date', endDate))
 
   const collected = Math.round(
     (entries ?? [])

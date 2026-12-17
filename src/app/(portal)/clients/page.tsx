@@ -2,6 +2,7 @@ import { redirect }       from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import ClientsView           from '@/components/clients/ClientsView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function ClientsPage() {
   const supabase = await createClient()
@@ -17,13 +18,13 @@ export default async function ClientsPage() {
   const currentYear = new Date().getFullYear()
 
   // ── Historical clients (all years in clients_registry) ──────────
-  const { data: historical } = await db
+  const { data: historical } = await allRows(db
     .from('clients_registry')
     .select('*, refund_done')
-    .order('entry_date', { ascending: false })
+    .order('entry_date', { ascending: false }))
 
   // ── Current year live clients from csm_clients + cash_entries ───
-  const { data: csmRaw } = await db
+  const { data: csmRaw } = await allRows(db
     .from('csm_clients')
     .select(`
       id, name, enrollment_date, payment_type, status, closer_id,
@@ -35,13 +36,13 @@ export default async function ClientsPage() {
     `)
     .gte('enrollment_date', `${currentYear}-01-01`)
     .lt('enrollment_date', `${currentYear + 1}-01-01`)
-    .order('enrollment_date', { ascending: false })
+    .order('enrollment_date', { ascending: false }))
 
   // ── Pending recurring occurrences for 2026 balance ──────────────
-  const { data: pendingOccs } = await db
+  const { data: pendingOccs } = await allRows(db
     .from('recurring_occurrences')
     .select('recurring_deal_id, montant_attendu, recurring_deals!inner(client_name)')
-    .eq('recu', false)
+    .eq('recu', false))
 
   // Build map: client_name → total pending versements
   const pendingByName = new Map<string, number>()

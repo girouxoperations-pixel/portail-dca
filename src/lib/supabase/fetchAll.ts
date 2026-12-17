@@ -22,3 +22,28 @@ export async function fetchAll<T>(
   }
   return rows
 }
+
+type PageResult = { data: unknown[] | null; error: { message: string } | null }
+type Pageable = PromiseLike<PageResult> & {
+  range: (from: number, to: number) => unknown
+  order: (column: string, options?: { ascending?: boolean }) => unknown
+}
+
+/**
+ * Drop-in wrapper for a list query that may pass 1000 rows:
+ *   const { data } = await allRows(db.from('cash_entries').select('*').order('entry_date'))
+ * Same { data, error } shape as the query itself, but every page is loaded.
+ * Adds a final order on id so pages never overlap or skip rows.
+ */
+export async function allRows<Q extends Pageable>(query: Q, pageSize = 1000): Promise<Awaited<Q>> {
+  query.order('id')
+  const rows: unknown[] = []
+  for (let from = 0; ; from += pageSize) {
+    query.range(from, from + pageSize - 1)
+    const res = await query
+    if (res.error) return res as Awaited<Q>
+    const chunk = res.data ?? []
+    rows.push(...chunk)
+    if (chunk.length < pageSize) return { ...(res as object), data: rows } as Awaited<Q>
+  }
+}

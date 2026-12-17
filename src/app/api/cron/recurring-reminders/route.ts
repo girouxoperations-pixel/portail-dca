@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export async function GET(req: Request) {
   if (req.headers.get('x-vercel-cron') !== '1') {
@@ -21,12 +22,12 @@ export async function GET(req: Request) {
   const moisFr = ['jan.','fév.','mar.','avr.','mai','juin','juil.','août','sep.','oct.','nov.','déc.']
 
   // Load all pending virement occurrences in the window
-  const { data: occurrences, error: occErr } = await db
+  const { data: occurrences, error: occErr } = await allRows(db
     .from('recurring_occurrences')
     .select('id, date_attendue, recurring_deal_id, recurring_deals(client_name, methode_paiement, annule_le, rembourse_le)')
     .eq('recu', false)
     .gte('date_attendue', windowStart)
-    .lte('date_attendue', windowEnd)
+    .lte('date_attendue', windowEnd))
 
   if (occErr) return NextResponse.json({ error: occErr.message }, { status: 500 })
   if (!occurrences?.length) return NextResponse.json({ created: 0 })
@@ -42,9 +43,9 @@ export async function GET(req: Request) {
 
   // Load all CSM clients for name matching (no status filter — virement
   // reminders are needed regardless of the client's CSM follow-up status)
-  const { data: csmClients } = await db
+  const { data: csmClients } = await allRows(db
     .from('csm_clients')
-    .select('id, name')
+    .select('id, name'))
 
   // Dedup: find occurrences that already have a task
   const occurrenceIds = virementOccs.map(o => o.id)

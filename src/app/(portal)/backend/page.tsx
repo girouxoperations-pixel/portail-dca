@@ -2,6 +2,7 @@ import { redirect }        from 'next/navigation'
 import { createClient }    from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import BackendView         from '@/components/backend/BackendView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function BackendPage() {
   const supabase = await createClient()
@@ -35,11 +36,11 @@ export default async function BackendPage() {
     .order('entry_date', { ascending: false })
 
   // ── Backend product tracker (is_backend=true) ─────────────────────
-  const { data: backendDeals } = await db
+  const { data: backendDeals } = await allRows(db
     .from('recurring_deals')
     .select('*, recurring_occurrences(*)')
     .eq('is_backend', true)
-    .order('date_debut', { ascending: false })
+    .order('date_debut', { ascending: false }))
 
   const [{ data: suivis }, { data: notes }] = await Promise.all([
     db.from('backend_suivis').select('*'),
@@ -70,7 +71,7 @@ export default async function BackendPage() {
     { data: pendingOccs },
     { data: historical },
   ] = await Promise.all([
-    db.from('csm_clients')
+    allRows(db.from('csm_clients')
       .select(`
         id, name, enrollment_date, payment_type, status,
         phone, email, methode,
@@ -82,16 +83,16 @@ export default async function BackendPage() {
       .gte('enrollment_date', `${currentYear}-01-01`)
       .lt('enrollment_date', `${currentYear + 1}-01-01`)
       .neq('status', 'refund')
-      .order('enrollment_date', { ascending: false }),
+      .order('enrollment_date', { ascending: false })),
 
-    db.from('recurring_occurrences')
+    allRows(db.from('recurring_occurrences')
       .select('recurring_deal_id, montant_attendu, recurring_deals!inner(client_name)')
-      .eq('recu', false),
+      .eq('recu', false)),
 
-    db.from('clients_registry')
+    allRows(db.from('clients_registry')
       .select('id, year, name, phone, email, entry_date, exit_date, methode, montant_reste, status, notes')
       .neq('status', 'refund')
-      .order('entry_date', { ascending: false }),
+      .order('entry_date', { ascending: false })),
   ])
 
   // Build pending map: client_name → total pending from recurring_occurrences

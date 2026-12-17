@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 // ── Auth guard ──────────────────────────────────────────────────────
 
@@ -127,11 +128,11 @@ export async function ajouterBonusPeriode(
   const db = createAdminClient()
 
   // Find existing bonus entries for this period to prevent duplicates
-  const { data: existing } = await db
+  const { data: existing } = await allRows(db
     .from('paye_entries')
     .select('closer_id, setter_id')
     .eq('period_label', period.label)
-    .ilike('notes', '%Bonus palier%')
+    .ilike('notes', '%Bonus palier%'))
 
   const existingClosers = new Set((existing ?? []).map(e => e.closer_id).filter(Boolean) as string[])
   const existingSetters = new Set((existing ?? []).map(e => e.setter_id).filter(Boolean) as string[])
@@ -215,10 +216,10 @@ export async function renverserRemboursement(id: string, restaurerStatut: boolea
   const montantRembourse = Math.abs(entry.montant)
   const clientName = entry.client_name.trim()
 
-  const { data: cashEntries } = await db
+  const { data: cashEntries } = await allRows(db
     .from('cash_entries')
     .select('id, collected, is_refunded')
-    .ilike('client_name', clientName)
+    .ilike('client_name', clientName))
 
   for (const ce of cashEntries ?? []) {
     const newCollected = Math.round(((ce.collected ?? 0) + montantRembourse) * 100) / 100
@@ -300,11 +301,11 @@ export async function creerRemboursement(data: {
       }
     } else {
       // Name-match path: reduce collected per entry
-      const { data: cashEntries } = await db
+      const { data: cashEntries } = await allRows(db
         .from('cash_entries')
         .select('id, collected')
         .ilike('client_name', data.clientName.trim())
-        .eq('is_refunded', false)
+        .eq('is_refunded', false))
       let remaining = data.montantRefund
       for (const entry of cashEntries ?? []) {
         if (remaining <= 0) break

@@ -5,6 +5,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { periodLabel }       from '@/lib/payroll'
 import { nowQC }             from '@/lib/dates'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 const TAUX_CLOSER = 0.10
 const TAUX_SETTER = 0.05
@@ -205,11 +206,11 @@ export async function marquerRemboursementDepuisCash(cashEntryId: string, montan
 
   // Cancel active recurring deals
   if (entry.client_name) {
-    const { data: activeDeals } = await db
+    const { data: activeDeals } = await allRows(db
       .from('recurring_deals')
       .select('id')
       .eq('client_name', entry.client_name)
-      .eq('actif', true)
+      .eq('actif', true))
     if (activeDeals && activeDeals.length > 0) {
       await db.from('recurring_deals')
         .update({ actif: false, annule_le: new Date().toISOString(), raison_annulation: `Remboursement — ${dateStr}` })
@@ -520,10 +521,10 @@ export async function importerRecurringDeals(
 
         // Auto-deactivate if all versements now received
         if (existingDeal.versements_total) {
-          const { data: allOccs } = await db
+          const { data: allOccs } = await allRows(db
             .from('recurring_occurrences')
             .select('recu')
-            .eq('recurring_deal_id', existingDeal.id)
+            .eq('recurring_deal_id', existingDeal.id))
           if (allOccs && allOccs.length >= existingDeal.versements_total && allOccs.every(o => o.recu)) {
             await db.from('recurring_deals').update({ actif: false }).eq('id', existingDeal.id)
           }

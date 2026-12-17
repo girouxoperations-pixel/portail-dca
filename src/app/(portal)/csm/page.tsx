@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { nowQC }             from '@/lib/dates'
 import CsmClientList         from './CsmClientList'
 import type { CsmTask }      from './types'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function CsmPage() {
   const supabase = await createClient()
@@ -26,8 +27,8 @@ export default async function CsmPage() {
 
   // Fetch clients first so we can scope subsequent queries for plain CSM users
   const { data: clients } = await (isCsmOnly
-    ? db.from('csm_clients').select('*').eq('csm_id', user.id).order('enrollment_date', { ascending: false })
-    : db.from('csm_clients').select('*').order('enrollment_date', { ascending: false })
+    ? allRows(db.from('csm_clients').select('*').eq('csm_id', user.id).order('enrollment_date', { ascending: false }))
+    : allRows(db.from('csm_clients').select('*').order('enrollment_date', { ascending: false }))
   )
 
   const ownClientIds = (clients ?? []).map(c => c.id)
@@ -53,18 +54,18 @@ export default async function CsmPage() {
     { data: csmTasks },
     { data: perdusDeals },
   ] = await Promise.all([
-    db.from('recurring_deals').select('client_name, versements_total, recurring_occurrences(recu)'),
+    allRows(db.from('recurring_deals').select('client_name, versements_total, recurring_occurrences(recu)')),
     db.from('profiles').select('id, full_name').or('roles.cs.{csm},roles.cs.{head_csm}'),
     isCsmOnly
-      ? db.from('csm_commissions')
+      ? allRows(db.from('csm_commissions')
           .select('csm_id, type, amount, created_at, month, year, client_name')
           .in('type', ['cert_setter', 'placement', 'cert_closer', 'upsell', 'carte_2pct'])
           .eq('csm_id', user.id)
-          .order('created_at', { ascending: false })
-      : db.from('csm_commissions')
+          .order('created_at', { ascending: false }))
+      : allRows(db.from('csm_commissions')
           .select('csm_id, type, amount, created_at, month, year, client_name')
           .in('type', ['cert_setter', 'placement', 'cert_closer', 'upsell', 'carte_2pct'])
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })),
     isCsmOnly
       ? db.from('user_goals')
           .select('user_id, year, month, target_cert_setter, target_placement, target_cert_closer, target_upsell')
@@ -73,18 +74,18 @@ export default async function CsmPage() {
       : db.from('user_goals')
           .select('user_id, year, month, target_cert_setter, target_placement, target_cert_closer, target_upsell')
           .eq('year', year),
-    db.from('recurring_deals')
+    allRows(db.from('recurring_deals')
       .select('id, client_name, recurring_occurrences(mois, annee, montant_attendu, montant_recu, recu)')
-      .eq('methode_paiement', 'virement'),
-    db.from('cash_entries')
+      .eq('methode_paiement', 'virement')),
+    allRows(db.from('cash_entries')
       .select('client_name, entry_date')
-      .order('entry_date', { ascending: false }),
+      .order('entry_date', { ascending: false })),
     tasksQuery,
-    db.from('recurring_deals')
+    allRows(db.from('recurring_deals')
       .select('id, client_name, montant_mensuel, annule_le, csm_id, closer_id, notes, profiles!recurring_deals_closer_id_fkey(full_name)')
       .eq('actif', false)
       .eq('raison_annulation', '__PERDU__')
-      .order('annule_le', { ascending: false }),
+      .order('annule_le', { ascending: false })),
   ])
 
   // Build per-CSM virement stats (attendu / collecté) per month

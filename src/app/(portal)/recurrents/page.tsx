@@ -2,6 +2,7 @@ import { redirect }        from 'next/navigation'
 import { createClient }    from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import RecurrentsView      from '@/components/recurrents/RecurrentsView'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function RecurrentsPage({
   searchParams,
@@ -22,9 +23,9 @@ export default async function RecurrentsPage({
   const db = createAdminClient()
 
   const [{ data: deals }, { data: profiles }] = await Promise.all([
-    db.from('recurring_deals')
+    allRows(db.from('recurring_deals')
       .select('*, recurring_occurrences(*)')
-      .order('client_name', { ascending: true }),
+      .order('client_name', { ascending: true })),
     db.from('profiles').select('id, full_name, role, roles').eq('active', true),
   ])
 

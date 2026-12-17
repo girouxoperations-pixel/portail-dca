@@ -7,6 +7,7 @@ import PersonnelView  from '@/components/payes/PersonnelView'
 import { getPalier } from '@/lib/constants'
 import { currentPeriode, genPeriodes } from '@/lib/payroll'
 import { dateQC }                      from '@/lib/dates'
+import { allRows } from '@/lib/supabase/fetchAll'
 // getPalier kept for PersonnelView (my own bonus tier display)
 
 // ── Page ─────────────────────────────────────────────────────────────
@@ -44,16 +45,16 @@ export default async function PayesPage() {
       { data: csmCommissions },
       { data: csmProfiles },
     ] = await Promise.all([
-      db.from('paye_entries')
+      allRows(db.from('paye_entries')
         .select('id, period_label, month, year, client_name, closer_id, setter_id, montant, commission, commission_setter, statut, notes, cash_entries(collected)')
         .gte('year', annee - 1)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })),
       db.from('profiles').select('id, full_name, role').eq('role', 'closer').eq('active', true),
       db.from('profiles').select('id, full_name, role').eq('role', 'setter').eq('active', true),
       db.from('profiles').select('id, full_name, role').in('role', ['closer', 'setter', 'csm', 'head_csm']).eq('active', true),
-      db.from('csm_commissions')
+      allRows(db.from('csm_commissions')
         .select('id, csm_id, client_name, type, amount, paid, paid_at, month, year, description, created_at')
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })),
       db.from('profiles').select('id, full_name').or('roles.cs.{csm},roles.cs.{head_csm}'),
     ])
 
@@ -83,17 +84,17 @@ export default async function PayesPage() {
 
   const [{ data: entrees }, { data: cashPeriode }] = await Promise.all([
     isCloser
-      ? db.from('paye_entries')
+      ? allRows(db.from('paye_entries')
           .select('id, period_label, month, year, client_name, closer_id, setter_id, montant, commission, commission_setter, statut, notes, cash_entries(collected)')
           .eq('closer_id', user.id).gte('year', annee - 1)
-          .order('created_at', { ascending: false })
-      : db.from('paye_entries')
+          .order('created_at', { ascending: false }))
+      : allRows(db.from('paye_entries')
           .select('id, period_label, month, year, client_name, closer_id, setter_id, montant, commission, commission_setter, statut, notes, cash_entries(collected)')
           .eq('setter_id', user.id).gte('year', annee - 1)
-          .order('created_at', { ascending: false }),
-    db.from('cash_entries')
+          .order('created_at', { ascending: false })),
+    allRows(db.from('cash_entries')
       .select('collected, closed_by, set_by')
-      .gte('entry_date', periodStart),
+      .gte('entry_date', periodStart)),
   ])
 
   const myCollected = (cashPeriode ?? []).reduce((s, e) => {

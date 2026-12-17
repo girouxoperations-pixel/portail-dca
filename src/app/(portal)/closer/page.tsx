@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import AdminView  from '@/components/closer/AdminView'
 import CloserView from '@/components/closer/CloserView'
 import { dateQC } from '@/lib/dates'
+import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function CloserPage() {
   const supabase = await createClient()
@@ -25,16 +26,16 @@ export default async function CloserPage() {
   if (role === 'admin' || role === 'csm' || role === 'head_csm') {
     const now = dateQC()
     const [{ data: entrees }, { data: closers }, { data: cashEntries }, { data: teamGoalRaw }, { data: userGoalsRaw }] = await Promise.all([
-      db.from('closer_entries')
+      allRows(db.from('closer_entries')
         .select('*')
-        .order('entry_date', { ascending: false }),
+        .order('entry_date', { ascending: false })),
       db.from('profiles')
         .select('id, full_name')
         .eq('role', 'closer')
         .eq('active', true),
-      db.from('cash_entries')
+      allRows(db.from('cash_entries')
         .select('id, entry_date, closed_by, montant_courant, collected, close_type, notes')
-        .order('entry_date', { ascending: false }),
+        .order('entry_date', { ascending: false })),
       db.from('goals')
         .select('target_cash, target_closes')
         .eq('year', now.getFullYear())
@@ -62,31 +63,31 @@ export default async function CloserPage() {
   // ── Vue closer ──────────────────────────────────────────────────
   const now = dateQC()
   const [{ data: entrees }, { data: deals }, { data: setters }, { data: recurrents }, { data: goalRaw }, { data: prospectsRaw }] = await Promise.all([
-    db.from('closer_entries')
+    allRows(db.from('closer_entries')
       .select('*')
       .eq('user_id', user.id)
-      .order('entry_date', { ascending: false }),
-    db.from('cash_entries')
+      .order('entry_date', { ascending: false })),
+    allRows(db.from('cash_entries')
       .select('id, entry_date, client_name, montant_courant, collected, methode, close_type, notes')
       .eq('closed_by', user.id)
-      .order('entry_date', { ascending: false }),
+      .order('entry_date', { ascending: false })),
     db.from('profiles')
       .select('id, full_name')
       .eq('role', 'setter')
       .eq('active', true),
-    db.from('recurring_deals')
+    allRows(db.from('recurring_deals')
       .select('id, client_name, montant_mensuel, date_debut, actif, notes, recurring_occurrences(id, mois, annee, date_attendue, montant_attendu, recu, date_recue, montant_recu)')
       .eq('closer_id', user.id)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })),
     db.from('goals')
       .select('target_cash')
       .eq('year', now.getFullYear())
       .eq('month', now.getMonth() + 1)
       .maybeSingle(),
-    db.from('prospect_followups')
+    allRows(db.from('prospect_followups')
       .select('id, prospect_name, followup_date, notes, done, done_date, statut')
       .eq('closer_id', user.id)
-      .order('followup_date', { ascending: true }),
+      .order('followup_date', { ascending: true })),
   ])
 
   return (
