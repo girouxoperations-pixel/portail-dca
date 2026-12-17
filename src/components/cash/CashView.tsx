@@ -18,6 +18,7 @@ import { annulerRecu } from '@/app/(portal)/recurrents/actions'
 import { creerCashCollect } from '@/app/(portal)/cashcollect/actions'
 import WeeklyPerfSection, { type WeeklyPerf, type SourcedDeal } from '@/components/cash/WeeklyPerfSection'
 import ImportModal from '@/components/cash/ImportModal'
+import TotalSection, { type BackendDealLite } from '@/components/cash/TotalSection'
 import Modal from '@/components/ui/Modal'
 
 // ── Types ─────────────────────────────────────────────────────────
@@ -72,6 +73,7 @@ interface Props {
   csmClients:       CsmStat[]
   closerEntries:    { entry_date: string; pitch_calls: number; closes: number }[]
   snapshots:        { month_key: string; collected: number }[]
+  backendDeals:     BackendDealLite[]
 }
 
 type SourceType = 'deal' | 'recurrent'
@@ -1151,14 +1153,14 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
   const yearNow   = new Date().getFullYear()
   const monthNow  = new Date().getMonth()
 
-  const [tab, setTab]               = useState<'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance'>('entrees')
+  const [tab, setTab]               = useState<'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('entrees')
   const [filterStart, setFilterStart] = useState(`${yearNow}-01-01`)
   const [filterEnd, setFilterEnd]     = useState(today)
   const [filterCloserId, setFilterCloserId] = useState('')
@@ -1611,6 +1613,7 @@ export default function CashView({
 
       {/* Tabs */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+        <button className={tabCls('total')}      onClick={() => setTab('total')}>Total</button>
         <button className={tabCls('entrees')}    onClick={() => setTab('entrees')}>Entrées</button>
         <button className={tabCls('stats')}      onClick={() => setTab('stats')}>Stats</button>
         <button className={tabCls('croissance')} onClick={() => setTab('croissance')}>Croissance</button>
@@ -1620,7 +1623,7 @@ export default function CashView({
       </div>
 
       {/* Period filter + KPIs — entrées + semaine tabs only */}
-      {(tab === 'entrees' || tab === 'stats' || tab === 'semaine' || tab === 'croissance') && <><div className="flex items-center gap-2 flex-wrap">
+      {(tab === 'entrees' || tab === 'stats' || tab === 'semaine' || tab === 'croissance' || tab === 'total') && <><div className="flex items-center gap-2 flex-wrap">
         {PRESETS.map(p => {
           const active = filterStart === p.start && filterEnd === p.end
           return (
@@ -1649,6 +1652,7 @@ export default function CashView({
             className="px-2 py-1.5 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
           />
         </div>
+        {tab !== 'total' && <>
         <select
           value={filterCloserId}
           onChange={e => setFilterCloserId(e.target.value)}
@@ -1714,10 +1718,11 @@ export default function CashView({
         {(filtrees.length !== entrees.length) && (
           <span className="text-xs text-gray-400">{filtrees.length} / {entrees.length} entrées</span>
         )}
+        </>}
       </div>
 
       {/* KPI annuels — masqués sur l'onglet Stats (a ses propres blocs) */}
-      {tab !== 'stats' && (
+      {tab !== 'stats' && tab !== 'total' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <KpiCard
             title="Cash collecté"
@@ -1749,6 +1754,19 @@ export default function CashView({
           />
         </div>
       )}</>}
+
+      {/* ── Tab Total (front + backend) ─────────────────────────── */}
+      {tab === 'total' && (
+        <TotalSection
+          front={entrees}
+          backend={backendDeals}
+          start={filterStart}
+          end={filterEnd}
+          frontDealCount={entrees.filter(e =>
+            !e.is_refunded && e.entry_date >= filterStart && e.entry_date <= filterEnd &&
+            getSourceType(e, recurringIds) === 'deal').length}
+        />
+      )}
 
       {/* ── Tab Entrées ─────────────────────────────────────────── */}
       {tab === 'entrees' && (() => {
