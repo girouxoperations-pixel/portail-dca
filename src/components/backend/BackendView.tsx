@@ -37,6 +37,8 @@ interface BackendViewProps {
   suivis: SuiviCsm[]
   notes: NoteBackend[]
   userId: string
+  /** Closer backend : ne reçoit que ses propres ventes */
+  seulementSesVentes?: boolean
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -71,7 +73,7 @@ type TabId = 'succession' | 'formation' | 'backend' | 'stats' | 'clients'
 
 // ── Main view ────────────────────────────────────────────────────
 
-export default function BackendView({ entries, deals, people, formationClients, isAdmin, canEnterStats, suivis, notes, userId }: BackendViewProps) {
+export default function BackendView({ entries, deals, people, formationClients, isAdmin, canEnterStats, suivis, notes, userId, seulementSesVentes = false }: BackendViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('succession')
 
   return (
@@ -83,7 +85,11 @@ export default function BackendView({ entries, deals, people, formationClients, 
         </div>
         <div>
           <h1 className="text-gray-900 font-semibold text-lg">Backend — Upsell</h1>
-          <p className="text-gray-500 text-sm">Suivi des formations et du produit backend</p>
+          <p className="text-gray-500 text-sm">
+            {seulementSesVentes
+              ? 'Tes ventes du produit backend et la liste des élèves'
+              : 'Suivi des formations et du produit backend'}
+          </p>
         </div>
       </div>
 
