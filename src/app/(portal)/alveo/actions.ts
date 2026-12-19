@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { currentPeriode }    from '@/lib/payroll'
+import { dateQC, todayQC }   from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
 
 async function requireAdminOrCsm() {
@@ -94,7 +95,7 @@ export async function ajouterDeal(data: {
     .limit(1)
     .single()
   const clientName = data.client_name.trim()
-  const enrollDate = data.deal_date || new Date().toISOString().slice(0, 10)
+  const enrollDate = data.deal_date || todayQC()
   const { data: existing } = await db
     .from('csm_clients')
     .select('id')
@@ -218,7 +219,7 @@ export async function togglePaiement(paymentId: string, paid: boolean) {
 
   if (paid) {
     // Determine current payroll period
-    const periode = currentPeriode(new Date())
+    const periode = currentPeriode(dateQC())
 
     // Try to match person name to a profile (by first name)
     const personName = (payment.person_role === 'setter'
@@ -303,7 +304,7 @@ export async function toggleRoleComplet(dealId: string, role: 'setter' | 'closer
       return hay === needle2 || hay.startsWith(firstName2 + ' ')
     })
 
-    const periode      = currentPeriode(new Date())
+    const periode      = currentPeriode(dateQC())
     const fullComm     = role === 'closer' ? (deal.commission_closer as number) : (deal.commission_setter as number)
     const isCloser     = role === 'closer'
 
@@ -351,7 +352,7 @@ export async function rembourserDeal(dealId: string, montantRembourse: number, c
 
   const deductCloser = Math.round(montantRembourse * 0.10 * 100) / 100
   const deductSetter = Math.round(montantRembourse * 0.05 * 100) / 100
-  const periode = currentPeriode(new Date())
+  const periode = currentPeriode(dateQC())
 
   if (deductCloser > 0 && closerId) {
     await db.from('paye_entries').insert({
