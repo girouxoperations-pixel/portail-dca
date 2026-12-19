@@ -5,6 +5,7 @@
  */
 
 import { MOIS_FR } from '@/lib/constants'
+import { dateQC } from '@/lib/dates'
 
 // Date de départ du premier cycle de paie
 export const PAYROLL_ANCHOR = '2026-06-06'
@@ -56,7 +57,7 @@ export interface PeriodeItem {
   end:   string
 }
 
-export function currentPeriode(now = new Date()): PeriodeItem {
+export function currentPeriode(now = dateQC()): PeriodeItem {
   const p = periodFor(now.toISOString().split('T')[0])
   return {
     label: p.label,
@@ -67,7 +68,7 @@ export function currentPeriode(now = new Date()): PeriodeItem {
   }
 }
 
-export function genPeriodes(now = new Date(), count = 10): PeriodeItem[] {
+export function genPeriodes(now = dateQC(), count = 10): PeriodeItem[] {
   const anchor  = anchorDate()
   const current = periodFor(now.toISOString().split('T')[0])
   const list: PeriodeItem[] = []
