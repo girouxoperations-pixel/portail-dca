@@ -618,8 +618,9 @@ function SectionDeals({ label, labelCls, headerCls, deals, role, isAdmin, pendin
   )
 }
 
-function CarteEmploye({ group, isAdmin, pending, onApprouver, onToggle, onEdit, onDelete, myCsmCommissions }: {
+function CarteEmploye({ group, periode, isAdmin, pending, onApprouver, onToggle, onEdit, onDelete, myCsmCommissions }: {
   group:             EmployeeGroup
+  periode:           string
   isAdmin:           boolean
   pending:           boolean
   onApprouver:       (ids: string[]) => void
@@ -655,7 +656,7 @@ function CarteEmploye({ group, isAdmin, pending, onApprouver, onToggle, onEdit, 
   const bonus      = group.deals.filter(d => d.type === 'bonus')
   const refunds    = group.deals.filter(d => d.type === 'refund')
 
-  const salaire          = getSalaire(group.nom)
+  const salaire          = getSalaire(group.nom, periode)
   const totalAvecSalaire = group.totalCommission + salaire + csmTotal
 
   return (
@@ -1272,6 +1273,12 @@ const PAYROLL_SALAIRES: Record<string, number> = {
   jacinthe: 2000,
 }
 
+// Salaires ajustés pour une période précise (libellé de période → prénom → salaire).
+// Remplace le salaire habituel seulement pour cette période.
+const SALAIRES_PAR_PERIODE: Record<string, Record<string, number>> = {
+  '19 Décembre 2026 – 1 Janvier 2027': { jacinthe: 1250, emma: 0 },
+}
+
 // Hors payroll — toujours affichées même sans entrées de paie
 const HORS_PAYROLL_TOUJOURS = ['alexandra lizotte', 'charlie favreau']
 
@@ -1285,8 +1292,10 @@ function isPayroll(nom: string): boolean {
   return PAYROLL_PRENOMS.includes(prenom)
 }
 
-function getSalaire(nom: string): number {
+function getSalaire(nom: string, periode?: string): number {
   const prenom = nom.trim().toLowerCase().split(' ')[0]
+  const special = periode ? SALAIRES_PAR_PERIODE[periode]?.[prenom] : undefined
+  if (special !== undefined) return special
   return PAYROLL_SALAIRES[prenom] ?? HORS_PAYROLL_SALAIRES[prenom] ?? 0
 }
 
@@ -1828,6 +1837,7 @@ export default function AdminView({
                     <CarteEmploye
                       key={`${g.uid}-${g.role}`}
                       group={g}
+                      periode={periodeSelect}
                       isAdmin={isAdmin}
                       pending={pending}
                       onApprouver={handleApprouverEmploye}
@@ -1860,6 +1870,7 @@ export default function AdminView({
                     <CarteEmploye
                       key={`${g.uid}-${g.role}`}
                       group={g}
+                      periode={periodeSelect}
                       isAdmin={isAdmin}
                       pending={pending}
                       onApprouver={handleApprouverEmploye}
