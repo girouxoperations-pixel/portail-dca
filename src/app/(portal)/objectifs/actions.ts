@@ -65,3 +65,55 @@ export async function enregistrerObjectifsJour(date: string, items: { userId: st
   if (error) throw new Error(error.message)
   revalidatePath('/objectifs')
 }
+
+/** Ajoute un investissement réellement fait par la personne connectée. */
+export async function ajouterInvestissement(date: string, montant: number, note: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(montant > 0)) throw new Error('Date ou montant invalide')
+  const { error } = await supabase.from('investissements_reels').insert({ user_id: user.id, date, montant, note: note.trim() || null })
+  if (error) throw new Error(error.message)
+  revalidatePath('/closer'); revalidatePath('/setter'); revalidatePath('/objectifs')
+}
+
+export async function supprimerInvestissement(id: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.from('investissements_reels').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/closer'); revalidatePath('/setter'); revalidatePath('/objectifs')
+}
+
+/**
+ * « Ma journée » : la fille enregistre ses chiffres du jour depuis son tableau de bord.
+ * Met à jour sa ligne du jour (celle remplie automatiquement s'il y en a une) sans toucher aux autres champs
+ * (closes, cash et revenu viennent des deals). Les chiffres qu'elle entre ont priorité sur le remplissage automatique.
+ */
+export async function enregistrerMaJournee(date: string, champs: Record<string, number>) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date invalide')
+  const { data: moi } = await supabase.from('profiles').select('role, roles').eq('id', user.id).single()
+  const roles = [moi?.role, ...((moi?.roles ?? []) as string[])]
+  const setter = roles.includes('setter')
+  if (!setter && !roles.includes('closer')) throw new Error('Réservé à l’équipe de vente')
+
+  const permis = setter ? ['attempts', 'contacts', 'rdv_booked', 'confirmations', 'showed'] : ['scheduled_calls', 'show_calls', 'pitch_calls']
+  const valeurs: Record<string, number> = {}
+  for (const k of permis) if (k in champs) valeurs[k] = Math.max(0, Math.round(Number(champs[k]) || 0))
+
+  const table = setter ? 'setter_entries' : 'closer_entries'
+  const db = createAdminClient()
+  const { data: lignes } = await db.from(table).select('id, auto, created_by').eq('user_id', user.id).eq('entry_date', date).order('created_at', { ascending: true })
+  const cible = (lignes ?? []).find(l => l.auto && !l.created_by) ?? (lignes ?? [])[0]
+  if (cible) {
+    const { error } = await db.from(table).update(valeurs).eq('id', cible.id)
+    if (error) throw new Error(error.message)
+  } else {
+    const base = setter ? {} : { closes: 0, cash_collected: 0, revenue: 0, scheduled_calls: 0, show_calls: 0, pitch_calls: 0 }
+    const { error } = await db.from(table).insert({ ...base, ...valeurs, user_id: user.id, entry_date: date, created_by: user.id })
+    if (error) throw new Error(error.message)
+  }
+  revalidatePath(setter ? '/setter' : '/closer'); revalidatePath('/objectifs'); revalidatePath('/dashboard')
+}

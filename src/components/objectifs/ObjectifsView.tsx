@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import React, { useEffect, useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Pencil, X, Check } from 'lucide-react'
@@ -38,6 +38,7 @@ export interface Gamification {
   records:  RecordPerso[]
   plan:     PlanInvestissement | null
   peutModifierPlan: boolean
+  investissements: { id: string; date: string; montant: number; note: string | null }[]
   paieMois: number
 }
 
@@ -54,6 +55,9 @@ interface Props {
   ratios:     Ratios | null
   reference:  string
   aujourdhui: string
+  base?:      string            // page où on se trouve (Objectifs, ou Mon suivi des closers et setters)
+  integre?:   boolean           // affiché dans Mon suivi : pas de marge ni de grand titre
+  saisie?:    React.ReactNode   // carte « Ma journée » (Mon suivi)
 }
 
 // ── Format ────────────────────────────────────────────────────────────
@@ -518,7 +522,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -543,19 +547,19 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
     return ev
   }, [jeu, choisie, blocs, reference, aujourdhui])
 
-  const lien = (d: string, u = choisie?.id) => `/objectifs?${u && isAdmin ? `u=${u}&` : ''}d=${d}`
+  const lien = (d: string, u = choisie?.id) => `${base}?${u && isAdmin ? `u=${u}&` : ''}d=${d}`
   const estAujourdhui = reference === aujourdhui
   const titreDate = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(reference + 'T00:00:00Z'))
 
   return (
-    <div className="mx-auto max-w-6xl px-5 sm:px-8 py-8 sm:py-12">
+    <div className={integre ? '' : 'mx-auto max-w-6xl px-5 sm:px-8 py-8 sm:py-12'}>
       {/* En-tête */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[13px] font-medium text-gray-500 first-letter:uppercase">{titreDate}</p>
           <h1 className="mt-1 text-[34px] sm:text-[40px] leading-tight font-semibold tracking-[-0.03em] text-gray-900">
-            {choisie ? (isAdmin ? `Objectifs de ${prenom(choisie.nom)}` : 'Mes objectifs') : "Objectifs de l'équipe"}
+            {choisie ? (isAdmin ? `Objectifs de ${prenom(choisie.nom)}` : integre ? 'Mon tableau de bord' : 'Mes objectifs') : "Objectifs de l'équipe"}
           </h1>
           <p className="mt-1 text-[13px] text-gray-400">Mis à jour automatiquement · {maj.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })}</p>
         </div>
@@ -594,6 +598,7 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
         {choisie ? (
           <div className="space-y-10">
             {jeu && <SectionAnneaux blocs={blocs} role={choisie.role} action={jeu.action} />}
+            {saisie}
             {plan && (
               <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
                 <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">{isAdmin ? 'Sa semaine' : 'Ta semaine'}</h2>
@@ -617,7 +622,7 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
                 objectifCashSemaine={plan && plan.objectif ? plan.reste : (blocs.find(b => b.fenetre.periode === 'semaine')?.cible.cash ?? 0)}
               />
             )}
-            {jeu && <CalculateurInvestissement key={choisie.id} plan={jeu.plan} peutModifier={jeu.peutModifierPlan} paieMois={jeu.paieMois} />}
+            {jeu && <CalculateurInvestissement key={choisie.id} plan={jeu.plan} peutModifier={jeu.peutModifierPlan} paieMois={jeu.paieMois} investissements={jeu.investissements} aujourdhui={aujourdhui} />}
           </div>
         ) : (
           <div className="space-y-10">

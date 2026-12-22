@@ -3,11 +3,10 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LogOut, Brain, Menu, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
-import { peutVoirAnalyseCloser } from '@/lib/analyse-closer/access'
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -71,10 +70,6 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
       seen.add(item.href)
       return true
     })
-  // Onglet réservé (Samuel seulement)
-  if (peutVoirAnalyseCloser(profile.email)) {
-    navItems.push({ label: 'Analyse-closer', href: '/analyse-closer', icon: Brain })
-  }
 
   // Regroupement par section
   const sections = NAV_SECTIONS

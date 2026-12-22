@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo } from 'react'
+import React, { useState, useTransition, useMemo } from 'react'
 import { Plus, Pencil, Phone, TrendingUp, CalendarCheck, XCircle, UserX, Ban, ArrowUp, ArrowDown, Minus, Zap, RefreshCw, Wallet, DollarSign, CheckCircle2 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { cn } from '@/lib/utils'
@@ -221,15 +221,16 @@ function ModalEntree({ entry, userId, onClose }: {
 
 // ── Composant principal ───────────────────────────────────────────────
 
-export default function SetterView({ entrees, deals, recurrents, userId, prenom }: {
+export default function SetterView({ entrees, deals, recurrents, userId, prenom, tableauDeBord }: {
   entrees:    SetterEntry[]
   deals:      Deal[]
   recurrents: RecurringDeal[]
   userId:     string
   prenom:     string
+  tableauDeBord?: React.ReactNode
 }) {
   const { periode, offset, range, onChange: onPeriodChange, onCustomRange, customStart, customEnd } = usePeriodFilter()
-  const [tab, setTab]               = useState<'activite' | 'deals' | 'recurrents'>('activite')
+  const [tab, setTab]               = useState<'tableau' | 'activite' | 'deals' | 'recurrents'>(tableauDeBord ? 'tableau' : 'activite')
   const [modalEntry, setModalEntry] = useState<SetterEntry | null | 'new'>(null)
 
   const prevRange = useMemo(() => computePrevRange(periode, offset, range), [periode, offset, range])
@@ -336,7 +337,7 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom 
   ]
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className={cn('p-6 mx-auto space-y-6', tab === 'tableau' ? 'max-w-6xl' : 'max-w-5xl')}>
 
       <PageHeader
         titre="Mon Suivi Setting"
@@ -356,11 +357,19 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom 
 
       {/* Tab switcher */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+        {tableauDeBord && (
+          <button
+            onClick={() => setTab('tableau')}
+            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'tableau' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+          >
+            Tableau de bord
+          </button>
+        )}
         <button
           onClick={() => setTab('activite')}
           className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
         >
-          Mon Activité
+          {tableauDeBord ? 'Historique' : 'Mon Activité'}
         </button>
         <button
           onClick={() => setTab('deals')}
@@ -382,6 +391,8 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom 
         periode={periode} offset={offset} onChange={onPeriodChange}
         customStart={customStart} customEnd={customEnd} onCustomRange={onCustomRange}
       />
+
+      {tab === 'tableau' && tableauDeBord}
 
       {tab === 'activite' && (<>
 
