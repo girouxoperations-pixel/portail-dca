@@ -18,6 +18,49 @@ export interface LigneMembre {
   jour:       { reel: number; cible: number; mot: string } | null
 }
 
+export interface Prevision {
+  jours: number; joursTravail: number
+  rdv: number; capacite: number; ventes: number; cash: number
+  resteSemaine: number; resteMois: number
+  parCloser: { id: string; nom: string; rdv: number; capacite: number; ventes: number; cash: number }[]
+}
+
+function SectionPrevision({ p }: { p: Prevision }) {
+  const util = p.capacite ? p.rdv / p.capacite : null
+  const etatUtil = util === null ? null
+    : util >= 0.9 ? { t: 'Agendas presque pleins : la demande dépasse la capacité. Il faut plus de closers.', c: 'text-[#c93400]' }
+    : util >= 0.65 ? { t: 'Bonne utilisation des agendas.', c: 'text-[#248a3d]' }
+    : { t: 'Agendas peu remplis : le frein est en amont (leads, setters).', c: 'text-[#b25000]' }
+  const couverture = p.resteSemaine > 0 ? p.cash / p.resteSemaine : null
+  return (
+    <section className={cn(carte, 'p-6 sm:p-8')}>
+      <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Les 7 prochains jours</h2>
+      <p className="text-[13px] text-gray-500">Selon les RDV déjà à l&apos;agenda des closers (GHL) et leurs taux de show et de closing des 90 derniers jours.</p>
+      <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-[16px] bg-gray-50 px-4 py-4"><p className="text-[12px] text-gray-500">RDV à l&apos;agenda</p><p className="mt-1 text-[28px] leading-none font-semibold tabular-nums text-gray-900">{p.rdv}</p><p className="mt-1.5 text-[12px] text-gray-500">{p.joursTravail} jours de travail</p></div>
+        <div className="rounded-[16px] bg-gray-50 px-4 py-4"><p className="text-[12px] text-gray-500">Ventes prévues</p><p className="mt-1 text-[28px] leading-none font-semibold tabular-nums text-gray-900">{Math.round(p.ventes)}</p><p className="mt-1.5 text-[12px] text-gray-500">si les taux habituels tiennent</p></div>
+        <div className="rounded-[16px] bg-gray-50 px-4 py-4"><p className="text-[12px] text-gray-500">Cash prévu</p><p className="mt-1 text-[28px] leading-none font-semibold tabular-nums text-gray-900">{argent(p.cash)}</p>
+          <p className={cn('mt-1.5 text-[12px]', couverture === null ? 'text-gray-500' : couverture >= 1 ? 'text-[#248a3d]' : 'text-[#c93400]')}>{couverture === null ? 'objectif de la semaine couvert' : `couvre ${Math.round(couverture * 100)} % de ce qu'il reste cette semaine (${court(p.resteSemaine)})`}</p></div>
+        <div className="rounded-[16px] bg-gray-50 px-4 py-4"><p className="text-[12px] text-gray-500">Capacité utilisée</p><p className="mt-1 text-[28px] leading-none font-semibold tabular-nums text-gray-900">{util === null ? '—' : `${Math.round(util * 100)} %`}</p><p className="mt-1.5 text-[12px] text-gray-500">{p.rdv} RDV sur ~{Math.round(p.capacite)} places</p></div>
+      </div>
+      {etatUtil && <p className={cn('mt-3 text-[13px] font-medium', etatUtil.c)}>{etatUtil.t}</p>}
+      <div className="mt-5 space-y-2.5">
+        {[...p.parCloser].sort((a, b) => (b.capacite ? b.rdv / b.capacite : 0) - (a.capacite ? a.rdv / a.capacite : 0)).map(c => {
+          const u = c.capacite ? c.rdv / c.capacite : 0
+          return (
+            <div key={c.id} className="grid grid-cols-[90px_1fr_auto] items-center gap-3 text-[13px]">
+              <span className="font-medium text-gray-900">{prenom(c.nom)}</span>
+              <div className="relative h-2 rounded-full bg-black/[0.06]"><div className={cn('absolute inset-y-0 left-0 rounded-full', u >= 0.9 ? 'bg-[#ff3b30]' : u >= 0.65 ? 'bg-[#34c759]' : 'bg-[#ffcc00]')} style={{ width: `${Math.min(100, u * 100)}%` }} /></div>
+              <span className="whitespace-nowrap text-right tabular-nums text-gray-500">{c.rdv} RDV / ~{Math.round(c.capacite)} places · {c.ventes.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} ventes · {court(c.cash)}</span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-4 text-[11.5px] text-gray-400">Capacité d&apos;une closer = le nombre de RDV qu&apos;elle a tenus dans ses journées les plus chargées (90e centile) × les jours de travail. Mis à jour toutes les 15 minutes.</p>
+    </section>
+  )
+}
+
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const argent = (n: number) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(Math.round(n))
 const court = (n: number) => n >= 1_000_000 ? `${(n / 1e6).toLocaleString('fr-CA', { maximumFractionDigits: 2 })} M$` : n >= 10_000 ? `${Math.round(n / 1000)} k$` : argent(n)
@@ -179,7 +222,7 @@ function Semaine({ lignes, semaine }: { lignes: LigneMembre[]; semaine: { debut:
   )
 }
 
-export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetreMois, semaine, entreprise, lignes }: {
+export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetreMois, semaine, entreprise, lignes, prevision }: {
   prenom: string
   mois: string
   moisCourant: string
@@ -187,6 +230,7 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
   semaine: { debut: string; fin: string } | null
   entreprise: { cash: number; ventes: number; objectif: number; objectifVentes: number }
   lignes: LigneMembre[]
+  prevision?: Prevision | null
 }) {
   const router = useRouter()
   const courant = mois === moisCourant
@@ -264,6 +308,8 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
           </div>
         </div>
       </section>
+
+      {prevision && <SectionPrevision p={prevision} />}
 
       <Tableau titre="Closers" lignes={lignes.filter(l => l.membre.role === 'closer')} courant={courant} />
       <Tableau titre="Setters" lignes={lignes.filter(l => l.membre.role === 'setter')} courant={courant} />

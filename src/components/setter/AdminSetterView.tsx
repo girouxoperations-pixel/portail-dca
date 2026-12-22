@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo } from 'react'
+import React, { useState, useTransition, useMemo } from 'react'
 import {
   Plus, Trash2, Pencil, Phone, TrendingUp, CalendarCheck, XCircle, UserX, Ban,
   ArrowUp, ArrowDown, Minus,
@@ -342,16 +342,17 @@ function GoalRdvCard({
   )
 }
 
-export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin, userGoals }: {
+export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin, userGoals , ensemble}: {
   entrees:     SetterEntry[]
   setters:     Profil[]
   cashEntries: CashEntry[]
   isAdmin:     boolean
   userGoals:   { user_id: string; target_rdv: number; target_calls: number }[]
+  ensemble?: React.ReactNode
 }) {
   const { periode, offset, range, onChange: onPeriodChange, onCustomRange, customStart, customEnd } = usePeriodFilter()
   const [setterFilter, setSetterFilter] = useState<string>('tout')
-  const [contentTab, setContentTab]     = useState<'activite' | 'semaine'>('activite')
+  const [contentTab, setContentTab]     = useState<'ensemble' | 'activite' | 'semaine'>(ensemble ? 'ensemble' : 'activite')
   const [modalOuverte, setModalOuverte] = useState(false)
   const [entreeEnEdit, setEntreeEnEdit] = useState<SetterEntry | null>(null)
   const [pending, startTransition]      = useTransition()
@@ -505,6 +506,15 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
 
       {/* Content tabs */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+        {ensemble && (
+          <button
+            onClick={() => setContentTab('ensemble')}
+            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+              contentTab === 'ensemble' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+          >
+            Vue d&apos;ensemble
+          </button>
+        )}
         <button
           onClick={() => setContentTab('activite')}
           className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors',
@@ -521,6 +531,7 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
         </button>
       </div>
 
+      {contentTab === 'ensemble' ? ensemble : <>
       {/* Filters row */}
       <div className="flex items-center gap-4 flex-wrap">
         <PeriodFilter
@@ -921,6 +932,8 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
       </div>
 
       </>)}
+
+      </>}
 
       {modalOuverte && (
         <ModalAjout setters={setters} onClose={() => setModalOuverte(false)} />

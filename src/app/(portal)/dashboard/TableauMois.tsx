@@ -6,7 +6,8 @@ import {
   type ObjectifRow, type RoleVente,
 } from '@/lib/objectifs'
 import { chargerVersements, chargerCashParDeal, planSemaine } from '@/lib/planSemaine'
-import TableauMoisView, { type LigneMembre } from '@/components/dashboard/TableauMoisView'
+import { allRows } from '@/lib/supabase/fetchAll'
+import TableauMoisView, { type LigneMembre, type Prevision } from '@/components/dashboard/TableauMoisView'
 
 const plus = (s: string, n: number) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const recurrent = (e: { close_type: string | null; notes: string | null }) =>
@@ -58,6 +59,40 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
     return { membre: m, mois: bm, kpi, projection, plan, jour }
   })
 
+  // Prévision des 7 prochains jours et capacité des closers
+  let prevision: Prevision | null = null
+  if (estCourant && cpd) {
+    const fin7 = plus(aujourdhui, 6)
+    const depuis = plus(aujourdhui, -90)
+    const closersIds = membres.filter(m => m.role === 'closer').map(m => m.id)
+    const [{ data: agenda }, { data: hist }, { data: ventes90 }] = await Promise.all([
+      db.from('agenda_closers').select('jour, user_id, rdv').gte('jour', aujourdhui).lte('jour', fin7),
+      allRows(db.from('closer_entries').select('user_id, entry_date, scheduled_calls, show_calls').gte('entry_date', depuis).lt('entry_date', aujourdhui).in('user_id', closersIds)),
+      allRows(db.from('cash_entries').select('closed_by, close_type, notes').gte('entry_date', depuis).lt('entry_date', aujourdhui).eq('is_refunded', false)),
+    ])
+    let joursTravail = 0
+    for (let j = aujourdhui; j <= fin7; j = plus(j, 1)) if (new Date(j + 'T00:00:00Z').getUTCDay() !== 0) joursTravail++
+    const parCloser = membres.filter(m => m.role === 'closer').map(m => {
+      const h = ((hist ?? []) as any[]).filter(e => e.user_id === m.id)
+      const prevus = h.reduce((t, e) => t + (e.scheduled_calls ?? 0), 0)
+      const shows = h.reduce((t, e) => t + (e.show_calls ?? 0), 0)
+      const ventes = ((ventes90 ?? []) as any[]).filter(e => e.closed_by === m.id && !recurrent(e)).length
+      // Capacité : ce qu'elle a déjà tenu dans ses journées les plus chargées (90e centile des RDV par jour)
+      const parJour = h.map(e => e.scheduled_calls ?? 0).filter(x => x > 0).sort((a, b) => a - b)
+      const p90 = parJour.length >= 5 ? parJour[Math.min(parJour.length - 1, Math.floor(parJour.length * 0.9))] : 0
+      const rdv = ((agenda ?? []) as any[]).filter(a => a.user_id === m.id).reduce((t, a) => t + a.rdv, 0)
+      const tShow = prevus ? shows / prevus : 0, tClose = shows ? ventes / shows : 0
+      const ventesPrev = rdv * tShow * tClose
+      const cpdC = cpd.closer.get(m.id) ?? cpd.equipe
+      return { id: m.id, nom: m.nom, rdv, capacite: p90 * joursTravail, ventes: ventesPrev, cash: ventesPrev * cpdC }
+    })
+    const sommeP = (k: 'rdv' | 'capacite' | 'ventes' | 'cash') => parCloser.reduce((t, c) => t + c[k], 0)
+    const closersL = lignes.filter(l => l.membre.role === 'closer')
+    const resteSemaine = closersL.reduce((t, l) => t + (l.plan ? l.plan.reste : 0), 0)
+    const resteMois = Math.max(0, closersL.reduce((t, l) => t + l.mois.cible.cash, 0) - closersL.reduce((t, l) => t + l.mois.reel.cash, 0))
+    prevision = { jours: 7, joursTravail, rdv: sommeP('rdv'), capacite: sommeP('capacite'), ventes: sommeP('ventes'), cash: sommeP('cash'), resteSemaine, resteMois, parCloser }
+  }
+
   // Entreprise : tout le cash du mois (toutes sources) face à la somme des objectifs des closers
   let cash = 0, ventes = 0
   for (const e of donnees.cash) {
@@ -78,6 +113,7 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
       semaine={estCourant ? { debut: fS.debut, fin: fS.fin } : null}
       entreprise={{ cash: Math.round(cash), ventes, objectif, objectifVentes }}
       lignes={lignes}
+      prevision={prevision}
     />
   )
 }
