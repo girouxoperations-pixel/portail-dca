@@ -3,6 +3,8 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CashView from '@/components/cash/CashView'
 import { fetchAll } from '@/lib/supabase/fetchAll'
+import { calculerSante } from '@/lib/sante'
+import { todayQC } from '@/lib/dates'
 
 export default async function CashPage() {
   const supabase = await createClient()
@@ -66,6 +68,55 @@ export default async function CashPage() {
       .select('month_key, collected'),
   ])
 
+  // ── Santé de l'entreprise ─────────────────────────────────────
+  const [occs, setterAct, closerAct, payes, eleves] = await Promise.all([
+    fetchAll<{ date_attendue: string; montant_attendu: number; montant_recu: number | null; recu: boolean; recurring_deals: any }>((from, to) => db.from('recurring_occurrences')
+      .select('date_attendue, montant_attendu, montant_recu, recu, recurring_deals(annule_le, rembourse_le)')
+      .order('id').range(from, to)),
+    fetchAll<{ entry_date: string; rdv_booked: number | null }>((from, to) => db.from('setter_entries')
+      .select('entry_date, rdv_booked').order('id').range(from, to)),
+    fetchAll<{ entry_date: string; scheduled_calls: number | null; show_calls: number | null }>((from, to) => db.from('closer_entries')
+      .select('entry_date, scheduled_calls, show_calls').order('id').range(from, to)),
+    fetchAll<{ cash_entry_id: string | null; created_at: string; commission: number | null; commission_setter: number | null }>((from, to) => db.from('paye_entries')
+      .select('cash_entry_id, created_at, commission, commission_setter').order('id').range(from, to)),
+    fetchAll<{ enrollment_date: string | null; opportunity_setter: boolean | null; opportunity_closer: boolean | null; cert_setter_done: boolean | null; cert_closer_done: boolean | null; refund_done: boolean | null; status: string | null }>((from, to) => db.from('csm_clients')
+      .select('enrollment_date, opportunity_setter, opportunity_closer, cert_setter_done, cert_closer_done, refund_done, status').order('id').range(from, to)),
+  ])
+  const recSet = new Set((recOccs ?? []).map(o => o.cash_entry_id as string))
+  const dateDe = new Map((entrees ?? []).map((e: any) => [e.id as string, e.entry_date as string]))
+  const parMois = new Map<string, { rdv: number; prevus: number; shows: number }>()
+  const ajoute = (d: string, k: 'rdv' | 'prevus' | 'shows', n: number) => {
+    const m = parMois.get(d.slice(0, 7)) ?? { rdv: 0, prevus: 0, shows: 0 }; m[k] += n; parMois.set(d.slice(0, 7), m)
+  }
+  for (const s of setterAct ?? []) ajoute(s.entry_date, 'rdv', s.rdv_booked ?? 0)
+  for (const c of closerAct ?? []) { ajoute(c.entry_date, 'prevus', c.scheduled_calls ?? 0); ajoute(c.entry_date, 'shows', c.show_calls ?? 0) }
+  const sante = calculerSante({
+    aujourdhui: todayQC(),
+    nbMois: 25,
+    entrees: (entrees ?? []).map((e: any) => ({
+      entry_date: e.entry_date, client_name: e.client_name, client_email: e.client_email,
+      montant_courant: Number(e.montant_courant ?? 0), collected: Number(e.collected ?? 0),
+      close_type: e.close_type, notes: e.notes, source_type: e.source_type, is_refunded: e.is_refunded,
+      recurrent: recSet.has(e.id) || e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement récurrent'),
+    })),
+    occurrences: (occs ?? []).map(o => ({
+      date_attendue: o.date_attendue, montant_attendu: Number(o.montant_attendu ?? 0), montant_recu: o.montant_recu, recu: !!o.recu,
+      actif: (() => { const rd = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals; return !rd?.annule_le && !rd?.rembourse_le })(),
+    })),
+    perfs: (perfs ?? []).map((p: any) => ({ year: p.year, week_number: p.week_number, source_type: p.source_type, budget: Number(p.budget ?? 0) })),
+    activite: [...parMois.entries()].map(([mois, v]) => ({ mois, ...v })),
+    commissions: (payes ?? []).map(p => ({
+      date: (p.cash_entry_id && dateDe.get(p.cash_entry_id)) || p.created_at.slice(0, 10),
+      montant: Number(p.commission ?? 0) + Number(p.commission_setter ?? 0),
+    })),
+    eleves: (eleves ?? []).map(e => ({
+      enrollment_date: e.enrollment_date,
+      opportunite: !!(e.opportunity_setter || e.opportunity_closer),
+      certifiee: !!(e.cert_setter_done || e.cert_closer_done),
+      remboursee: !!e.refund_done || /rembours|refund/i.test(e.status ?? ''),
+    })),
+  })
+
   const closers = (allProfiles ?? []).filter(p => p.role === 'closer')
   const setters = (allProfiles ?? []).filter(p => p.role === 'setter')
   const recurringCashIds = (recOccs ?? [])
@@ -91,6 +142,7 @@ export default async function CashPage() {
       csmClients={csmClients ?? []}
       backendDeals={backendDeals}
       snapshots={snapshots ?? []}
+      sante={sante}
     />
   )
 }

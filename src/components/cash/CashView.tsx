@@ -20,6 +20,8 @@ import WeeklyPerfSection, { type WeeklyPerf, type SourcedDeal } from '@/componen
 import ImportModal from '@/components/cash/ImportModal'
 import TotalSection, { type BackendDealLite } from '@/components/cash/TotalSection'
 import Modal from '@/components/ui/Modal'
+import SanteSection from '@/components/cash/SanteSection'
+import type { Sante } from '@/lib/sante'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -74,6 +76,7 @@ interface Props {
   closerEntries:    { entry_date: string; pitch_calls: number; closes: number }[]
   snapshots:        { month_key: string; collected: number }[]
   backendDeals:     BackendDealLite[]
+  sante:            Sante
 }
 
 type SourceType = 'deal' | 'recurrent'
@@ -1153,14 +1156,14 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
   const yearNow   = new Date().getFullYear()
   const monthNow  = new Date().getMonth()
 
-  const [tab, setTab]               = useState<'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('entrees')
+  const [tab, setTab]               = useState<'sante' | 'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('sante')
   const [filterStart, setFilterStart] = useState(`${yearNow}-01-01`)
   const [filterEnd, setFilterEnd]     = useState(today)
   const [filterCloserId, setFilterCloserId] = useState('')
@@ -1617,6 +1620,7 @@ export default function CashView({
 
       {/* Tabs */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+        <button className={tabCls('sante')}      onClick={() => setTab('sante')}>Santé</button>
         <button className={tabCls('total')}      onClick={() => setTab('total')}>Total</button>
         <button className={tabCls('entrees')}    onClick={() => setTab('entrees')}>Entrées</button>
         <button className={tabCls('stats')}      onClick={() => setTab('stats')}>Stats</button>
@@ -1760,6 +1764,8 @@ export default function CashView({
       )}</>}
 
       {/* ── Tab Total (front + backend) ─────────────────────────── */}
+      {tab === 'sante' && <SanteSection sante={sante} />}
+
       {tab === 'total' && (
         <TotalSection
           front={entrees}
