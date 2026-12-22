@@ -1,4 +1,5 @@
 import TableauMois from './TableauMois'
+import Reunion from './Reunion'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -547,6 +548,7 @@ export default async function DashboardPage({
 
   // Admins : tableau de bord du mois face aux objectifs (l'ancienne vue reste sous « Vue détaillée »)
   const estAdmin = profil?.role === 'admin' || ((profil?.roles ?? []) as string[]).includes('admin')
+  if (estAdmin && params.vue === 'reunion') return <Reunion />
   if (estAdmin && params.vue !== 'details' && !params.p && !params.mois) {
     return <TableauMois mois={params.m} prenom={(profil?.full_name ?? '').split(' ')[0]} />
   }

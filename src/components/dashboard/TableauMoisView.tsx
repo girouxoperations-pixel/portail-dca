@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, ChevronDown, ArrowUpRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, ArrowUpRight, Presentation } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { BlocObjectif, Fenetre, RoleVente } from '@/lib/objectifs'
 import type { PlanSemaine } from '@/lib/planSemaine'
@@ -219,6 +219,7 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
               ? <span className="rounded-full p-1.5 text-gray-300"><ChevronRight size={16} /></span>
               : <Link href={`/dashboard?m=${decaleMois(mois, 1)}`} aria-label="Mois suivant" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronRight size={16} /></Link>}
           </div>
+          {courant && <Link href="/dashboard?vue=reunion" className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-gray-800"><Presentation size={14} /> Réunion du matin</Link>}
           <Link href="/dashboard?vue=details" className="rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.06] hover:bg-gray-100">Vue détaillée</Link>
         </div>
       </div>
