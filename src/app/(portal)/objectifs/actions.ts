@@ -43,3 +43,25 @@ export async function enregistrerPlanInvestissement(initial: number, mensuel: nu
   if (error) throw new Error(error.message)
   revalidatePath('/objectifs')
 }
+
+/** Objectifs du jour de toute l'équipe en une fois (admin). Une ligne « jour » par membre pour cette date. */
+export async function enregistrerObjectifsJour(date: string, items: { userId: string; ventes: number; rdv: number; confirmations: number }[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  const { data: moi } = await supabase.from('profiles').select('role, roles').eq('id', user.id).single()
+  const admin = moi?.role === 'admin' || (moi?.roles ?? []).includes('admin')
+  if (!admin) throw new Error('Seuls les admins peuvent fixer les objectifs')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date invalide')
+
+  const n = (x: number) => (Number.isFinite(x) && x > 0 ? Math.round(x) : 0)
+  const maintenant = new Date().toISOString()
+  const db = createAdminClient()
+  const { error } = await db.from('objectifs_vente').upsert(items.map(i => ({
+    user_id: i.userId, periode: 'jour', debut: date,
+    cash: 0, paie: 0, ventes: n(i.ventes), rdv: n(i.rdv), confirmations: n(i.confirmations),
+    updated_at: maintenant, updated_by: user.id,
+  })), { onConflict: 'user_id,periode,debut' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/objectifs')
+}
