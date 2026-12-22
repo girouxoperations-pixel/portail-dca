@@ -7,6 +7,7 @@ import {
   fenetre, cibleDe, chargerDonnees, reelDe, joursKPI, resumeKPI,
   type BlocObjectif, type ObjectifRow, type RoleVente, type Periode,
 } from '@/lib/objectifs'
+import { chargerVersements, chargerCashParDeal, planSemaine, type PlanSemaine } from '@/lib/planSemaine'
 import { calculerTrophees, calculerRecords, moisAtteints, prochaineAction } from '@/lib/trophees'
 import ObjectifsView, { type Membre, type ApercuMembre, type Ratios, type SuiviKPI, type Gamification } from '@/components/objectifs/ObjectifsView'
 
@@ -172,8 +173,21 @@ export default async function ObjectifsPage({
     }
   }
 
+  // Plan de la semaine : récurrents à recevoir et nouvelles ventes nécessaires
+  let plan: PlanSemaine | null = null
+  if (choisie) {
+    const sem = blocsDe(choisie).find(b => b.fenetre.periode === 'semaine')!
+    const [vers, cpd] = await Promise.all([
+      chargerVersements(db, sem.fenetre.debut, sem.fenetre.fin),
+      chargerCashParDeal(db, plus(aujourdhui, -90)),
+    ])
+    const moyenne = (choisie.role === 'closer' ? cpd.closer : cpd.setter).get(choisie.id) ?? cpd.equipe
+    plan = planSemaine(sem, choisie, vers, moyenne)
+  }
+
   return (
     <ObjectifsView
+      plan={plan}
       jeu={jeu}
       objectifsJour={objectifsJour}
       isAdmin={isAdmin}

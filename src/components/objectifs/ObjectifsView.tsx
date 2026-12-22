@@ -14,6 +14,8 @@ import CalculateurActivite from './CalculateurActivite'
 import CalculateurInvestissement, { type PlanInvestissement } from './CalculateurInvestissement'
 import Anneaux, { type Anneau } from './Anneaux'
 import Celebration from './Celebration'
+import CartePlanSemaine from './CartePlanSemaine'
+import type { PlanSemaine } from '@/lib/planSemaine'
 import ObjectifsJourEquipe, { type ObjectifJourMembre } from './ObjectifsJourEquipe'
 import type { Trophee, RecordPerso } from '@/lib/trophees'
 
@@ -41,6 +43,7 @@ export interface Gamification {
 
 interface Props {
   jeu:        Gamification | null
+  plan:       PlanSemaine | null
   objectifsJour: ObjectifJourMembre[]
   isAdmin:    boolean
   membres:    Membre[]
@@ -515,7 +518,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -591,6 +594,13 @@ export default function ObjectifsView({ jeu, objectifsJour, isAdmin, membres, ch
         {choisie ? (
           <div className="space-y-10">
             {jeu && <SectionAnneaux blocs={blocs} role={choisie.role} action={jeu.action} />}
+            {plan && (
+              <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+                <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">{isAdmin ? 'Sa semaine' : 'Ta semaine'}</h2>
+                <p className="mb-5 text-[13px] text-gray-500">Ce qu&apos;il reste à aller chercher en nouvelles ventes, une fois comptés le cash déjà encaissé et les versements récurrents attendus.</p>
+                <CartePlanSemaine plan={plan} />
+              </section>
+            )}
             <div className="space-y-5">
               {blocs.filter(b => b.fenetre.periode === 'jour').map(b => <CarteJour key="jour" b={b} role={choisie.role} />)}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -603,8 +613,8 @@ export default function ObjectifsView({ jeu, objectifsJour, isAdmin, membres, ch
             {ratios && (
               <CalculateurActivite
                 ratios={ratios}
-                objectifVentesSemaine={blocs.find(b => b.fenetre.periode === 'semaine')?.cible.ventes ?? 0}
-                objectifCashSemaine={blocs.find(b => b.fenetre.periode === 'semaine')?.cible.cash ?? 0}
+                objectifVentesSemaine={plan?.dealsNecessaires ?? blocs.find(b => b.fenetre.periode === 'semaine')?.cible.ventes ?? 0}
+                objectifCashSemaine={plan && plan.objectif ? plan.reste : (blocs.find(b => b.fenetre.periode === 'semaine')?.cible.cash ?? 0)}
               />
             )}
             {jeu && <CalculateurInvestissement key={choisie.id} plan={jeu.plan} peutModifier={jeu.peutModifierPlan} paieMois={jeu.paieMois} />}

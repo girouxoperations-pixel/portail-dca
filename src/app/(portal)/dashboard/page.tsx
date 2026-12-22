@@ -1,3 +1,4 @@
+import TableauMois from './TableauMois'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -533,16 +534,22 @@ function SectionBonus({ closers, setters }: { closers: BonusItem[]; setters: Bon
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mois?: string; p?: string; o?: string; start?: string; end?: string }>
+  searchParams: Promise<{ mois?: string; p?: string; o?: string; start?: string; end?: string; vue?: string; m?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   const { data: profil } = await supabase
-    .from('profiles').select('full_name, role').eq('id', user.id).single()
+    .from('profiles').select('full_name, role, roles').eq('id', user.id).single()
 
   const params = await searchParams
+
+  // Admins : tableau de bord du mois face aux objectifs (l'ancienne vue reste sous « Vue détaillée »)
+  const estAdmin = profil?.role === 'admin' || ((profil?.roles ?? []) as string[]).includes('admin')
+  if (estAdmin && params.vue !== 'details' && !params.p && !params.mois) {
+    return <TableauMois mois={params.m} prenom={(profil?.full_name ?? '').split(' ')[0]} />
+  }
   const now    = dateQC()
 
   // ── Period resolution ────────────────────────────────────────────────
