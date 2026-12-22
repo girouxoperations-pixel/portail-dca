@@ -4,6 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { chargerVueObjectifs } from '@/lib/vueObjectifs'
 import ObjectifsView from '@/components/objectifs/ObjectifsView'
 import SaisieJour from '@/components/objectifs/SaisieJour'
+import MonPlanView from '@/components/objectifs/MonPlanView'
+import { chargerMonPlan } from '@/lib/monPlan'
 
 export default async function TableauDeBordMembre({ userId, role, d }: { userId: string; role: 'closer' | 'setter'; d?: string }) {
   const vue = await chargerVueObjectifs({ userId, isAdmin: false, d })
@@ -19,11 +21,19 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
   for (const c of champs) valeurs[c] = (lignes ?? []).reduce((t, l: any) => t + Number(l[c] ?? 0), 0)
   const closes = vue.blocs.find(b => b.fenetre.periode === 'jour')?.reel.ventes ?? 0
 
+  // Mon plan (pour aujourd'hui seulement)
+  const blocJour = vue.blocs.find(b => b.fenetre.periode === 'jour')!
+  const blocSemaine = vue.blocs.find(b => b.fenetre.periode === 'semaine')!
+  const monPlan = date === vue.aujourdhui
+    ? await chargerMonPlan(db, { membre: vue.choisie, aujourdhui: vue.aujourdhui, blocJour, blocSemaine, plan: vue.plan, valeursJour: valeurs })
+    : null
+
   return (
     <ObjectifsView
       {...vue}
       base={role === 'setter' ? '/setter' : '/closer'}
       integre
+      planJour={monPlan ? <MonPlanView plan={monPlan} /> : null}
       saisie={date <= vue.aujourdhui ? <SaisieJour key={date} role={role} date={date} valeurs={valeurs} closes={closes} /> : null}
     />
   )

@@ -58,6 +58,7 @@ interface Props {
   base?:      string            // page où on se trouve (Objectifs, ou Mon suivi des closers et setters)
   integre?:   boolean           // affiché dans Mon suivi : pas de marge ni de grand titre
   saisie?:    React.ReactNode   // carte « Ma journée » (Mon suivi)
+  planJour?:  React.ReactNode   // « Mon plan » (Mon suivi)
 }
 
 // ── Format ────────────────────────────────────────────────────────────
@@ -522,7 +523,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, planJour }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -598,6 +599,7 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
         {choisie ? (
           <div className="space-y-10">
             {jeu && <SectionAnneaux blocs={blocs} role={choisie.role} action={jeu.action} />}
+            {planJour}
             {saisie}
             {plan && (
               <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">

@@ -18,6 +18,32 @@ export interface LigneMembre {
   jour:       { reel: number; cible: number; mot: string } | null
 }
 
+export interface AFaire { ton: 'rouge' | 'orange' | 'gris'; titre: string; detail: string; lien?: string; action: string }
+
+function SectionAFaire({ items }: { items: AFaire[] }) {
+  return (
+    <section className={cn(carte, 'p-6 sm:p-8')}>
+      <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">À faire aujourd&apos;hui</h2>
+      {items.length === 0 ? <p className="mt-2 text-[14px] text-gray-500">Rien ne demande ton attention. Tout roule. ✨</p> : (
+        <ul className="mt-4 divide-y divide-black/[0.05]">
+          {items.map((x, i) => (
+            <li key={i} className="flex items-start gap-3 py-3">
+              <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', x.ton === 'rouge' ? 'bg-[#ff3b30]' : x.ton === 'orange' ? 'bg-[#ff9500]' : 'bg-gray-400')} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14.5px] font-semibold text-gray-900">{x.titre}</p>
+                <p className="text-[13px] text-gray-500 line-clamp-2">{x.detail}</p>
+              </div>
+              {x.lien
+                ? <Link href={x.lien} className="shrink-0 rounded-full bg-gray-900 px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-gray-800">{x.action}</Link>
+                : <span className="shrink-0 rounded-full bg-gray-100 px-3.5 py-1.5 text-[12.5px] font-medium text-gray-600">{x.action}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export interface Prevision {
   jours: number; joursTravail: number
   rdv: number; capacite: number; ventes: number; cash: number
@@ -222,7 +248,7 @@ function Semaine({ lignes, semaine }: { lignes: LigneMembre[]; semaine: { debut:
   )
 }
 
-export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetreMois, semaine, entreprise, lignes, prevision }: {
+export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetreMois, semaine, entreprise, lignes, prevision, aFaire = [] }: {
   prenom: string
   mois: string
   moisCourant: string
@@ -231,6 +257,7 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
   entreprise: { cash: number; ventes: number; objectif: number; objectifVentes: number }
   lignes: LigneMembre[]
   prevision?: Prevision | null
+  aFaire?: AFaire[]
 }) {
   const router = useRouter()
   const courant = mois === moisCourant
@@ -267,6 +294,8 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
           <Link href="/dashboard?vue=details" className="rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.06] hover:bg-gray-100">Vue détaillée</Link>
         </div>
       </div>
+
+      {courant && <SectionAFaire items={aFaire} />}
 
       {/* L'entreprise ce mois-ci */}
       <section className={cn(carte, 'p-6 sm:p-8')}>

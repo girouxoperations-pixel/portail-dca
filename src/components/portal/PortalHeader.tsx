@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { LogOut, Menu, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/lib/navigation'
+import { NAV_SECTIONS, ESPACES, liensDe, estGestion, actif as estActif, type NavItem } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 // ── Types ────────────────────────────────────────────────────────
@@ -62,14 +62,7 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
 
   // Liens de tous les rôles, sans doublons, dans l'ordre de priorité
   const userRoles = (profile.roles?.length ? profile.roles : [profile.role])
-  const seen = new Set<string>()
-  const navItems: NavItem[] = userRoles
-    .flatMap(r => NAV_ITEMS[r] ?? [])
-    .filter(item => {
-      if (seen.has(item.href)) return false
-      seen.add(item.href)
-      return true
-    })
+  const navItems: NavItem[] = liensDe(userRoles)
 
   // Regroupement par section
   const sections = NAV_SECTIONS
@@ -84,6 +77,12 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
   const classes = new Set(NAV_SECTIONS.flatMap(s => s.hrefs))
   const autres = navItems.filter(n => !classes.has(n.href))
   if (autres.length) sections.push({ titre: 'Autres', items: autres })
+
+  // Gestion : un lien par espace (les pages de l'espace sont en sous-onglets dans la page)
+  const espaces = estGestion(userRoles)
+    ? ESPACES.map(e => ({ ...e, liens: e.hrefs.filter(h => navItems.some(n => n.href === h)) })).filter(e => e.liens.length > 0)
+    : []
+  const horsEspaces = estGestion(userRoles) ? navItems.filter(n => !ESPACES.some(e => e.hrefs.includes(n.href))) : []
 
   const initials  = getInitials(profile.full_name, profile.email)
   const roleLabel = ROLE_LABELS[profile.role] ?? profile.role
@@ -108,6 +107,25 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
       </Link>
 
       {/* Navigation */}
+      {espaces.length > 0 ? (
+        <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+          <ul className="space-y-0.5">
+            {[...espaces.map(e => ({ cle: e.titre, label: e.titre, href: e.liens[0], icon: e.icon, on: e.liens.some(h => estActif(pathname, h)) })),
+              ...horsEspaces.map(n => ({ cle: n.href, label: n.label, href: n.href, icon: n.icon, on: estActif(pathname, n.href) }))].map(x => {
+              const Icon = x.icon
+              return (
+                <li key={x.cle}>
+                  <Link href={x.href} className={cn('flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14.5px] transition-colors',
+                    x.on ? 'bg-violet-600 text-white font-medium' : 'text-gray-700 hover:bg-black/[0.045]')}>
+                    <Icon size={18} strokeWidth={x.on ? 2.2 : 1.8} className={cn('shrink-0', x.on ? 'text-white' : 'text-gray-500')} />
+                    <span className="truncate">{x.label}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      ) : (
       <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
         {sections.map(s => (
           <div key={s.titre}>
@@ -137,6 +155,7 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
           </div>
         ))}
       </nav>
+      )}
 
       {/* Utilisatrice */}
       <div className="border-t border-black/[0.06] p-3">
