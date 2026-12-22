@@ -14,6 +14,7 @@ import CalculateurActivite from './CalculateurActivite'
 import CalculateurInvestissement, { type PlanInvestissement } from './CalculateurInvestissement'
 import Anneaux, { type Anneau } from './Anneaux'
 import Celebration from './Celebration'
+import ObjectifsJourEquipe, { type ObjectifJourMembre } from './ObjectifsJourEquipe'
 import type { Trophee, RecordPerso } from '@/lib/trophees'
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -40,6 +41,7 @@ export interface Gamification {
 
 interface Props {
   jeu:        Gamification | null
+  objectifsJour: ObjectifJourMembre[]
   isAdmin:    boolean
   membres:    Membre[]
   choisie:    Membre | null
@@ -513,7 +515,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
+export default function ObjectifsView({ jeu, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -608,7 +610,10 @@ export default function ObjectifsView({ jeu, isAdmin, membres, choisie, blocs, k
             {jeu && <CalculateurInvestissement key={choisie.id} plan={jeu.plan} peutModifier={jeu.peutModifierPlan} paieMois={jeu.paieMois} />}
           </div>
         ) : (
-          <VueEquipe apercu={apercu} reference={reference} />
+          <div className="space-y-10">
+            {isAdmin && objectifsJour.length > 0 && <ObjectifsJourEquipe key={reference} date={reference} membres={objectifsJour} />}
+            <VueEquipe apercu={apercu} reference={reference} />
+          </div>
         )}
       </div>
 

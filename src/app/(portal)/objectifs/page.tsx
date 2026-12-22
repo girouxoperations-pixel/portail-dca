@@ -88,6 +88,15 @@ export default async function ObjectifsPage({
     return { jours, mois: resumeKPI(jours, fMois.debut, fMois.fin), annee: resumeKPI(jours, fAn.debut, fAn.fin), moisDebut: fMois.debut, moisFin: fMois.fin }
   }
 
+  // Objectifs du jour de toute l'équipe (admin, vue d'ensemble)
+  const fJour = fenetres.find(f => f.periode === 'jour')!
+  const objectifsJour = !choisie && isAdmin
+    ? membres.map(m => {
+        const r = rows.filter(x => x.user_id === m.id)
+        return { id: m.id, nom: m.nom, role: m.role, cible: cibleDe(fJour, r).cible, specifique: r.some(x => x.periode === 'jour' && x.debut === fJour.debut) }
+      })
+    : []
+
   // Vue d'ensemble (admin sans membre choisie)
   const apercu: ApercuMembre[] = !choisie
     ? membres.map(m => ({ membre: m, blocs: blocsDe(m), kpi: kpiDe(m) }))
@@ -166,6 +175,7 @@ export default async function ObjectifsPage({
   return (
     <ObjectifsView
       jeu={jeu}
+      objectifsJour={objectifsJour}
       isAdmin={isAdmin}
       membres={membres}
       choisie={choisie}
