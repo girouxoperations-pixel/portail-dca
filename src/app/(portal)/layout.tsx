@@ -37,12 +37,12 @@ export default async function PortalLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f5f7]">
-      {/* Header fixe — h-16 (4rem) */}
+    <div className="min-h-screen bg-[#f5f5f7]">
+      {/* Barre latérale (bureau) ou barre du haut (mobile) */}
       <PortalHeader profile={profile} />
 
-      {/* Contenu principal — padding-top = hauteur du header */}
-      <main className="pt-16 min-h-[calc(100vh-4rem)]">
+      {/* Contenu principal — décalé de la barre latérale (bureau) ou de la barre du haut (mobile) */}
+      <main className="pt-14 lg:pt-0 lg:pl-60 min-h-screen">
         {children}
       </main>
     </div>

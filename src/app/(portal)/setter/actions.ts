@@ -27,6 +27,7 @@ function parseFields(formData: FormData) {
     attempts:     Number(formData.get('attempts')     ?? 0),
     contacts:     Number(formData.get('contacts')     ?? 0),
     rdv_booked:   Number(formData.get('rdv_booked')   ?? 0),
+    confirmations: Number(formData.get('confirmations') ?? 0),
     rdv_agenda:   Number(formData.get('rdv_agenda')   ?? 0),
     showed:       Number(formData.get('showed')       ?? 0),
     no_show:      Number(formData.get('no_show')      ?? 0),

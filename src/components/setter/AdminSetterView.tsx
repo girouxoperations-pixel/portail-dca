@@ -26,6 +26,7 @@ interface SetterEntry {
   attempts:     number
   contacts:     number
   rdv_booked:   number
+  confirmations?: number
   rdv_agenda:   number
   showed:       number
   no_show:      number
@@ -145,6 +146,7 @@ function ModalAjout({ setters, onClose }: { setters: Profil[]; onClose: () => vo
               { name: 'attempts',   label: 'Tentatives'           },
               { name: 'contacts',   label: 'Contacts'              },
               { name: 'rdv_booked', label: 'RDV Bookés'           },
+              { name: 'confirmations', label: 'Confirmations webi' },
               { name: 'rdv_agenda', label: "RDV/DAY à l'agenda"   },
               { name: 'showed',     label: 'Présentés'             },
               { name: 'deals',      label: 'Deals'                 },
@@ -227,6 +229,7 @@ function ModalModifier({ entry, setterName, onClose }: {
               { name: 'attempts',   label: 'Tentatives',         value: entry.attempts   },
               { name: 'contacts',   label: 'Contacts',            value: entry.contacts   },
               { name: 'rdv_booked', label: 'RDV Bookés',         value: entry.rdv_booked },
+              { name: 'confirmations', label: 'Confirmations webi', value: entry.confirmations ?? 0 },
               { name: 'rdv_agenda', label: "RDV/DAY à l'agenda", value: entry.rdv_agenda },
               { name: 'showed',     label: 'Présentés',           value: entry.showed     },
               { name: 'deals',      label: 'Deals',               value: entry.deals      },

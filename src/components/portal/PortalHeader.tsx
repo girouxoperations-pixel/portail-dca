@@ -1,10 +1,11 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LogOut, Brain } from 'lucide-react'
+import { LogOut, Brain, Menu, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { NAV_ITEMS, type NavItem } from '@/lib/navigation'
+import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 import { peutVoirAnalyseCloser } from '@/lib/analyse-closer/access'
 
@@ -50,13 +51,17 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 // ── Composant ────────────────────────────────────────────────────
+// Barre latérale style macOS (bureau) et barre du haut avec menu (mobile).
 
 export default function PortalHeader({ profile }: PortalHeaderProps) {
   const pathname  = usePathname()
   const router    = useRouter()
   const supabase  = createClient()
+  const [ouvert, setOuvert] = useState(false)
 
-  // Build nav from all roles, deduplicated by href, preserving priority order
+  useEffect(() => { setOuvert(false) }, [pathname])
+
+  // Liens de tous les rôles, sans doublons, dans l'ordre de priorité
   const userRoles = (profile.roles?.length ? profile.roles : [profile.role])
   const seen = new Set<string>()
   const navItems: NavItem[] = userRoles
@@ -66,20 +71,20 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
       seen.add(item.href)
       return true
     })
-  // Coach toujours placé juste après « Analyseur » (sinon il tombe à la fin pour les admins)
-  const iCoach = navItems.findIndex(n => n.href === '/coach')
-  if (iCoach >= 0) {
-    const [coach] = navItems.splice(iCoach, 1)
-    const iAna = navItems.findIndex(n => n.href === '/analyseur')
-    navItems.splice(iAna >= 0 ? iAna + 1 : navItems.length, 0, coach)
-  }
   // Onglet réservé (Samuel seulement)
   if (peutVoirAnalyseCloser(profile.email)) {
-    const i = navItems.findIndex(n => n.href === '/analyseur')
-    navItems.splice(i >= 0 ? i + 1 : navItems.length, 0,
-      { label: 'Analyse-closer', href: '/analyse-closer', icon: Brain })
+    navItems.push({ label: 'Analyse-closer', href: '/analyse-closer', icon: Brain })
   }
-  const initials = getInitials(profile.full_name, profile.email)
+
+  // Regroupement par section
+  const sections = NAV_SECTIONS
+    .map(s => ({ titre: s.titre, items: s.hrefs.map(h => navItems.find(n => n.href === h)).filter((n): n is NavItem => !!n) }))
+    .filter(s => s.items.length > 0)
+  const classes = new Set(NAV_SECTIONS.flatMap(s => s.hrefs))
+  const autres = navItems.filter(n => !classes.has(n.href))
+  if (autres.length) sections.push({ titre: 'Autres', items: autres })
+
+  const initials  = getInitials(profile.full_name, profile.email)
   const roleLabel = ROLE_LABELS[profile.role] ?? profile.role
 
   const isActive = (href: string) =>
@@ -91,105 +96,106 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
     router.refresh()
   }
 
-  return (
-    <header
-      className="fixed top-0 inset-x-0 z-50 h-16 flex items-center gap-4 px-5"
-      style={{ backgroundColor: '#0d0d14', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
-    >
-      {/* ── Logo ──────────────────────────────────────────────── */}
-      <Link
-        href="/dashboard"
-        className="flex items-center gap-2.5 shrink-0 group"
-      >
-        <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center
-          shadow-md shadow-violet-900/50 group-hover:bg-violet-500 transition-colors">
-          <span className="text-white font-bold text-sm tracking-tight select-none">
-            SC
-          </span>
+  const contenu = (
+    <div className="flex h-full flex-col">
+      {/* Logo */}
+      <Link href={navItems[0]?.href ?? '/dashboard'} className="flex items-center gap-2.5 px-5 h-16 shrink-0">
+        <div className="w-7 h-7 rounded-[8px] bg-violet-600 flex items-center justify-center">
+          <span className="text-white font-semibold text-[11px] tracking-tight select-none">SC</span>
         </div>
-        <span className="hidden sm:block text-white font-semibold text-sm tracking-tight">
-          She Closes
-        </span>
+        <span className="text-[15px] font-semibold tracking-tight text-gray-900">She Closes</span>
       </Link>
 
-      {/* ── Séparateur vertical ───────────────────────────────── */}
-      <div className="w-px h-6 bg-white/10 shrink-0 hidden sm:block" />
-
-      {/* ── Navigation principale ─────────────────────────────── */}
-      <nav
-        className="flex items-center gap-0.5 flex-1 overflow-x-auto"
-        style={{ scrollbarWidth: 'none' }}
-      >
-        {navItems.map((item) => {
-          const Icon   = item.icon
-          const active = isActive(item.href)
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium',
-                'whitespace-nowrap transition-colors',
-                active
-                  ? 'bg-violet-600 text-white'
-                  : 'text-gray-400 hover:text-white hover:bg-white/[0.06]'
-              )}
-            >
-              <Icon size={14} className="shrink-0" />
-              {item.label}
-            </Link>
-          )
-        })}
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+        {sections.map(s => (
+          <div key={s.titre}>
+            <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-gray-400">{s.titre}</p>
+            <ul className="space-y-px">
+              {s.items.map(item => {
+                const Icon = item.icon
+                const actif = isActive(item.href)
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        'flex items-center gap-2.5 rounded-[8px] px-2.5 py-[7px] text-[13.5px] transition-colors',
+                        actif
+                          ? 'bg-violet-600 text-white font-medium'
+                          : 'text-gray-700 hover:bg-black/[0.045]',
+                      )}
+                    >
+                      <Icon size={16} strokeWidth={actif ? 2.2 : 1.8} className={cn('shrink-0', actif ? 'text-white' : 'text-gray-500')} />
+                      <span className="truncate">{item.label.replace(' 🏹', '')}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      {/* ── Zone utilisateur ──────────────────────────────────── */}
-      <div className="flex items-center gap-3 shrink-0 ml-2">
-
-        {/* Avatar + nom */}
-        <div className="flex items-center gap-2.5">
+      {/* Utilisatrice */}
+      <div className="border-t border-black/[0.06] p-3">
+        <div className="flex items-center gap-2.5 rounded-[10px] px-2 py-2">
           {profile.avatar_url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={profile.avatar_url}
-              alt={profile.full_name ?? 'Avatar'}
-              className="w-8 h-8 rounded-full object-cover ring-2 ring-violet-500/30"
-            />
+            <img src={profile.avatar_url} alt={profile.full_name ?? 'Avatar'} className="w-8 h-8 rounded-full object-cover" />
           ) : (
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-xs
-                font-semibold text-violet-300 ring-1 ring-violet-500/30"
-              style={{ backgroundColor: 'rgba(124, 58, 237, 0.15)' }}
-            >
+            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-[11px] font-semibold text-gray-700">
               {initials}
             </div>
           )}
-
-          <div className="hidden md:flex flex-col leading-tight">
-            <span className="text-white text-[12px] font-medium">
-              {profile.full_name ?? profile.email}
-            </span>
-            <span className="text-gray-500 text-[11px]">
-              {roleLabel}
-            </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[13px] font-medium text-gray-900">{profile.full_name ?? profile.email}</p>
+            <p className="truncate text-[11.5px] text-gray-500">{roleLabel}</p>
           </div>
+          <button
+            onClick={handleLogout}
+            title="Déconnexion"
+            aria-label="Déconnexion"
+            className="rounded-[8px] p-1.5 text-gray-400 hover:text-gray-900 hover:bg-black/[0.05] transition-colors"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
-
-        {/* Séparateur */}
-        <div className="w-px h-5 bg-white/10" />
-
-        {/* Bouton déconnexion */}
-        <button
-          onClick={handleLogout}
-          title="Déconnexion"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md
-            text-gray-500 hover:text-red-400 hover:bg-red-500/10
-            transition-colors text-[13px] font-medium"
-        >
-          <LogOut size={14} />
-          <span className="hidden md:inline">Déconnexion</span>
-        </button>
       </div>
-    </header>
+    </div>
+  )
+
+  return (
+    <>
+      {/* Bureau : barre latérale fixe */}
+      <aside
+        className="hidden lg:block fixed inset-y-0 left-0 z-40 w-60 border-r border-black/[0.06]"
+        style={{ background: 'rgba(246,246,248,0.82)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)' }}
+      >
+        {contenu}
+      </aside>
+
+      {/* Mobile : barre du haut + tiroir */}
+      <header
+        className="lg:hidden fixed top-0 inset-x-0 z-50 h-14 flex items-center gap-3 px-4 border-b border-black/[0.06]"
+        style={{ background: 'rgba(255,255,255,0.8)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)' }}
+      >
+        <button onClick={() => setOuvert(true)} aria-label="Menu" className="rounded-[8px] p-1.5 -ml-1.5 text-gray-700 hover:bg-black/[0.05]">
+          <Menu size={20} />
+        </button>
+        <span className="text-[15px] font-semibold tracking-tight text-gray-900">She Closes</span>
+      </header>
+      {ouvert && (
+        <div className="lg:hidden fixed inset-0 z-[60]">
+          <div className="absolute inset-0 bg-black/25" onClick={() => setOuvert(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 bg-[#f6f6f8] shadow-xl">
+            <button onClick={() => setOuvert(false)} aria-label="Fermer" className="absolute right-3 top-4 rounded-[8px] p-1.5 text-gray-500 hover:bg-black/[0.05]">
+              <X size={18} />
+            </button>
+            {contenu}
+          </aside>
+        </div>
+      )}
+    </>
   )
 }
