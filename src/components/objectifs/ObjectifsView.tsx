@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Pencil, X, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   libelleFenetre, decaler, DEBUT_JOUR_STANDARD,
-  type BlocObjectif, type Cibles, type Periode, type RoleVente,
+  type BlocObjectif, type Cibles, type Periode, type RoleVente, type JourKPI,
 } from '@/lib/objectifs'
 import { enregistrerObjectif } from '@/app/(portal)/objectifs/actions'
 import CalculateurActivite from './CalculateurActivite'
@@ -15,7 +15,9 @@ import CalculateurActivite from './CalculateurActivite'
 // ── Types ─────────────────────────────────────────────────────────────
 
 export interface Membre { id: string; nom: string; role: RoleVente }
-export interface ApercuMembre { membre: Membre; blocs: BlocObjectif[] }
+export interface ResumeKPI { atteints: number; total: number; serie: number; meilleure: number }
+export interface SuiviKPI { jours: JourKPI[]; mois: ResumeKPI; annee: ResumeKPI; moisDebut: string; moisFin: string }
+export interface ApercuMembre { membre: Membre; blocs: BlocObjectif[]; kpi: SuiviKPI }
 export interface Ratios {
   role: RoleVente
   jours: number
@@ -28,6 +30,7 @@ interface Props {
   membres:    Membre[]
   choisie:    Membre | null
   blocs:      BlocObjectif[]
+  kpi:        SuiviKPI | null
   apercu:     ApercuMembre[]
   ratios:     Ratios | null
   reference:  string
@@ -178,6 +181,72 @@ function CarteJour({ b, role }: { b: BlocObjectif; role: RoleVente }) {
   )
 }
 
+// ── Suivi : objectif du jour atteint ──────────────────────────────────
+
+const MESURE: Record<JourKPI['mesure'], string> = { deals: 'deals', confirmations: 'confirmations', rdv: 'RDV' }
+const JOURS_COURTS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+function SectionKPI({ kpi }: { kpi: SuiviKPI }) {
+  const parDate = new Map(kpi.jours.map(j => [j.date, j]))
+  const debut = new Date(kpi.moisDebut + 'T00:00:00Z')
+  const nbJours = new Date(kpi.moisFin + 'T00:00:00Z').getUTCDate()
+  const decal = (debut.getUTCDay() + 6) % 7
+  const cases: (string | null)[] = [...Array(decal).fill(null), ...Array.from({ length: nbJours }, (_, i) => `${kpi.moisDebut.slice(0, 8)}${String(i + 1).padStart(2, '0')}`)]
+  const pct = (r: ResumeKPI) => (r.total ? Math.round((r.atteints / r.total) * 100) : 0)
+  const nomMois = new Intl.DateTimeFormat('fr-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(debut)
+
+  return (
+    <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Objectif du jour atteint</h2>
+      <p className="text-[13px] text-gray-500">Chaque jour travaillé où l&apos;objectif du jour a été atteint (closers : deals ; setters : confirmations le lundi et mardi, RDV bookés les autres jours).</p>
+
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 content-start">
+          {[
+            { label: 'Ce mois-ci', val: `${kpi.mois.atteints}`, sous: `sur ${kpi.mois.total} jours · ${pct(kpi.mois)} %` },
+            { label: 'Cette année', val: `${kpi.annee.atteints}`, sous: `sur ${kpi.annee.total} jours · ${pct(kpi.annee)} %` },
+            { label: 'Série en cours', val: `${kpi.annee.serie}`, sous: kpi.annee.serie > 1 ? 'jours de suite 🔥' : 'jour de suite' },
+            { label: 'Meilleure série', val: `${kpi.annee.meilleure}`, sous: 'jours de suite cette année' },
+          ].map(x => (
+            <div key={x.label} className="rounded-[16px] bg-gray-50 px-4 py-4">
+              <p className="text-[12px] text-gray-500">{x.label}</p>
+              <p className="mt-1 text-[32px] leading-none font-semibold tracking-tight tabular-nums text-gray-900">{x.val}</p>
+              <p className="mt-1.5 text-[12px] text-gray-500">{x.sous}</p>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <p className="mb-2 text-[13px] font-medium text-gray-900 first-letter:uppercase">{nomMois}</p>
+          <div className="grid grid-cols-7 gap-1.5 text-center">
+            {JOURS_COURTS.map((j, i) => <span key={i} className="text-[11px] font-medium text-gray-400">{j}</span>)}
+            {cases.map((date, i) => {
+              if (!date) return <span key={i} />
+              const j = parDate.get(date)
+              const no = Number(date.slice(8))
+              return (
+                <span key={date}
+                  title={j ? `${j.reel} ${MESURE[j.mesure]} sur ${j.cible}` : 'Non compté'}
+                  className={cn('flex h-8 w-8 items-center justify-center rounded-full text-[12px] tabular-nums',
+                    j?.atteint ? 'bg-[#34c759] text-white font-semibold'
+                      : j ? 'bg-[#ff3b30]/10 text-[#c93400] font-medium ring-1 ring-[#ff3b30]/25'
+                      : 'text-gray-300')}>
+                  {no}
+                </span>
+              )
+            })}
+          </div>
+          <div className="mt-3 flex items-center gap-4 text-[11.5px] text-gray-500">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#34c759]" /> Atteint</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#ff3b30]/30" /> Manqué</span>
+          </div>
+        </div>
+      </div>
+      {kpi.annee.total === 0 && <p className="mt-4 text-[13px] text-gray-400">Aucun jour compté : il faut un objectif du jour (bouton Modifier) et des stats entrées dans Mon suivi.</p>}
+    </section>
+  )
+}
+
 // ── Formulaire admin ──────────────────────────────────────────────────
 
 function EditeurObjectifs({ membre, blocs, onFermer }: { membre: Membre; blocs: BlocObjectif[]; onFermer: () => void }) {
@@ -269,7 +338,7 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
         <section key={g.role}>
           <h2 className="mb-3 text-[20px] font-semibold tracking-tight text-gray-900">{g.titre}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {apercu.filter(a => a.membre.role === g.role).map(({ membre, blocs }) => (
+            {apercu.filter(a => a.membre.role === g.role).map(({ membre, blocs, kpi }) => (
               <Link key={membre.id} href={`/objectifs?u=${membre.id}&d=${reference}`}
                 className="group rounded-[20px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-[0_2px_4px_rgba(0,0,0,0.05),0_10px_30px_rgba(0,0,0,0.08)] transition-shadow">
                 <div className="flex items-center justify-between">
@@ -306,6 +375,12 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
                     )
                   })}
                 </div>
+                {kpi.mois.total > 0 && (
+                  <p className="mt-4 pt-3 border-t border-black/[0.06] text-[12.5px] text-gray-500">
+                    Objectif du jour atteint : <span className="font-semibold text-gray-900 tabular-nums">{kpi.mois.atteints} / {kpi.mois.total}</span> jours ce mois
+                    {kpi.annee.serie > 1 && <span> · série de {kpi.annee.serie} 🔥</span>}
+                  </p>
+                )}
                 {blocs.every(b => !b.cible.cash && !b.cible.ventes && !b.cible.rdv) && <p className="mt-3 text-[12px] text-[#c93400]">Aucun objectif fixé</p>}
               </Link>
             ))}
@@ -318,7 +393,7 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ isAdmin, membres, choisie, blocs, apercu, ratios, reference, aujourdhui }: Props) {
+export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -385,6 +460,7 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, apercu
                 {blocs.filter(b => b.fenetre.periode !== 'jour').map(b => <CartePeriode key={b.fenetre.periode} b={b} role={choisie.role} />)}
               </div>
             </div>
+            {kpi && <SectionKPI kpi={kpi} />}
             {ratios && (
               <CalculateurActivite
                 ratios={ratios}

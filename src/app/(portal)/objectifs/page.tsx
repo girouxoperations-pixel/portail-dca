@@ -4,10 +4,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows } from '@/lib/supabase/fetchAll'
 import { todayQC } from '@/lib/dates'
 import {
-  fenetre, cibleDe, chargerDonnees, reelDe,
+  fenetre, cibleDe, chargerDonnees, reelDe, joursKPI, resumeKPI,
   type BlocObjectif, type ObjectifRow, type RoleVente, type Periode,
 } from '@/lib/objectifs'
-import ObjectifsView, { type Membre, type ApercuMembre, type Ratios } from '@/components/objectifs/ObjectifsView'
+import ObjectifsView, { type Membre, type ApercuMembre, type Ratios, type SuiviKPI } from '@/components/objectifs/ObjectifsView'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,9 +79,17 @@ export default async function ObjectifsPage({
     return { fenetre: f, cible, derive, reel: reelDe(donnees, f, m, aujourdhui) }
   })
 
-  // Vue d'ensemble (admin sans membre choisie) : le mois en cours de chacune
+  // Jours où l'objectif du jour est atteint (sur l'année de la date affichée)
+  const fMois = fenetres.find(f => f.periode === 'mois')!
+  const fAn   = fenetres.find(f => f.periode === 'annee')!
+  const kpiDe = (m: Membre): SuiviKPI => {
+    const jours = joursKPI(donnees, m, rows, fAn.debut, fAn.fin, aujourdhui)
+    return { jours, mois: resumeKPI(jours, fMois.debut, fMois.fin), annee: resumeKPI(jours, fAn.debut, fAn.fin), moisDebut: fMois.debut, moisFin: fMois.fin }
+  }
+
+  // Vue d'ensemble (admin sans membre choisie)
   const apercu: ApercuMembre[] = !choisie
-    ? membres.map(m => ({ membre: m, blocs: blocsDe(m) }))
+    ? membres.map(m => ({ membre: m, blocs: blocsDe(m), kpi: kpiDe(m) }))
     : []
 
   // Ratios des 90 derniers jours pour le calculateur
@@ -123,6 +131,7 @@ export default async function ObjectifsPage({
       membres={membres}
       choisie={choisie}
       blocs={choisie ? blocsDe(choisie) : []}
+      kpi={choisie ? kpiDe(choisie) : null}
       apercu={apercu}
       ratios={ratios}
       reference={ref}

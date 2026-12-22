@@ -140,13 +140,14 @@ interface Donnees {
   rdv:     { user_id: string; entry_date: string; rdv_booked: number | null; confirmations: number | null }[]
   paye:    { closer_id: string | null; setter_id: string | null; commission: number | null; commission_setter: number | null; created_at: string; cash_entry_id: string | null }[]
   csm:     { csm_id: string; amount: number | null; created_at: string }[]
+  joursCloser: { user_id: string; entry_date: string }[]   // jours où une closer a entré ses stats
   datesVentes: Map<string, string>   // cash_entry_id → date de la vente (pour dater les commissions)
 }
 
 /** Charge une fois toutes les données de la plage [debut, fin] pour les membres donnés. */
 export async function chargerDonnees(db: DB, debut: string, fin: string, ids: string[]): Promise<Donnees> {
   const fin1 = plus(fin, 1)
-  const [cash, rdv, paye, csm] = await Promise.all([
+  const [cash, rdv, paye, csm, joursCloser] = await Promise.all([
     allRows(db.from('cash_entries')
       .select('id, entry_date, collected, close_type, notes, closed_by, set_by')
       .gte('entry_date', debut).lte('entry_date', fin).eq('is_refunded', false)),
@@ -159,6 +160,9 @@ export async function chargerDonnees(db: DB, debut: string, fin: string, ids: st
     allRows(db.from('csm_commissions')
       .select('csm_id, amount, created_at')
       .gte('created_at', debut).lt('created_at', fin1).in('csm_id', ids)),
+    allRows(db.from('closer_entries')
+      .select('user_id, entry_date')
+      .gte('entry_date', debut).lte('entry_date', fin).in('user_id', ids)),
   ])
   const datesVentes = new Map<string, string>()
   for (const e of (cash.data ?? []) as Donnees['cash']) datesVentes.set(e.id, e.entry_date)
@@ -174,6 +178,7 @@ export async function chargerDonnees(db: DB, debut: string, fin: string, ids: st
     rdv:  (rdv.data ?? []) as Donnees['rdv'],
     paye: (paye.data ?? []) as Donnees['paye'],
     csm:  (csm.data ?? []) as Donnees['csm'],
+    joursCloser: (joursCloser.data ?? []) as Donnees['joursCloser'],
   }
 }
 
@@ -212,4 +217,71 @@ export function reelDe(
   }
 
   return { cash: Math.round(cash), ventes, rdv, paie: Math.round(paie), confirmations }
+}
+
+// ── Objectif du jour atteint ? ─────────────────────────────────────────
+// Closers : deals fermés ≥ objectif. Setters : lundi et mardi, confirmations au webinaire ≥ objectif ;
+// les autres jours, RDV bookés ≥ objectif. Un jour compte s'il a été travaillé (stats entrées dans
+// Mon suivi, ou au moins une vente ce jour-là). Le dimanche ne compte pas.
+
+export interface JourKPI {
+  date:    string
+  mesure:  'deals' | 'confirmations' | 'rdv'
+  reel:    number
+  cible:   number
+  atteint: boolean
+}
+
+export function joursKPI(
+  data: Donnees, membre: { id: string; role: RoleVente }, rows: ObjectifRow[], debut: string, fin: string, aujourdhui: string,
+): JourKPI[] {
+  const dernier = aujourdhui < fin ? aujourdhui : fin
+  const travailles = new Set<string>()
+  const deals = new Map<string, number>()
+  const rdv = new Map<string, number>()
+  const conf = new Map<string, number>()
+  const col = membre.role === 'closer' ? 'closed_by' : 'set_by'
+
+  for (const e of data.cash) {
+    if (e[col] !== membre.id || recurrent(e)) continue
+    deals.set(e.entry_date, (deals.get(e.entry_date) ?? 0) + 1)
+    if (membre.role === 'closer') travailles.add(e.entry_date)
+  }
+  if (membre.role === 'closer') {
+    for (const j of data.joursCloser) if (j.user_id === membre.id) travailles.add(j.entry_date)
+  } else {
+    for (const e of data.rdv) {
+      if (e.user_id !== membre.id) continue
+      travailles.add(e.entry_date)
+      rdv.set(e.entry_date, (rdv.get(e.entry_date) ?? 0) + (e.rdv_booked ?? 0))
+      conf.set(e.entry_date, (conf.get(e.entry_date) ?? 0) + (e.confirmations ?? 0))
+    }
+  }
+
+  const mesRows = rows.filter(r => r.user_id === membre.id)
+  const liste: JourKPI[] = []
+  for (const date of [...travailles].sort()) {
+    if (date < debut || date > dernier) continue
+    const dow = d(date).getUTCDay()
+    if (dow === 0) continue
+    const { cible } = cibleDe(fenetre('jour', date, aujourdhui), mesRows)
+    let mesure: JourKPI['mesure'], reel: number, c: number
+    if (membre.role === 'closer') { mesure = 'deals'; reel = deals.get(date) ?? 0; c = cible.ventes }
+    else if (dow === 1 || dow === 2) { mesure = 'confirmations'; reel = conf.get(date) ?? 0; c = cible.confirmations }
+    else { mesure = 'rdv'; reel = rdv.get(date) ?? 0; c = cible.rdv }
+    if (!c) continue   // pas d'objectif ce jour-là : on ne compte pas
+    if (date === aujourdhui && reel < c) continue   // la journée n'est pas finie : pas encore « manquée »
+    liste.push({ date, mesure, reel, cible: c, atteint: reel >= c })
+  }
+  return liste
+}
+
+/** Résumé : jours atteints, jours comptés, série en cours (jours travaillés consécutifs atteints). */
+export function resumeKPI(jours: JourKPI[], debut: string, fin: string) {
+  const dans = jours.filter(j => j.date >= debut && j.date <= fin)
+  let serie = 0
+  for (let i = jours.length - 1; i >= 0 && jours[i].atteint; i--) serie++
+  let meilleure = 0, cur = 0
+  for (const j of jours) { cur = j.atteint ? cur + 1 : 0; meilleure = Math.max(meilleure, cur) }
+  return { atteints: dans.filter(j => j.atteint).length, total: dans.length, serie, meilleure }
 }
