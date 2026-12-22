@@ -548,6 +548,9 @@ export default async function DashboardPage({
 
   // Admins : tableau de bord du mois face aux objectifs (l'ancienne vue reste sous « Vue détaillée »)
   const estAdmin = profil?.role === 'admin' || ((profil?.roles ?? []) as string[]).includes('admin')
+  // Closers et setters : leur page d'accueil est leur Mon suivi (objectifs + saisie du jour)
+  if (!estAdmin && profil?.role === 'closer') redirect('/closer')
+  if (!estAdmin && profil?.role === 'setter') redirect('/setter')
   if (estAdmin && params.vue === 'reunion') return <Reunion />
   if (estAdmin && params.vue !== 'details' && !params.p && !params.mois) {
     return <TableauMois mois={params.m} prenom={(profil?.full_name ?? '').split(' ')[0]} />

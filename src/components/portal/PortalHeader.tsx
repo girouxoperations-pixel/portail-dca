@@ -75,6 +75,12 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
   const sections = NAV_SECTIONS
     .map(s => ({ titre: s.titre, items: s.hrefs.map(h => navItems.find(n => n.href === h)).filter((n): n is NavItem => !!n) }))
     .filter(s => s.items.length > 0)
+  // Closers et setters : leur Mon suivi en premier
+  const gestion = userRoles.some(r => ['admin', 'csm', 'head_csm'].includes(r))
+  if (!gestion) {
+    const k = sections.findIndex(s => s.items.some(i => i.href === '/closer' || i.href === '/setter'))
+    if (k > 0) { const [mon] = sections.splice(k, 1); sections.unshift({ ...mon, titre: 'Mon espace' }) }
+  }
   const classes = new Set(NAV_SECTIONS.flatMap(s => s.hrefs))
   const autres = navItems.filter(n => !classes.has(n.href))
   if (autres.length) sections.push({ titre: 'Autres', items: autres })
