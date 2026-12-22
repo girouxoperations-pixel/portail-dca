@@ -99,7 +99,7 @@ export async function enregistrerMaJournee(date: string, champs: Record<string, 
   const setter = roles.includes('setter')
   if (!setter && !roles.includes('closer')) throw new Error('Réservé à l’équipe de vente')
 
-  const permis = setter ? ['attempts', 'contacts', 'rdv_booked', 'confirmations', 'showed'] : ['scheduled_calls', 'show_calls', 'pitch_calls']
+  const permis = setter ? ['attempts', 'contacts', 'rdv_booked', 'confirmations', 'showed', 'rebook'] : ['scheduled_calls', 'show_calls', 'pitch_calls']
   const valeurs: Record<string, number> = {}
   for (const k of permis) if (k in champs) valeurs[k] = Math.max(0, Math.round(Number(champs[k]) || 0))
 

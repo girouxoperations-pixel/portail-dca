@@ -244,6 +244,7 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
                   <th className="py-2.5 text-right">Booking</th>
                   <th className="py-2.5 text-right">RDV</th>
                   <th className="py-2.5 text-right">Confirm.</th>
+                  <th className="py-2.5 text-right">Rebooks</th>
                   <th className="py-2.5 text-right" title="Présentes ÷ RDV de ses prospects à l'agenda des closers">Show RDV</th>
                   <th className="py-2.5 text-right">Ventes</th>
                   <th className="py-2.5 text-right" title="Ventes settées des 90 derniers jours remboursées depuis">Remb. 90 j</th>
@@ -277,6 +278,7 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.booking, te.booking))}>{pct(t.booking)}</td>
                       <td className="py-3 text-right tabular-nums font-semibold text-gray-900">{l.actuel.rdv}</td>
                       <td className="py-3 text-right tabular-nums">{l.actuel.confirmations}</td>
+                      <td className="py-3 text-right tabular-nums">{l.actuel.rebooks}</td>
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.show, te.show))}>{pct(t.show)}</td>
                       <td className="py-3 text-right tabular-nums font-semibold text-gray-900">{l.actuel.ventes}</td>
                       <td className={cn('py-3 text-right tabular-nums font-medium', vsBas(l.qualite.tauxRemb, s.equipe.qualite.tauxRemb))}>{pct(l.qualite.tauxRemb)}</td>
