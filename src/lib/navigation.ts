@@ -40,7 +40,6 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
   admin: [
     { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard },
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
-    { label: 'Hunting Season 🏹', href: '/chasse',      icon: Crosshair       },
     { label: 'Équipe',      href: '/equipe',       icon: Trophy          },
     { label: 'Management',  href: '/management',   icon: ClipboardList   },
     { label: 'Todo',        href: '/todo',         icon: ListTodo        },
@@ -100,7 +99,6 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: 'Todo',         href: '/todo',         icon: ListTodo        },
     { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard },
-    { label: 'Hunting Season 🏹', href: '/chasse',       icon: Crosshair       },
     { label: 'Équipe',       href: '/equipe',        icon: Trophy          },
     { label: 'Mon Suivi',    href: '/closer',       icon: Phone           },
     { label: 'Suivi client', href: '/suivi-client', icon: HeartHandshake  },
@@ -113,7 +111,6 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
   setter: [
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: 'Dashboard',   href: '/dashboard',  icon: LayoutDashboard },
-    { label: 'Hunting Season 🏹', href: '/chasse',    icon: Crosshair       },
     { label: 'Équipe',      href: '/equipe',      icon: Trophy          },
     { label: 'Mon Suivi',  href: '/setter',      icon: Users           },
     { label: 'Analyseur',  href: '/analyseur',   icon: Mic             },
@@ -128,7 +125,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
  * Les liens sans section tombent dans « Autres ».
  */
 export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
-  { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/equipe', '/chasse', '/todo'] },
+  { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/equipe', '/todo'] },
   { titre: 'Ventes',      hrefs: ['/closer', '/setter', '/management', '/analyseur', '/coach', '/analyse-closer'] },
   { titre: 'Finances',    hrefs: ['/cash', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
   { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },

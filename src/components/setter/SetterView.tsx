@@ -54,6 +54,7 @@ interface SetterEntry {
   attempts:     number
   contacts:     number
   rdv_booked:   number
+  confirmations?: number
   rdv_agenda:   number
   showed:       number
   no_show:      number
@@ -72,6 +73,7 @@ const CHAMPS_ACTIVITE = [
   { name: 'attempts',   label: 'Tentatives'        },
   { name: 'contacts',   label: 'Contacts'           },
   { name: 'rdv_booked', label: 'RDV Bookés'        },
+  { name: 'confirmations', label: 'Confirmations webi' },
   { name: 'rdv_agenda', label: 'RDV/DAY à l\'agenda' },
   { name: 'showed',     label: 'Présentés'          },
   { name: 'deals',      label: 'Deals'              },

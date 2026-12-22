@@ -28,3 +28,9 @@ create policy "objectifs_vente_write" on objectifs_vente
   ) with check (
     exists (select 1 from profiles where id = auth.uid() and ('admin' = role or 'admin' = any(roles)))
   );
+
+-- Objectifs par jour + confirmations au webinaire (entrées par les setters dans Mon suivi)
+alter table setter_entries add column if not exists confirmations int not null default 0;
+alter table objectifs_vente add column if not exists confirmations int not null default 0;
+alter table objectifs_vente drop constraint if exists objectifs_vente_periode_check;
+alter table objectifs_vente add constraint objectifs_vente_periode_check check (periode in ('jour', 'semaine', 'mois', 'annee'));

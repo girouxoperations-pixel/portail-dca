@@ -11,7 +11,7 @@ import ObjectifsView, { type Membre, type ApercuMembre, type Ratios } from '@/co
 
 export const dynamic = 'force-dynamic'
 
-const PERIODES: Periode[] = ['semaine', 'mois', 'annee']
+const PERIODES: Periode[] = ['jour', 'semaine', 'mois', 'annee']
 
 function plus(s: string, n: number) {
   const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10)
@@ -69,8 +69,8 @@ export default async function ObjectifsPage({
 
   const [donnees, { data: objRows }] = await Promise.all([
     chargerDonnees(db, debut, fin, ids),
-    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie')
-      .in('user_id', ids).gte('debut', `${Number(ref.slice(0, 4)) - 1}-12-01`).lte('debut', fin),
+    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations')
+      .in('user_id', ids).lte('debut', fin),
   ])
   const rows = (objRows ?? []) as ObjectifRow[]
 

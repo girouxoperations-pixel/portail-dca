@@ -6,7 +6,7 @@ import { allRows } from '@/lib/supabase/fetchAll'
 import { getSalaire, isPayroll, periodLabel } from '@/lib/payroll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 
-export type Periode = 'semaine' | 'mois' | 'annee'
+export type Periode = 'jour' | 'semaine' | 'mois' | 'annee'
 export type RoleVente = 'closer' | 'setter'
 
 export interface Cibles {
@@ -14,7 +14,11 @@ export interface Cibles {
   ventes: number
   rdv:    number
   paie:   number
+  confirmations: number   // confirmations au webinaire (setters)
 }
+
+/** Les objectifs « par jour » sont un objectif standard qui s'applique à chaque jour. */
+export const DEBUT_JOUR_STANDARD = '1970-01-01'
 
 export interface Fenetre {
   periode: Periode
@@ -49,7 +53,10 @@ const ecart = (a: string, b: string) => Math.round((d(b).getTime() - d(a).getTim
 export function fenetre(periode: Periode, ref: string, aujourdhui: string): Fenetre {
   const r = d(ref)
   let debut: string, fin: string
-  if (periode === 'semaine') {
+  if (periode === 'jour') {
+    debut = ref
+    fin   = ref
+  } else if (periode === 'semaine') {
     const dow = (r.getUTCDay() + 6) % 7          // lundi = 0
     debut = plus(ref, -dow)
     fin   = plus(debut, 6)
@@ -67,6 +74,10 @@ export function fenetre(periode: Periode, ref: string, aujourdhui: string): Fene
 
 export function libelleFenetre(f: Fenetre): string {
   const a = d(f.debut), b = d(f.fin)
+  if (f.periode === 'jour') {
+    const j = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(a)
+    return j[0].toUpperCase() + j.slice(1)
+  }
   if (f.periode === 'annee') return `Année ${a.getUTCFullYear()}`
   if (f.periode === 'mois') return `${MOIS[a.getUTCMonth()][0].toUpperCase()}${MOIS[a.getUTCMonth()].slice(1)} ${a.getUTCFullYear()}`
   const ma = MOIS[a.getUTCMonth()], mb = MOIS[b.getUTCMonth()]
@@ -76,6 +87,7 @@ export function libelleFenetre(f: Fenetre): string {
 }
 
 export function decaler(periode: Periode, ref: string, sens: 1 | -1): string {
+  if (periode === 'jour') return plus(ref, sens)
   if (periode === 'semaine') return plus(ref, 7 * sens)
   const r = d(ref)
   if (periode === 'mois') return iso(new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + sens, 1)))
@@ -84,22 +96,31 @@ export function decaler(periode: Periode, ref: string, sens: 1 | -1): string {
 
 // ── Objectifs (fixés ou calculés) ──────────────────────────────────────
 
-const VIDE: Cibles = { cash: 0, ventes: 0, rdv: 0, paie: 0 }
-const estVide = (c: Cibles) => !c.cash && !c.ventes && !c.rdv && !c.paie
+const VIDE: Cibles = { cash: 0, ventes: 0, rdv: 0, paie: 0, confirmations: 0 }
+const estVide = (c: Cibles) => !c.cash && !c.ventes && !c.rdv && !c.paie && !c.confirmations
 const echelle = (c: Cibles, f: number): Cibles => ({
   cash: Math.round(c.cash * f), ventes: Math.round(c.ventes * f * 10) / 10,
   rdv: Math.round(c.rdv * f * 10) / 10, paie: Math.round(c.paie * f),
+  confirmations: Math.round(c.confirmations * f * 10) / 10,
+})
+const lire = (r: ObjectifRow): Cibles => ({
+  cash: +r.cash, ventes: +r.ventes, rdv: +r.rdv, paie: +r.paie, confirmations: +(r.confirmations ?? 0),
 })
 
 /** Objectif d'une fenêtre : celui fixé par l'admin, sinon calculé au prorata de la période plus longue. */
 export function cibleDe(f: Fenetre, rows: ObjectifRow[]): { cible: Cibles; derive: boolean } {
   const trouve = (p: Periode, debut: string) => rows.find(r => r.periode === p && r.debut === debut)
+  if (f.periode === 'jour') {
+    // Objectif d'une date précise, sinon l'objectif standard de chaque jour
+    const j = trouve('jour', f.debut) ?? trouve('jour', DEBUT_JOUR_STANDARD)
+    return { cible: j ? lire(j) : VIDE, derive: false }
+  }
   const fixe = trouve(f.periode, f.debut)
-  if (fixe && !estVide(fixe)) return { cible: { cash: +fixe.cash, ventes: +fixe.ventes, rdv: +fixe.rdv, paie: +fixe.paie }, derive: false }
+  if (fixe && !estVide(lire(fixe))) return { cible: lire(fixe), derive: false }
   if (f.periode === 'annee') return { cible: VIDE, derive: false }
   if (f.periode === 'mois') {
     const an = trouve('annee', `${f.debut.slice(0, 4)}-01-01`)
-    return an && !estVide(an) ? { cible: echelle(an, 1 / 12), derive: true } : { cible: VIDE, derive: false }
+    return an && !estVide(lire(an)) ? { cible: echelle(lire(an), 1 / 12), derive: true } : { cible: VIDE, derive: false }
   }
   // Semaine : à partir du mois où elle commence (sinon de l'année)
   const mois = fenetre('mois', f.debut, f.debut)
@@ -116,7 +137,7 @@ const recurrent = (e: { close_type: string | null; notes: string | null }) =>
 
 interface Donnees {
   cash:    { entry_date: string; collected: number | null; close_type: string | null; notes: string | null; closed_by: string | null; set_by: string | null; id: string }[]
-  rdv:     { user_id: string; entry_date: string; rdv_booked: number | null }[]
+  rdv:     { user_id: string; entry_date: string; rdv_booked: number | null; confirmations: number | null }[]
   paye:    { closer_id: string | null; setter_id: string | null; commission: number | null; commission_setter: number | null; created_at: string; cash_entry_id: string | null }[]
   csm:     { csm_id: string; amount: number | null; created_at: string }[]
   datesVentes: Map<string, string>   // cash_entry_id → date de la vente (pour dater les commissions)
@@ -130,7 +151,7 @@ export async function chargerDonnees(db: DB, debut: string, fin: string, ids: st
       .select('id, entry_date, collected, close_type, notes, closed_by, set_by')
       .gte('entry_date', debut).lte('entry_date', fin).eq('is_refunded', false)),
     allRows(db.from('setter_entries')
-      .select('user_id, entry_date, rdv_booked')
+      .select('user_id, entry_date, rdv_booked, confirmations')
       .gte('entry_date', debut).lte('entry_date', fin).in('user_id', ids)),
     allRows(db.from('paye_entries')
       .select('closer_id, setter_id, commission, commission_setter, created_at, cash_entry_id')
@@ -162,7 +183,7 @@ export function reelDe(
 ): Cibles {
   const dans = (s: string) => s >= f.debut && s <= f.fin
   const col = membre.role === 'closer' ? 'closed_by' : 'set_by'
-  let cash = 0, ventes = 0, rdv = 0, paie = 0
+  let cash = 0, ventes = 0, rdv = 0, paie = 0, confirmations = 0
 
   for (const e of data.cash) {
     if (e[col] !== membre.id || !dans(e.entry_date)) continue
@@ -170,7 +191,11 @@ export function reelDe(
     if (!recurrent(e)) ventes++
   }
   if (membre.role === 'setter') {
-    for (const e of data.rdv) if (e.user_id === membre.id && dans(e.entry_date)) rdv += e.rdv_booked ?? 0
+    for (const e of data.rdv) {
+      if (e.user_id !== membre.id || !dans(e.entry_date)) continue
+      rdv += e.rdv_booked ?? 0
+      confirmations += e.confirmations ?? 0
+    }
   }
 
   // Paie : commissions (datées par la vente quand il y en a une) + bonus + commissions CSM + salaire fixe
@@ -186,5 +211,5 @@ export function reelDe(
     for (let j = f.debut; j <= dernier; j = plus(j, 1)) paie += getSalaire(membre.nom, periodLabel(j)) / 14
   }
 
-  return { cash: Math.round(cash), ventes, rdv, paie: Math.round(paie) }
+  return { cash: Math.round(cash), ventes, rdv, paie: Math.round(paie), confirmations }
 }

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Pencil, X, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  libelleFenetre, decaler,
+  libelleFenetre, decaler, DEBUT_JOUR_STANDARD,
   type BlocObjectif, type Cibles, type Periode, type RoleVente,
 } from '@/lib/objectifs'
 import { enregistrerObjectif } from '@/app/(portal)/objectifs/actions'
@@ -38,7 +38,7 @@ interface Props {
 
 const argent = (n: number) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n)
 const nombre = (n: number) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 1 }).format(n)
-const TITRES: Record<Periode, string> = { semaine: 'Semaine', mois: 'Mois', annee: 'Année' }
+const TITRES: Record<Periode, string> = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois', annee: 'Année' }
 const prenom = (nom: string) => nom.split(' ')[0]
 
 // ── Rythme : où elle devrait être aujourd'hui ─────────────────────────
@@ -78,7 +78,10 @@ function CartePeriode({ b, role }: { b: BlocObjectif; role: RoleVente }) {
   const fini = b.fenetre.ecoules >= b.fenetre.jours
   const lignes: { label: string; reel: number; cible: number; fmt: (n: number) => string }[] = [
     { label: role === 'closer' ? 'Ventes fermées' : 'Ventes settées', reel: b.reel.ventes, cible: b.cible.ventes, fmt: nombre },
-    ...(role === 'setter' ? [{ label: 'Rendez-vous bookés', reel: b.reel.rdv, cible: b.cible.rdv, fmt: nombre }] : []),
+    ...(role === 'setter' ? [
+      { label: 'Rendez-vous bookés', reel: b.reel.rdv, cible: b.cible.rdv, fmt: nombre },
+      { label: 'Confirmations au webinaire', reel: b.reel.confirmations, cible: b.cible.confirmations, fmt: nombre },
+    ] : []),
     { label: 'Paie gagnée', reel: b.reel.paie, cible: b.cible.paie, fmt: argent },
   ]
 
@@ -129,6 +132,52 @@ function CartePeriode({ b, role }: { b: BlocObjectif; role: RoleVente }) {
   )
 }
 
+// ── Carte du jour ─────────────────────────────────────────────────────
+// Closers : deals fermés. Setters : confirmations au webinaire (lundi et mardi) et RDV bookés.
+
+function CarteJour({ b, role }: { b: BlocObjectif; role: RoleVente }) {
+  const jourSemaine = new Date(b.fenetre.debut + 'T00:00:00Z').getUTCDay() // 1 = lundi, 2 = mardi
+  const jourWebi = jourSemaine === 1 || jourSemaine === 2
+  const mesures = role === 'closer'
+    ? [{ label: 'Deals fermés', reel: b.reel.ventes, cible: b.cible.ventes }]
+    : [
+        ...(jourWebi || b.reel.confirmations > 0 ? [{ label: 'Confirmations au webinaire', reel: b.reel.confirmations, cible: b.cible.confirmations }] : []),
+        { label: 'Rendez-vous bookés', reel: b.reel.rdv, cible: b.cible.rdv },
+      ]
+  return (
+    <div className="rounded-[22px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[13px] font-semibold text-gray-900">Jour</p>
+        <p className="text-[12px] text-gray-500">{libelleFenetre(b.fenetre)}</p>
+      </div>
+      <div className={cn('mt-4 grid gap-6', mesures.length > 1 ? 'sm:grid-cols-2' : '')}>
+        {mesures.map(m => {
+          const atteint = m.cible > 0 && m.reel >= m.cible
+          return (
+            <div key={m.label}>
+              <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-gray-500">{m.label}</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-[48px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-gray-900">{nombre(m.reel)}</span>
+                {m.cible > 0 && <span className="text-[20px] text-gray-400 tabular-nums">/ {nombre(m.cible)}</span>}
+              </div>
+              {m.cible > 0 ? (
+                <>
+                  <div className="mt-4"><Barre reel={m.reel} cible={m.cible} grande /></div>
+                  <p className={cn('mt-2.5 text-[13px] font-medium', atteint ? 'text-[#248a3d]' : 'text-gray-500')}>
+                    {atteint ? 'Objectif du jour atteint 🎉' : `Encore ${nombre(m.cible - m.reel)} pour l'objectif du jour`}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-[13px] text-gray-400">Aucun objectif du jour fixé.</p>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // ── Formulaire admin ──────────────────────────────────────────────────
 
 function EditeurObjectifs({ membre, blocs, onFermer }: { membre: Membre; blocs: BlocObjectif[]; onFermer: () => void }) {
@@ -136,19 +185,25 @@ function EditeurObjectifs({ membre, blocs, onFermer }: { membre: Membre; blocs: 
   const [enCours, demarrer] = useTransition()
   const [erreur, setErreur] = useState<string | null>(null)
   const [valeurs, setValeurs] = useState<Record<Periode, Cibles>>(() =>
-    Object.fromEntries(blocs.map(b => [b.fenetre.periode, b.derive ? { cash: 0, ventes: 0, rdv: 0, paie: 0 } : { ...b.cible }])) as Record<Periode, Cibles>,
+    Object.fromEntries(blocs.map(b => [b.fenetre.periode, b.derive ? { cash: 0, ventes: 0, rdv: 0, paie: 0, confirmations: 0 } : { ...b.cible }])) as Record<Periode, Cibles>,
   )
+  const champsJour: { cle: keyof Cibles; label: string; unite: string }[] = membre.role === 'closer'
+    ? [{ cle: 'ventes', label: 'Deals fermés', unite: '' }]
+    : [{ cle: 'confirmations', label: 'Confirmations webi (lun. et mar.)', unite: '' }, { cle: 'rdv', label: 'Rendez-vous bookés', unite: '' }]
   const champs: { cle: keyof Cibles; label: string; unite: string }[] = [
     { cle: 'cash', label: 'Cash collecté', unite: '$' },
     { cle: 'ventes', label: membre.role === 'closer' ? 'Ventes fermées' : 'Ventes settées', unite: '' },
-    ...(membre.role === 'setter' ? [{ cle: 'rdv' as const, label: 'Rendez-vous bookés', unite: '' }] : []),
+    ...(membre.role === 'setter' ? [
+      { cle: 'rdv' as const, label: 'Rendez-vous bookés', unite: '' },
+      { cle: 'confirmations' as const, label: 'Confirmations webi', unite: '' },
+    ] : []),
     { cle: 'paie', label: 'Paie visée', unite: '$' },
   ]
 
   const enregistrer = () => demarrer(async () => {
     setErreur(null)
     try {
-      for (const b of blocs) await enregistrerObjectif(membre.id, b.fenetre.periode, b.fenetre.debut, valeurs[b.fenetre.periode])
+      for (const b of blocs) await enregistrerObjectif(membre.id, b.fenetre.periode, b.fenetre.periode === 'jour' ? DEBUT_JOUR_STANDARD : b.fenetre.debut, valeurs[b.fenetre.periode])
       router.refresh()
       onFermer()
     } catch (e) {
@@ -159,7 +214,7 @@ function EditeurObjectifs({ membre, blocs, onFermer }: { membre: Membre; blocs: 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-6">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onFermer} />
-      <div className="relative w-full max-w-3xl rounded-t-[22px] sm:rounded-[22px] bg-white shadow-2xl">
+      <div className="relative w-full max-w-5xl rounded-t-[22px] sm:rounded-[22px] bg-white shadow-2xl">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-black/[0.06]">
           <div>
             <h2 className="text-[17px] font-semibold text-gray-900">Objectifs de {prenom(membre.nom)}</h2>
@@ -167,14 +222,14 @@ function EditeurObjectifs({ membre, blocs, onFermer }: { membre: Membre; blocs: 
           </div>
           <button onClick={onFermer} aria-label="Fermer" className="rounded-full p-1.5 text-gray-400 hover:bg-black/[0.05] hover:text-gray-900"><X size={18} /></button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 p-6">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-5 p-6 max-h-[70vh] overflow-y-auto">
           {blocs.map(b => (
             <div key={b.fenetre.periode} className="space-y-3">
               <div>
                 <p className="text-[13px] font-semibold text-gray-900">{TITRES[b.fenetre.periode]}</p>
-                <p className="text-[12px] text-gray-500">{libelleFenetre(b.fenetre)}</p>
+                <p className="text-[12px] text-gray-500">{b.fenetre.periode === 'jour' ? 'Chaque jour' : libelleFenetre(b.fenetre)}</p>
               </div>
-              {champs.map(c => (
+              {(b.fenetre.periode === 'jour' ? champsJour : champs).map(c => (
                 <label key={c.cle} className="block">
                   <span className="text-[12px] text-gray-500">{c.label}</span>
                   <div className="mt-1 flex items-center rounded-[10px] bg-gray-50 ring-1 ring-black/[0.06] focus-within:ring-2 focus-within:ring-violet-500">
@@ -223,6 +278,19 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
                 </div>
                 <div className="mt-4 space-y-3.5">
                   {blocs.map(b => {
+                    if (b.fenetre.periode === 'jour') {
+                      const reel = membre.role === 'closer' ? b.reel.ventes : b.reel.rdv
+                      const cible = membre.role === 'closer' ? b.cible.ventes : b.cible.rdv
+                      return (
+                        <div key="jour">
+                          <div className="flex items-baseline justify-between text-[12.5px]">
+                            <span className="text-gray-500">Aujourd&apos;hui · {membre.role === 'closer' ? 'deals' : 'RDV bookés'}</span>
+                            <span className="tabular-nums"><span className="font-semibold text-gray-900">{nombre(reel)}</span>{cible > 0 && <span className="text-gray-400"> / {nombre(cible)}</span>}</span>
+                          </div>
+                          <div className="mt-1.5"><Barre reel={reel} cible={cible} /></div>
+                        </div>
+                      )
+                    }
                     const r = rythme(b, b.reel.cash, b.cible.cash)
                     return (
                       <div key={b.fenetre.periode}>
@@ -238,7 +306,7 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
                     )
                   })}
                 </div>
-                {blocs.every(b => !b.cible.cash) && <p className="mt-3 text-[12px] text-[#c93400]">Aucun objectif fixé</p>}
+                {blocs.every(b => !b.cible.cash && !b.cible.ventes && !b.cible.rdv) && <p className="mt-3 text-[12px] text-[#c93400]">Aucun objectif fixé</p>}
               </Link>
             ))}
           </div>
@@ -280,9 +348,9 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, apercu
 
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.05]">
-            <Link href={lien(decaler('semaine', reference, -1))} aria-label="Semaine précédente" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronLeft size={16} /></Link>
+            <Link href={lien(decaler('jour', reference, -1))} aria-label="Jour précédent" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronLeft size={16} /></Link>
             <Link href={lien(aujourdhui)} className={cn('rounded-full px-3 py-1 text-[13px] font-medium', estAujourdhui ? 'text-gray-400' : 'text-gray-900 hover:bg-black/[0.05]')}>Aujourd&apos;hui</Link>
-            <Link href={lien(decaler('semaine', reference, 1))} aria-label="Semaine suivante" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronRight size={16} /></Link>
+            <Link href={lien(decaler('jour', reference, 1))} aria-label="Jour suivant" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronRight size={16} /></Link>
           </div>
           {isAdmin && choisie && (
             <button onClick={() => setEdition(true)} className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-gray-800">
@@ -311,8 +379,11 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, apercu
       <div className="mt-8">
         {choisie ? (
           <div className="space-y-10">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {blocs.map(b => <CartePeriode key={b.fenetre.periode} b={b} role={choisie.role} />)}
+            <div className="space-y-5">
+              {blocs.filter(b => b.fenetre.periode === 'jour').map(b => <CarteJour key="jour" b={b} role={choisie.role} />)}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {blocs.filter(b => b.fenetre.periode !== 'jour').map(b => <CartePeriode key={b.fenetre.periode} b={b} role={choisie.role} />)}
+              </div>
             </div>
             {ratios && (
               <CalculateurActivite
