@@ -23,10 +23,15 @@ export interface Chiffres {
   // closers
   prevus: number; shows: number; pitchs: number
   // setters
-  appels: number; contacts: number; rdv: number; confirmations: number; showsSet: number
+  appels: number; contacts: number; rdv: number; confirmations: number; showsSet: number; agendaSet: number
+  // qualité des ventes
+  contrats: number; cashVente: number   // valeur des contrats et cash encaissé le jour de la vente (nouvelles ventes)
   joursActifs: number
 }
-const VIDE: Chiffres = { cash: 0, ventes: 0, prevus: 0, shows: 0, pitchs: 0, appels: 0, contacts: 0, rdv: 0, confirmations: 0, showsSet: 0, joursActifs: 0 }
+const VIDE: Chiffres = { cash: 0, ventes: 0, prevus: 0, shows: 0, pitchs: 0, appels: 0, contacts: 0, rdv: 0, confirmations: 0, showsSet: 0, agendaSet: 0, contrats: 0, cashVente: 0, joursActifs: 0 }
+
+/** Qualité des ventes sur 90 jours glissants (les remboursements arrivent après la vente). */
+export interface Qualite { ventes90: number; rembourses90: number; tauxRemb: number | null; tauxDefaut: number | null; enRetard: number }
 
 export interface Signal { texte: string; grave: boolean }
 export type Statut = 'feu' | 'cible' | 'surveiller' | 'alerte'
@@ -38,6 +43,7 @@ export interface LigneDep {
   rythme: number | null            // réel ÷ ce qu'elle devrait avoir aujourd'hui (1 = pile sur le rythme)
   tendance: number[]               // 8 dernières semaines (cash pour les closers, RDV pour les setters)
   derniereActivite: string | null
+  qualite: Qualite
   statut: Statut
   signaux: Signal[]
 }
@@ -46,7 +52,7 @@ export interface SanteDep {
   role: RoleVente
   periode: PeriodeDep
   debut: string; fin: string; joursEcoules: number; joursTotal: number
-  equipe: { actuel: Chiffres; precedent: Chiffres; objectif: number; effectif: number }
+  equipe: { actuel: Chiffres; precedent: Chiffres; objectif: number; effectif: number; qualite: Qualite }
   semaines: { debut: string; cash: number; ventes: number; volume: number }[]
   lignes: LigneDep[]
 }
@@ -69,11 +75,34 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
   const ids = membres.map(m => m.id)
   const col = role === 'closer' ? 'closed_by' : 'set_by'
 
+  const d90 = plus(aujourdhui, -90)
+  const [{ data: ventesQ }, { data: occs }] = await Promise.all([
+    allRows(db.from('cash_entries').select(`entry_date, is_refunded, close_type, notes, ${col}`).gte('entry_date', d90).lte('entry_date', aujourdhui)),
+    allRows(db.from('recurring_occurrences')
+      .select('date_attendue, recu, montant_attendu, recurring_deals!inner(closer_id, setter_id, annule_le, rembourse_le)')
+      .gte('date_attendue', d90).lt('date_attendue', aujourdhui)),
+  ])
+  const colDeal = role === 'closer' ? 'closer_id' : 'setter_id'
+  const qualiteDe = (id: string | null): Qualite => {
+    let v = 0, r = 0
+    for (const e of (ventesQ ?? []) as any[]) {
+      if (recurrent(e) || (id ? e[col] !== id : !ids.includes(e[col]))) continue
+      v++; if (e.is_refunded) r++
+    }
+    let dus = 0, retard = 0, montant = 0
+    for (const o of (occs ?? []) as any[]) {
+      const rd = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals
+      if (!rd || rd.annule_le || rd.rembourse_le || (id ? rd[colDeal] !== id : !ids.includes(rd[colDeal]))) continue
+      dus++; if (!o.recu) { retard++; montant += Number(o.montant_attendu ?? 0) }
+    }
+    return { ventes90: v, rembourses90: r, tauxRemb: v >= 5 ? r / v : null, tauxDefaut: dus >= 5 ? retard / dus : null, enRetard: Math.round(montant) }
+  }
+
   const [{ data: cash }, { data: act }, { data: objRows }] = await Promise.all([
-    allRows(db.from('cash_entries').select(`entry_date, collected, close_type, notes, ${col}`).gte('entry_date', depuis).lte('entry_date', aujourdhui).eq('is_refunded', false)),
+    allRows(db.from('cash_entries').select(`entry_date, collected, montant_courant, close_type, notes, ${col}`).gte('entry_date', depuis).lte('entry_date', aujourdhui).eq('is_refunded', false)),
     role === 'closer'
       ? allRows(db.from('closer_entries').select('user_id, entry_date, scheduled_calls, show_calls, pitch_calls').gte('entry_date', depuis).in('user_id', ids))
-      : allRows(db.from('setter_entries').select('user_id, entry_date, attempts, contacts, rdv_booked, confirmations, showed').gte('entry_date', depuis).in('user_id', ids)),
+      : allRows(db.from('setter_entries').select('user_id, entry_date, attempts, contacts, rdv_booked, confirmations, showed, rdv_agenda').gte('entry_date', depuis).in('user_id', ids)),
     db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations').in('user_id', ids).lte('debut', f.fin),
   ])
 
@@ -85,12 +114,12 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
       if (id && e[col] !== id) continue
       if (!id && !ids.includes(e[col])) continue
       c.cash += e.collected ?? 0
-      if (!recurrent(e)) { c.ventes++; jours.add(e.entry_date) }
+      if (!recurrent(e)) { c.ventes++; c.contrats += e.montant_courant ?? 0; c.cashVente += e.collected ?? 0; jours.add(e.entry_date) }
     }
     for (const e of (act ?? []) as any[]) {
       if (e.entry_date < de || e.entry_date > a || (id && e.user_id !== id)) continue
       if (role === 'closer') { c.prevus += e.scheduled_calls ?? 0; c.shows += e.show_calls ?? 0; c.pitchs += e.pitch_calls ?? 0 }
-      else { c.appels += e.attempts ?? 0; c.contacts += e.contacts ?? 0; c.rdv += e.rdv_booked ?? 0; c.confirmations += e.confirmations ?? 0; c.showsSet += e.showed ?? 0 }
+      else { c.appels += e.attempts ?? 0; c.contacts += e.contacts ?? 0; c.rdv += e.rdv_booked ?? 0; c.confirmations += e.confirmations ?? 0; c.showsSet += e.showed ?? 0; c.agendaSet += e.rdv_agenda ?? 0 }
       const actif = role === 'closer' ? (e.scheduled_calls ?? 0) + (e.show_calls ?? 0) > 0 : (e.attempts ?? 0) + (e.rdv_booked ?? 0) + (e.confirmations ?? 0) > 0
       if (actif) jours.add(e.entry_date)
     }
@@ -104,6 +133,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
   const rows = (objRows ?? []) as ObjectifRow[]
 
   const equipeActuel = somme(null, f.debut, aujourdhui)
+  const qualiteEquipe = qualiteDe(null)
   const tauxEquipe = taux(role, equipeActuel)
   const joursOuvres = joursTravail(f.debut, aujourdhui)
 
@@ -141,6 +171,13 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
       if (t.contact !== null && tauxEquipe.contact !== null && a.appels >= 100 && t.contact < tauxEquipe.contact * 0.75) signaux.push({ texte: `Taux de contact ${pct(t.contact)} (équipe ${pct(tauxEquipe.contact)})`, grave: false })
       if (t.booking !== null && tauxEquipe.booking !== null && a.contacts >= 20 && t.booking < tauxEquipe.booking * 0.75) signaux.push({ texte: `Booking ${pct(t.booking)} des contacts (équipe ${pct(tauxEquipe.booking)})`, grave: t.booking < tauxEquipe.booking * 0.5 })
     }
+    const q = qualiteDe(m.id), qe = qualiteEquipe
+    if (q.tauxRemb !== null && qe.tauxRemb !== null && q.tauxRemb > Math.max(0.08, qe.tauxRemb * 1.5)) signaux.push({ texte: `${pct(q.tauxRemb)} de ses ventes remboursées sur 90 jours (équipe ${pct(qe.tauxRemb)})`, grave: q.tauxRemb > 0.2 })
+    if (q.tauxDefaut !== null && qe.tauxDefaut !== null && q.tauxDefaut > Math.max(0.1, qe.tauxDefaut * 1.5)) signaux.push({ texte: `${pct(q.tauxDefaut)} de ses versements en retard (équipe ${pct(qe.tauxDefaut)})`, grave: false })
+    if (role === 'setter') {
+      const ts = div(a.showsSet, a.agendaSet), tse = div(equipeActuel.showsSet, equipeActuel.agendaSet)
+      if (ts !== null && tse !== null && a.agendaSet >= 8 && ts < tse * 0.8) signaux.push({ texte: `Show de ses RDV ${pct(ts)} (équipe ${pct(tse)})`, grave: false })
+    }
     const vj = parJour(a)
     if (vj !== null && medianeVolume && a.joursActifs >= 3 && vj < medianeVolume * 0.7) signaux.push({ texte: `${Math.round(vj)} ${role === 'closer' ? 'RDV' : 'appels'} par jour (équipe ${Math.round(medianeVolume)})`, grave: false })
     const vA = volume(a), vP = volume(p)
@@ -154,7 +191,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     return {
       id: m.id, nom: m.nom, actuel: a, precedent: p, objectif, rythme,
       tendance: semaines.map(s => volume(somme(m.id, s, plus(s, 6)))),
-      derniereActivite: derniere, statut, signaux,
+      derniereActivite: derniere, qualite: q, statut, signaux,
     }
   })
 
@@ -163,7 +200,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
 
   return {
     role, periode, debut: f.debut, fin: f.fin, joursEcoules: joursOuvres, joursTotal: joursTravail(f.debut, f.fin),
-    equipe: { actuel: equipeActuel, precedent: somme(null, pDebut, pFin), objectif: lignes.reduce((t, l) => t + l.objectif, 0), effectif: membres.length },
+    equipe: { actuel: equipeActuel, precedent: somme(null, pDebut, pFin), objectif: lignes.reduce((t, l) => t + l.objectif, 0), effectif: membres.length, qualite: qualiteEquipe },
     semaines: semaines.map(s => { const c = somme(null, s, plus(s, 6)); return { debut: s, cash: c.cash, ventes: c.ventes, volume: volume(c) } }),
     lignes,
   }
@@ -171,8 +208,8 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
 
 export function taux(role: RoleVente, c: Chiffres) {
   return role === 'closer'
-    ? { show: div(c.shows, c.prevus), close: div(c.ventes, c.shows), pitch: div(c.pitchs, c.shows), contact: null, booking: null }
-    : { show: div(c.showsSet, c.rdv), close: null, pitch: null, contact: div(c.contacts, c.appels), booking: div(c.rdv, c.contacts) }
+    ? { show: div(c.shows, c.prevus), close: div(c.ventes, c.shows), pitch: div(c.pitchs, c.shows), contact: null, booking: null, avance: div(c.cashVente, c.contrats) }
+    : { show: div(c.showsSet, c.agendaSet), close: div(c.ventes, c.showsSet), pitch: null, contact: div(c.contacts, c.appels), booking: div(c.rdv, c.contacts), avance: div(c.cashVente, c.contrats) }
 }
 
 function mediane(xs: number[]) {

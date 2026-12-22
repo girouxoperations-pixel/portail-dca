@@ -19,7 +19,7 @@ const CHAMPS = {
     { cle: 'contacts',      label: 'Contacts',           auto: true },
     { cle: 'rdv_booked',    label: 'RDV bookés',         auto: true },
     { cle: 'confirmations', label: 'Confirmations webi', auto: true },
-    { cle: 'showed',        label: 'Shows',              auto: false },
+    { cle: 'showed',        label: 'Shows de mes RDV',   auto: true },
   ],
 } as const
 

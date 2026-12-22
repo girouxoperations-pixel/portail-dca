@@ -131,7 +131,7 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
       </section>
 
       {/* Indicateurs clés */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {closer ? <>
           <Tuile titre="Ventes" valeur={String(a.ventes)} a={a.ventes} p={p.ventes} />
           <Tuile titre="RDV prévus" valeur={String(a.prevus)} a={a.prevus} p={p.prevus} sous={`${nombre(a.prevus / Math.max(1, s.equipe.effectif) / Math.max(1, s.joursEcoules))} par closer par jour`} />
@@ -139,6 +139,8 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
           <Tuile titre="Taux de pitch" valeur={pct(ta.pitch)} a={ta.pitch} p={tp.pitch} ratio sous="pitchs ÷ shows" />
           <Tuile titre="Taux de closing" valeur={pct(ta.close)} a={ta.close} p={tp.close} ratio sous="ventes ÷ shows" />
           <Tuile titre="Cash par vente" valeur={a.ventes ? argent(a.cash / a.ventes) : '—'} a={a.ventes ? a.cash / a.ventes : null} p={p.ventes ? p.cash / p.ventes : null} />
+          <Tuile titre="Cash encaissé à la vente" valeur={pct(ta.avance)} a={ta.avance} p={tp.avance} ratio sous="part du contrat payée le jour même" />
+          <Tuile titre="Remboursements (90 jours)" valeur={pct(s.equipe.qualite.tauxRemb)} a={null} p={null} sous={`${s.equipe.qualite.rembourses90} sur ${s.equipe.qualite.ventes90} ventes · versements en retard : ${pct(s.equipe.qualite.tauxDefaut)}`} />
         </> : <>
           <Tuile titre="Appels" valeur={nombre(a.appels)} a={a.appels} p={p.appels} sous={`${nombre(a.appels / Math.max(1, s.equipe.effectif) / Math.max(1, s.joursEcoules))} par setter par jour`} />
           <Tuile titre="Taux de contact" valeur={pct(ta.contact)} a={ta.contact} p={tp.contact} ratio sous="contacts ÷ appels" />
@@ -146,6 +148,8 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
           <Tuile titre="Taux de booking" valeur={pct(ta.booking)} a={ta.booking} p={tp.booking} ratio sous="RDV ÷ contacts" />
           <Tuile titre="Confirmations webi" valeur={String(a.confirmations)} a={a.confirmations} p={p.confirmations} />
           <Tuile titre="Ventes settées" valeur={String(a.ventes)} a={a.ventes} p={p.ventes} sous={a.rdv ? `${pct(a.ventes / a.rdv)} des RDV` : undefined} />
+          <Tuile titre="Show de leurs RDV" valeur={pct(ta.show)} a={ta.show} p={tp.show} ratio sous={`${a.showsSet} présentes sur ${a.agendaSet} RDV à l'agenda`} />
+          <Tuile titre="Remboursements (90 jours)" valeur={pct(s.equipe.qualite.tauxRemb)} a={null} p={null} sous={`${s.equipe.qualite.rembourses90} des ${s.equipe.qualite.ventes90} ventes settées`} />
         </>}
       </div>
 
@@ -219,7 +223,7 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
           <p className="text-[13px] text-gray-500">Clique sur un nom pour ouvrir son Mon suivi.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-[13px]">
+          <table className="w-full min-w-[1100px] text-[13px]">
             <thead>
               <tr className="border-b border-black/[0.06] text-left text-[11px] font-medium uppercase tracking-[0.05em] text-gray-400 whitespace-nowrap [&>th]:px-2">
                 <th className="py-2.5 !pl-6 sm:!pl-8">Membre</th>
@@ -232,13 +236,17 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
                   <th className="py-2.5 text-right">Pitch</th>
                   <th className="py-2.5 text-right">Closing</th>
                   <th className="py-2.5 text-right">Ventes</th>
+                  <th className="py-2.5 text-right" title="Part du contrat payée le jour de la vente">À la vente</th>
+                  <th className="py-2.5 text-right" title="Ventes des 90 derniers jours remboursées depuis">Remb. 90 j</th>
                 </> : <>
                   <th className="py-2.5 text-right">Appels / jour</th>
                   <th className="py-2.5 text-right">Contact</th>
                   <th className="py-2.5 text-right">Booking</th>
                   <th className="py-2.5 text-right">RDV</th>
                   <th className="py-2.5 text-right">Confirm.</th>
+                  <th className="py-2.5 text-right" title="Présentes ÷ RDV de ses prospects à l'agenda des closers">Show RDV</th>
                   <th className="py-2.5 text-right">Ventes</th>
+                  <th className="py-2.5 text-right" title="Ventes settées des 90 derniers jours remboursées depuis">Remb. 90 j</th>
                 </>}
                 <th className="py-2.5">8 semaines</th>
                 <th className="py-2.5 !pr-6 sm:!pr-8 text-right">Dernière activité</th>
@@ -247,6 +255,7 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
             <tbody>
               {s.lignes.map(l => {
                 const t = taux(s.role, l.actuel), te = ta
+                const vsBas = (x: number | null, eq: number | null) => (x !== null && eq !== null ? (x > Math.max(0.08, eq * 1.5) ? 'text-[#c93400]' : x < eq * 0.7 ? 'text-[#248a3d]' : 'text-gray-900') : 'text-gray-900')
                 const vs = (x: number | null, eq: number | null) => (x !== null && eq !== null && eq > 0 ? (x < eq * 0.85 ? 'text-[#c93400]' : x > eq * 1.1 ? 'text-[#248a3d]' : 'text-gray-900') : 'text-gray-900')
                 return (
                   <tr key={l.id} className="border-b border-black/[0.04] last:border-0 hover:bg-gray-50/70 whitespace-nowrap [&>td]:px-2">
@@ -260,13 +269,17 @@ export default function SanteDepartementView({ s, aujourdhui }: { s: SanteDep; a
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.pitch, te.pitch))}>{pct(t.pitch)}</td>
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.close, te.close))}>{pct(t.close)}</td>
                       <td className="py-3 text-right tabular-nums font-semibold text-gray-900">{l.actuel.ventes}</td>
+                      <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.avance, te.avance))}>{pct(t.avance)}</td>
+                      <td className={cn('py-3 text-right tabular-nums font-medium', vsBas(l.qualite.tauxRemb, s.equipe.qualite.tauxRemb))}>{pct(l.qualite.tauxRemb)}</td>
                     </> : <>
                       <td className="py-3 text-right tabular-nums">{nombre(parJour(l.actuel))}</td>
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.contact, te.contact))}>{pct(t.contact)}</td>
                       <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.booking, te.booking))}>{pct(t.booking)}</td>
                       <td className="py-3 text-right tabular-nums font-semibold text-gray-900">{l.actuel.rdv}</td>
                       <td className="py-3 text-right tabular-nums">{l.actuel.confirmations}</td>
+                      <td className={cn('py-3 text-right tabular-nums font-medium', vs(t.show, te.show))}>{pct(t.show)}</td>
                       <td className="py-3 text-right tabular-nums font-semibold text-gray-900">{l.actuel.ventes}</td>
+                      <td className={cn('py-3 text-right tabular-nums font-medium', vsBas(l.qualite.tauxRemb, s.equipe.qualite.tauxRemb))}>{pct(l.qualite.tauxRemb)}</td>
                     </>}
                     <td className="py-3"><Courbe v={l.tendance} /></td>
                     <td className="py-3 !pr-6 sm:!pr-8 text-right text-gray-500">{l.derniereActivite ? (l.derniereActivite === aujourdhui ? "Aujourd'hui" : dateC(l.derniereActivite)) : '—'}</td>
