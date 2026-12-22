@@ -21,6 +21,7 @@ import {
   GraduationCap,
   TrendingUp,
   Landmark,
+  Target,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -38,6 +39,7 @@ export interface NavItem {
 export const NAV_ITEMS: Record<string, NavItem[]> = {
   admin: [
     { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard },
+    { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: 'Hunting Season 🏹', href: '/chasse',      icon: Crosshair       },
     { label: 'Équipe',      href: '/equipe',       icon: Trophy          },
     { label: 'Management',  href: '/management',   icon: ClipboardList   },
@@ -95,6 +97,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents',   href: '/documents',   icon: FolderOpen      },
   ],
   closer: [
+    { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: 'Todo',         href: '/todo',         icon: ListTodo        },
     { label: 'Dashboard',    href: '/dashboard',    icon: LayoutDashboard },
     { label: 'Hunting Season 🏹', href: '/chasse',       icon: Crosshair       },
@@ -108,6 +111,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents',    href: '/documents',    icon: FolderOpen      },
   ],
   setter: [
+    { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: 'Dashboard',   href: '/dashboard',  icon: LayoutDashboard },
     { label: 'Hunting Season 🏹', href: '/chasse',    icon: Crosshair       },
     { label: 'Équipe',      href: '/equipe',      icon: Trophy          },
@@ -118,3 +122,15 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents',  href: '/documents',   icon: FolderOpen      },
   ],
 }
+
+/**
+ * Sections de la barre latérale : chaque lien est classé par son adresse.
+ * Les liens sans section tombent dans « Autres ».
+ */
+export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
+  { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/equipe', '/chasse', '/todo'] },
+  { titre: 'Ventes',      hrefs: ['/closer', '/setter', '/management', '/analyseur', '/coach', '/analyse-closer'] },
+  { titre: 'Finances',    hrefs: ['/cash', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
+  { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
+  { titre: 'Ressources',  hrefs: ['/feedback', '/documents', '/admin'] },
+]

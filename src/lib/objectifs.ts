@@ -1,0 +1,190 @@
+// Objectifs de l'équipe de vente : périodes (semaine, mois, année) et calcul du réel.
+// Toutes les dates sont des chaînes YYYY-MM-DD (heure du Québec), calculées en UTC pour éviter
+// les décalages de fuseau.
+
+import { allRows } from '@/lib/supabase/fetchAll'
+import { getSalaire, isPayroll, periodLabel } from '@/lib/payroll'
+import type { createAdminClient } from '@/lib/supabase/admin'
+
+export type Periode = 'semaine' | 'mois' | 'annee'
+export type RoleVente = 'closer' | 'setter'
+
+export interface Cibles {
+  cash:   number
+  ventes: number
+  rdv:    number
+  paie:   number
+}
+
+export interface Fenetre {
+  periode: Periode
+  debut:   string   // inclus
+  fin:     string   // inclus
+  jours:   number   // durée totale
+  ecoules: number   // jours écoulés à la date de référence (aujourd'hui inclus), 0 si futur
+}
+
+export interface ObjectifRow extends Cibles {
+  user_id: string
+  periode: Periode
+  debut:   string
+}
+
+export interface BlocObjectif {
+  fenetre: Fenetre
+  cible:   Cibles
+  derive:  boolean          // true si l'objectif est calculé à partir d'une période plus longue
+  reel:    Cibles
+}
+
+export const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']
+
+// ── Dates ──────────────────────────────────────────────────────────────
+
+const d = (s: string) => new Date(s + 'T00:00:00Z')
+const iso = (x: Date) => x.toISOString().slice(0, 10)
+const plus = (s: string, n: number) => { const x = d(s); x.setUTCDate(x.getUTCDate() + n); return iso(x) }
+const ecart = (a: string, b: string) => Math.round((d(b).getTime() - d(a).getTime()) / 86_400_000)
+
+export function fenetre(periode: Periode, ref: string, aujourdhui: string): Fenetre {
+  const r = d(ref)
+  let debut: string, fin: string
+  if (periode === 'semaine') {
+    const dow = (r.getUTCDay() + 6) % 7          // lundi = 0
+    debut = plus(ref, -dow)
+    fin   = plus(debut, 6)
+  } else if (periode === 'mois') {
+    debut = `${ref.slice(0, 7)}-01`
+    fin   = iso(new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)))
+  } else {
+    debut = `${ref.slice(0, 4)}-01-01`
+    fin   = `${ref.slice(0, 4)}-12-31`
+  }
+  const jours = ecart(debut, fin) + 1
+  const ecoules = aujourdhui < debut ? 0 : aujourdhui > fin ? jours : ecart(debut, aujourdhui) + 1
+  return { periode, debut, fin, jours, ecoules }
+}
+
+export function libelleFenetre(f: Fenetre): string {
+  const a = d(f.debut), b = d(f.fin)
+  if (f.periode === 'annee') return `Année ${a.getUTCFullYear()}`
+  if (f.periode === 'mois') return `${MOIS[a.getUTCMonth()][0].toUpperCase()}${MOIS[a.getUTCMonth()].slice(1)} ${a.getUTCFullYear()}`
+  const ma = MOIS[a.getUTCMonth()], mb = MOIS[b.getUTCMonth()]
+  return ma === mb
+    ? `${a.getUTCDate()} au ${b.getUTCDate()} ${mb}`
+    : `${a.getUTCDate()} ${ma} au ${b.getUTCDate()} ${mb}`
+}
+
+export function decaler(periode: Periode, ref: string, sens: 1 | -1): string {
+  if (periode === 'semaine') return plus(ref, 7 * sens)
+  const r = d(ref)
+  if (periode === 'mois') return iso(new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + sens, 1)))
+  return `${r.getUTCFullYear() + sens}-01-01`
+}
+
+// ── Objectifs (fixés ou calculés) ──────────────────────────────────────
+
+const VIDE: Cibles = { cash: 0, ventes: 0, rdv: 0, paie: 0 }
+const estVide = (c: Cibles) => !c.cash && !c.ventes && !c.rdv && !c.paie
+const echelle = (c: Cibles, f: number): Cibles => ({
+  cash: Math.round(c.cash * f), ventes: Math.round(c.ventes * f * 10) / 10,
+  rdv: Math.round(c.rdv * f * 10) / 10, paie: Math.round(c.paie * f),
+})
+
+/** Objectif d'une fenêtre : celui fixé par l'admin, sinon calculé au prorata de la période plus longue. */
+export function cibleDe(f: Fenetre, rows: ObjectifRow[]): { cible: Cibles; derive: boolean } {
+  const trouve = (p: Periode, debut: string) => rows.find(r => r.periode === p && r.debut === debut)
+  const fixe = trouve(f.periode, f.debut)
+  if (fixe && !estVide(fixe)) return { cible: { cash: +fixe.cash, ventes: +fixe.ventes, rdv: +fixe.rdv, paie: +fixe.paie }, derive: false }
+  if (f.periode === 'annee') return { cible: VIDE, derive: false }
+  if (f.periode === 'mois') {
+    const an = trouve('annee', `${f.debut.slice(0, 4)}-01-01`)
+    return an && !estVide(an) ? { cible: echelle(an, 1 / 12), derive: true } : { cible: VIDE, derive: false }
+  }
+  // Semaine : à partir du mois où elle commence (sinon de l'année)
+  const mois = fenetre('mois', f.debut, f.debut)
+  const m = cibleDe(mois, rows)
+  return estVide(m.cible) ? { cible: VIDE, derive: false } : { cible: echelle(m.cible, 7 / mois.jours), derive: true }
+}
+
+// ── Réel ───────────────────────────────────────────────────────────────
+
+type DB = ReturnType<typeof createAdminClient>
+
+const recurrent = (e: { close_type: string | null; notes: string | null }) =>
+  e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement récurrent')
+
+interface Donnees {
+  cash:    { entry_date: string; collected: number | null; close_type: string | null; notes: string | null; closed_by: string | null; set_by: string | null; id: string }[]
+  rdv:     { user_id: string; entry_date: string; rdv_booked: number | null }[]
+  paye:    { closer_id: string | null; setter_id: string | null; commission: number | null; commission_setter: number | null; created_at: string; cash_entry_id: string | null }[]
+  csm:     { csm_id: string; amount: number | null; created_at: string }[]
+  datesVentes: Map<string, string>   // cash_entry_id → date de la vente (pour dater les commissions)
+}
+
+/** Charge une fois toutes les données de la plage [debut, fin] pour les membres donnés. */
+export async function chargerDonnees(db: DB, debut: string, fin: string, ids: string[]): Promise<Donnees> {
+  const fin1 = plus(fin, 1)
+  const [cash, rdv, paye, csm] = await Promise.all([
+    allRows(db.from('cash_entries')
+      .select('id, entry_date, collected, close_type, notes, closed_by, set_by')
+      .gte('entry_date', debut).lte('entry_date', fin).eq('is_refunded', false)),
+    allRows(db.from('setter_entries')
+      .select('user_id, entry_date, rdv_booked')
+      .gte('entry_date', debut).lte('entry_date', fin).in('user_id', ids)),
+    allRows(db.from('paye_entries')
+      .select('closer_id, setter_id, commission, commission_setter, created_at, cash_entry_id')
+      .gte('created_at', plus(debut, -45)).lt('created_at', plus(fin1, 45))),
+    allRows(db.from('csm_commissions')
+      .select('csm_id, amount, created_at')
+      .gte('created_at', debut).lt('created_at', fin1).in('csm_id', ids)),
+  ])
+  const datesVentes = new Map<string, string>()
+  for (const e of (cash.data ?? []) as Donnees['cash']) datesVentes.set(e.id, e.entry_date)
+  const manquants = [...new Set(((paye.data ?? []) as Donnees['paye'])
+    .map(p => p.cash_entry_id).filter((x): x is string => !!x && !datesVentes.has(x)))]
+  for (let i = 0; i < manquants.length; i += 200) {
+    const { data: lot } = await db.from('cash_entries').select('id, entry_date').in('id', manquants.slice(i, i + 200))
+    for (const e of lot ?? []) datesVentes.set(e.id, e.entry_date)
+  }
+  return {
+    datesVentes,
+    cash: (cash.data ?? []) as Donnees['cash'],
+    rdv:  (rdv.data ?? []) as Donnees['rdv'],
+    paye: (paye.data ?? []) as Donnees['paye'],
+    csm:  (csm.data ?? []) as Donnees['csm'],
+  }
+}
+
+/** Réel d'une membre sur une fenêtre (jusqu'à aujourd'hui). */
+export function reelDe(
+  data: Donnees, f: Fenetre, membre: { id: string; nom: string; role: RoleVente }, aujourdhui: string,
+): Cibles {
+  const dans = (s: string) => s >= f.debut && s <= f.fin
+  const col = membre.role === 'closer' ? 'closed_by' : 'set_by'
+  let cash = 0, ventes = 0, rdv = 0, paie = 0
+
+  for (const e of data.cash) {
+    if (e[col] !== membre.id || !dans(e.entry_date)) continue
+    cash += e.collected ?? 0
+    if (!recurrent(e)) ventes++
+  }
+  if (membre.role === 'setter') {
+    for (const e of data.rdv) if (e.user_id === membre.id && dans(e.entry_date)) rdv += e.rdv_booked ?? 0
+  }
+
+  // Paie : commissions (datées par la vente quand il y en a une) + bonus + commissions CSM + salaire fixe
+  for (const p of data.paye) {
+    const quand = (p.cash_entry_id && data.datesVentes.get(p.cash_entry_id)) || p.created_at.slice(0, 10)
+    if (!dans(quand)) continue
+    if (p.closer_id === membre.id) paie += p.commission ?? 0
+    if (p.setter_id === membre.id) paie += p.commission_setter ?? 0
+  }
+  for (const c of data.csm) if (c.csm_id === membre.id && dans(c.created_at.slice(0, 10))) paie += c.amount ?? 0
+  if (isPayroll(membre.nom)) {
+    const dernier = aujourdhui < f.fin ? aujourdhui : f.fin
+    for (let j = f.debut; j <= dernier; j = plus(j, 1)) paie += getSalaire(membre.nom, periodLabel(j)) / 14
+  }
+
+  return { cash: Math.round(cash), ventes, rdv, paie: Math.round(paie) }
+}

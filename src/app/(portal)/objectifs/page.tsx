@@ -1,0 +1,132 @@
+import { redirect } from 'next/navigation'
+import { createClient }      from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/supabase/fetchAll'
+import { todayQC } from '@/lib/dates'
+import {
+  fenetre, cibleDe, chargerDonnees, reelDe,
+  type BlocObjectif, type ObjectifRow, type RoleVente, type Periode,
+} from '@/lib/objectifs'
+import ObjectifsView, { type Membre, type ApercuMembre, type Ratios } from '@/components/objectifs/ObjectifsView'
+
+export const dynamic = 'force-dynamic'
+
+const PERIODES: Periode[] = ['semaine', 'mois', 'annee']
+
+function plus(s: string, n: number) {
+  const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10)
+}
+
+export default async function ObjectifsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ u?: string; d?: string }>
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: moi } = await supabase.from('profiles').select('role, roles').eq('id', user.id).single()
+  const mesRoles = [moi?.role, ...((moi?.roles ?? []) as string[])]
+  const isAdmin = mesRoles.includes('admin')
+
+  const db = createAdminClient()
+  const aujourdhui = todayQC()
+  const params = await searchParams
+  const ref = params.d && /^\d{4}-\d{2}-\d{2}$/.test(params.d) ? params.d : aujourdhui
+
+  // Membres de l'équipe de vente (actives, rôle closer ou setter)
+  const { data: profils } = await db.from('profiles')
+    .select('id, full_name, role, roles, active')
+    .eq('active', true)
+  const membres: Membre[] = (profils ?? [])
+    .filter(p => {
+      const r = [p.role, ...((p.roles ?? []) as string[])]
+      return !r.includes('admin') && (r.includes('closer') || r.includes('setter'))
+    })
+    .map(p => {
+      const r = [p.role, ...((p.roles ?? []) as string[])]
+      return { id: p.id, nom: p.full_name ?? '?', role: (r.includes('setter') ? 'setter' : 'closer') as RoleVente }
+    })
+    .sort((a, b) => a.role.localeCompare(b.role) || a.nom.localeCompare(b.nom))
+
+  // Membre affichée : la sienne, ou celle choisie par l'admin
+  const moiMembre = membres.find(m => m.id === user.id)
+  if (!isAdmin && !moiMembre) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-16 text-center text-gray-500">
+        Les objectifs sont réservés à l&apos;équipe de vente.
+      </div>
+    )
+  }
+  const choisie = isAdmin ? (membres.find(m => m.id === params.u) ?? null) : moiMembre!
+
+  // Fenêtres et données (une seule plage qui couvre semaine, mois et année)
+  const fenetres = PERIODES.map(p => fenetre(p, ref, aujourdhui))
+  const debut = fenetres.reduce((m, f) => (f.debut < m ? f.debut : m), fenetres[0].debut)
+  const fin   = fenetres.reduce((m, f) => (f.fin > m ? f.fin : m), fenetres[0].fin)
+  const ids = choisie ? [choisie.id] : membres.map(m => m.id)
+
+  const [donnees, { data: objRows }] = await Promise.all([
+    chargerDonnees(db, debut, fin, ids),
+    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie')
+      .in('user_id', ids).gte('debut', `${Number(ref.slice(0, 4)) - 1}-12-01`).lte('debut', fin),
+  ])
+  const rows = (objRows ?? []) as ObjectifRow[]
+
+  const blocsDe = (m: Membre): BlocObjectif[] => fenetres.map(f => {
+    const { cible, derive } = cibleDe(f, rows.filter(r => r.user_id === m.id))
+    return { fenetre: f, cible, derive, reel: reelDe(donnees, f, m, aujourdhui) }
+  })
+
+  // Vue d'ensemble (admin sans membre choisie) : le mois en cours de chacune
+  const apercu: ApercuMembre[] = !choisie
+    ? membres.map(m => ({ membre: m, blocs: blocsDe(m) }))
+    : []
+
+  // Ratios des 90 derniers jours pour le calculateur
+  let ratios: Ratios | null = null
+  if (choisie) {
+    const depuis = plus(aujourdhui, -90)
+    if (choisie.role === 'setter') {
+      const { data } = await allRows(db.from('setter_entries')
+        .select('attempts, contacts, rdv_booked, showed, deals')
+        .eq('user_id', choisie.id).gte('entry_date', depuis))
+      const t = (data ?? []).reduce((a, e) => ({
+        appels: a.appels + (e.attempts ?? 0), contacts: a.contacts + (e.contacts ?? 0),
+        rdv: a.rdv + (e.rdv_booked ?? 0), shows: a.shows + (e.showed ?? 0), deals: a.deals + (e.deals ?? 0),
+      }), { appels: 0, contacts: 0, rdv: 0, shows: 0, deals: 0 })
+      ratios = { role: 'setter', jours: (data ?? []).length, ...t, pitchs: 0, cashParDeal: 0 }
+    } else {
+      const [{ data }, { data: ventes }] = await Promise.all([
+        allRows(db.from('closer_entries')
+          .select('scheduled_calls, show_calls, pitch_calls, closes')
+          .eq('user_id', choisie.id).gte('entry_date', depuis)),
+        allRows(db.from('cash_entries')
+          .select('collected, close_type, notes')
+          .eq('closed_by', choisie.id).eq('is_refunded', false).gte('entry_date', depuis)),
+      ])
+      const t = (data ?? []).reduce((a, e) => ({
+        rdv: a.rdv + (e.scheduled_calls ?? 0), shows: a.shows + (e.show_calls ?? 0),
+        pitchs: a.pitchs + (e.pitch_calls ?? 0), deals: a.deals + (e.closes ?? 0),
+      }), { rdv: 0, shows: 0, pitchs: 0, deals: 0 })
+      // Cash moyen collecté à la vente (nouvelles ventes seulement, sans les versements récurrents)
+      const nouvelles = (ventes ?? []).filter(v => v.close_type !== 'recurring' && !v.notes?.startsWith('Récurrent') && !v.notes?.startsWith('Versement récurrent'))
+      const cashParDeal = nouvelles.length ? nouvelles.reduce((s, v) => s + (v.collected ?? 0), 0) / nouvelles.length : 0
+      ratios = { role: 'closer', jours: (data ?? []).length, ...t, appels: 0, contacts: 0, cashParDeal }
+    }
+  }
+
+  return (
+    <ObjectifsView
+      isAdmin={isAdmin}
+      membres={membres}
+      choisie={choisie}
+      blocs={choisie ? blocsDe(choisie) : []}
+      apercu={apercu}
+      ratios={ratios}
+      reference={ref}
+      aujourdhui={aujourdhui}
+    />
+  )
+}

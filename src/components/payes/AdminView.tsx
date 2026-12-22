@@ -10,6 +10,7 @@ import {
   payerCommissionCsm, supprimerCommissionCsm, renverserRemboursement,
 } from '@/app/(portal)/payes/actions'
 import { dollar, MOIS_FR } from '@/lib/constants'
+import { isPayroll, getSalaire } from '@/lib/payroll'
 import Badge      from '@/components/ui/Badge'
 import Modal      from '@/components/ui/Modal'
 import PageHeader from '@/components/layout/PageHeader'
@@ -1265,39 +1266,8 @@ function HistGroupSection({ label, totalComm, payeComm, employees }: {
 
 const EXCLUDED_FROM_PAYES = ['samuel giroux']
 
-const PAYROLL_PRENOMS = ['emma', 'kalianna', 'jacinthe']
-
-const PAYROLL_SALAIRES: Record<string, number> = {
-  emma:     750,
-  kalianna: 500,
-  jacinthe: 2000,
-}
-
-// Salaires ajustés pour une période précise (libellé de période → prénom → salaire).
-// Remplace le salaire habituel seulement pour cette période.
-const SALAIRES_PAR_PERIODE: Record<string, Record<string, number>> = {
-  '19 Décembre 2026 – 1 Janvier 2027': { jacinthe: 1250, emma: 0 },
-}
-
 // Hors payroll — toujours affichées même sans entrées de paie
 const HORS_PAYROLL_TOUJOURS = ['alexandra lizotte', 'charlie favreau']
-
-// Salaires de base hors payroll (par prénom)
-const HORS_PAYROLL_SALAIRES: Record<string, number> = {
-  charlie: 1375,
-}
-
-function isPayroll(nom: string): boolean {
-  const prenom = nom.trim().toLowerCase().split(' ')[0]
-  return PAYROLL_PRENOMS.includes(prenom)
-}
-
-function getSalaire(nom: string, periode?: string): number {
-  const prenom = nom.trim().toLowerCase().split(' ')[0]
-  const special = periode ? SALAIRES_PAR_PERIODE[periode]?.[prenom] : undefined
-  if (special !== undefined) return special
-  return PAYROLL_SALAIRES[prenom] ?? HORS_PAYROLL_SALAIRES[prenom] ?? 0
-}
 
 function SectionSalaire({ montant, isAdmin }: { montant: number; isAdmin: boolean }) {
   return (
