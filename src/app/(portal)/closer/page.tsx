@@ -5,8 +5,9 @@ import AdminView  from '@/components/closer/AdminView'
 import CloserView from '@/components/closer/CloserView'
 import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
+import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
 
-export default async function CloserPage() {
+export default async function CloserPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -92,6 +93,7 @@ export default async function CloserPage() {
 
   return (
     <CloserView
+        tableauDeBord={<TableauDeBordMembre userId={user.id} role="closer" d={(await searchParams).d} />}
       entrees={entrees ?? []}
       deals={deals ?? []}
       setters={setters ?? []}

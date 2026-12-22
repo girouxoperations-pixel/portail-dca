@@ -5,8 +5,9 @@ import SetterView      from '@/components/setter/SetterView'
 import AdminSetterView from '@/components/setter/AdminSetterView'
 import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
+import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
 
-export default async function SetterPage() {
+export default async function SetterPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -40,6 +41,7 @@ export default async function SetterPage() {
 
     return (
       <SetterView
+        tableauDeBord={<TableauDeBordMembre userId={user.id} role="setter" d={(await searchParams).d} />}
         entrees={entrees ?? []}
         deals={deals ?? []}
         recurrents={recurrents ?? []}

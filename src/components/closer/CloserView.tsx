@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo, useOptimistic } from 'react'
+import React, { useState, useTransition, useMemo, useOptimistic } from 'react'
 import { Plus, Pencil, Phone, TrendingUp, Target, CheckCircle2, Wallet, DollarSign, ArrowUp, ArrowDown, Minus, Zap, RefreshCw, UserSearch, Trash2, AlertCircle, Clock, Circle } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { ajouterEntree, modifierEntree, creerDealCloser } from '@/app/(portal)/closer/actions'
@@ -797,7 +797,7 @@ function ProjectionCard({ cashCollected, targetCash, dayOfMonth, daysInMonth }: 
 
 // ── Composant principal ───────────────────────────────────────────────
 
-export default function CloserView({ entrees, deals, setters, recurrents, userId, prenom, targetCash = 0, prospects = [] }: {
+export default function CloserView({ entrees, deals, setters, recurrents, userId, prenom, targetCash = 0, prospects = [], tableauDeBord }: {
   entrees:    CloserEntry[]
   deals:      Deal[]
   setters:    { id: string; full_name: string | null }[]
@@ -806,9 +806,10 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
   prenom:     string
   targetCash?: number
   prospects?: ProspectFollowup[]
+  tableauDeBord?: React.ReactNode
 }) {
   const { periode, offset, range, onChange: onPeriodChange, onCustomRange, customStart, customEnd } = usePeriodFilter()
-  const [tab, setTab]           = useState<'activite' | 'deals' | 'recurrents' | 'followup'>('activite')
+  const [tab, setTab]           = useState<'tableau' | 'activite' | 'deals' | 'recurrents' | 'followup'>(tableauDeBord ? 'tableau' : 'activite')
   const [modalEntry, setModalEntry] = useState<CloserEntry | null | 'new'>(null)
   const [modalDeal, setModalDeal]   = useState(false)
   const [fuShowForm, setFuShowForm] = useState(false)
@@ -928,12 +929,12 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
   )
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className={cn('p-6 mx-auto space-y-6', tab === 'tableau' ? 'max-w-6xl' : 'max-w-5xl')}>
 
       <PageHeader
         titre="Mon Suivi Closing"
         subtitle={`Bienvenue, ${prenom} — activité et performance`}
-        action={tab !== 'followup' ? (
+        action={tab !== 'followup' && tab !== 'tableau' ? (
           <button
             onClick={() => tab === 'deals' ? setModalDeal(true) : setModalEntry('new')}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
@@ -946,7 +947,8 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
 
       {/* Tab switcher */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
-        <button className={tabCls('activite')}   onClick={() => setTab('activite')}>Mon Activité</button>
+        {tableauDeBord && <button className={tabCls('tableau')} onClick={() => setTab('tableau')}>Tableau de bord</button>}
+        <button className={tabCls('activite')}   onClick={() => setTab('activite')}>{tableauDeBord ? 'Historique' : 'Mon Activité'}</button>
         <button className={tabCls('deals')}      onClick={() => setTab('deals')}>
           Mes Deals
           {deals.length > 0 && <span className="ml-1.5 text-xs bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded-full">{deals.length}</span>}
@@ -976,6 +978,8 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
       )}
 
       {/* ── Tab: Activité ─────────────────────────────────────────── */}
+      {tab === 'tableau' && tableauDeBord}
+
       {tab === 'activite' && (
         <>
           <div>

@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { enregistrerPlanInvestissement } from '@/app/(portal)/objectifs/actions'
+import { enregistrerPlanInvestissement, ajouterInvestissement, supprimerInvestissement } from '@/app/(portal)/objectifs/actions'
 
 // Calculateur d'investissement : montant de départ + montant chaque mois, à 10 % par année, composé chaque mois.
 
@@ -12,7 +12,8 @@ const TAUX = 0.10
 const argent = (n: number) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(Math.round(n))
 const court = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} M$` : n >= 1000 ? `${Math.round(n / 1000)} k$` : `${Math.round(n)} $`
 
-export interface PlanInvestissement { initial: number; mensuel: number; annees: number }
+export interface PlanInvestissement { initial: number; mensuel: number; annees: number; debut?: string }
+export interface Investissement { id: string; date: string; montant: number; note: string | null }
 
 export function projeter(p: PlanInvestissement) {
   const tm = Math.pow(1 + TAUX, 1 / 12) - 1   // taux mensuel équivalent à 10 % par année
@@ -42,10 +43,12 @@ function Champ({ label, valeur, onChange, unite, max }: { label: string; valeur:
   )
 }
 
-export default function CalculateurInvestissement({ plan, peutModifier, paieMois }: {
+export default function CalculateurInvestissement({ plan, peutModifier, paieMois, investissements = [], aujourdhui }: {
   plan: PlanInvestissement | null
   peutModifier: boolean
   paieMois: number
+  investissements?: Investissement[]
+  aujourdhui?: string
 }) {
   const router = useRouter()
   const [enCours, demarrer] = useTransition()
@@ -172,7 +175,93 @@ export default function CalculateurInvestissement({ plan, peutModifier, paieMois
           )}
         </div>
       </div>
+      {plan && aujourdhui && <SuiviReel plan={plan} investissements={investissements} aujourdhui={aujourdhui} peutModifier={peutModifier} />}
       <p className="mt-6 text-[11.5px] text-gray-400">Projection à un rendement fixe de 10 % par année, composé chaque mois, avant impôts et frais. Les vrais rendements varient d&apos;une année à l&apos;autre. Ce n&apos;est pas un conseil financier.</p>
     </section>
+  )
+}
+
+
+// ── Ce que j'ai réellement investi, comparé à mon plan ───────────────
+
+function SuiviReel({ plan, investissements, aujourdhui, peutModifier }: {
+  plan: PlanInvestissement; investissements: Investissement[]; aujourdhui: string; peutModifier: boolean
+}) {
+  const router = useRouter()
+  const [enCours, demarrer] = useTransition()
+  const [montant, setMontant] = useState(plan.mensuel || 0)
+  const [date, setDate] = useState(aujourdhui)
+  const [note, setNote] = useState('')
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  const debut = plan.debut ?? aujourdhui
+  // Le montant de départ au début du plan, puis un versement chaque mois suivant
+  const moisSuivants = Math.max(0, (Number(aujourdhui.slice(0, 4)) - Number(debut.slice(0, 4))) * 12 + Number(aujourdhui.slice(5, 7)) - Number(debut.slice(5, 7)))
+  const moisEcoules = moisSuivants + 1
+  const cible = plan.initial + plan.mensuel * moisSuivants
+  const reel = investissements.reduce((t, x) => t + x.montant, 0)
+  const ecart = reel - cible
+  const ceMois = investissements.filter(x => x.date.slice(0, 7) === aujourdhui.slice(0, 7)).reduce((t, x) => t + x.montant, 0)
+  const valeur = investissements.reduce((t, x) => {
+    const jours = Math.max(0, (Date.parse(aujourdhui) - Date.parse(x.date)) / 86_400_000)
+    return t + x.montant * Math.pow(1 + TAUX, jours / 365)
+  }, 0)
+  const pct = cible ? Math.min(100, (reel / cible) * 100) : 0
+  const dansAns = projeter({ initial: valeur, mensuel: plan.mensuel, annees: plan.annees }).valeur
+
+  const ajouter = () => demarrer(async () => {
+    setErreur(null)
+    try { await ajouterInvestissement(date, montant, note); setNote(''); router.refresh() }
+    catch (e) { setErreur(e instanceof Error ? e.message : 'Erreur') }
+  })
+  const supprimer = (id: string) => demarrer(async () => { await supprimerInvestissement(id); router.refresh() })
+  const nomMois = (d: string) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
+
+  return (
+    <div className="mt-8 border-t border-black/[0.06] pt-7">
+      <h3 className="text-[17px] font-semibold tracking-tight text-gray-900">Ce que j&apos;ai vraiment investi</h3>
+      <p className="text-[13px] text-gray-500">Depuis le début de ton plan ({nomMois(debut)}) · cible : {argent(plan.initial)} au départ + {argent(plan.mensuel)} par mois.</p>
+
+      <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-[14px] bg-gray-50 px-4 py-3"><p className="text-[12px] text-gray-500">Réellement investi</p><p className="text-[22px] font-semibold tabular-nums text-gray-900">{argent(reel)}</p><p className="text-[11.5px] text-gray-500">{argent(ceMois)} ce mois-ci</p></div>
+        <div className="rounded-[14px] bg-gray-50 px-4 py-3"><p className="text-[12px] text-gray-500">Ma cible à ce jour</p><p className="text-[22px] font-semibold tabular-nums text-gray-900">{argent(cible)}</p><p className="text-[11.5px] text-gray-500">{moisEcoules} mois de plan</p></div>
+        <div className={cn('rounded-[14px] px-4 py-3', ecart >= 0 ? 'bg-[#34c759]/10' : 'bg-[#ff9500]/10')}><p className="text-[12px] text-gray-500">{ecart >= 0 ? 'En avance' : 'En retard'}</p><p className={cn('text-[22px] font-semibold tabular-nums', ecart >= 0 ? 'text-[#248a3d]' : 'text-[#b25000]')}>{argent(Math.abs(ecart))}</p><p className="text-[11.5px] text-gray-500">{ecart >= 0 ? 'sur ton plan 🎉' : 'pour rattraper ton plan'}</p></div>
+        <div className="rounded-[14px] bg-violet-50 px-4 py-3"><p className="text-[12px] text-gray-500">Vaut aujourd&apos;hui (10 %)</p><p className="text-[22px] font-semibold tabular-nums text-gray-900">{argent(valeur)}</p><p className="text-[11.5px] text-gray-500">{argent(dansAns)} dans {plan.annees} ans si tu continues</p></div>
+      </div>
+      <div className="mt-4 h-2.5 w-full rounded-full bg-black/[0.06]"><div className={cn('h-2.5 rounded-full transition-[width] duration-700', ecart >= 0 ? 'bg-[#34c759]' : 'bg-violet-600')} style={{ width: `${pct}%` }} /></div>
+      <p className="mt-1.5 text-[12px] text-gray-500 tabular-nums">{Math.round(cible ? (reel / cible) * 100 : 0)} % de ta cible à ce jour</p>
+
+      {peutModifier && (
+        <div className="mt-5 flex flex-wrap items-end gap-2">
+          <label className="block"><span className="text-[12px] text-gray-500">J&apos;ai investi</span>
+            <div className="mt-1 flex items-center rounded-[12px] bg-gray-50 ring-1 ring-black/[0.06] focus-within:ring-2 focus-within:ring-violet-500">
+              <input type="number" min={0} inputMode="decimal" value={montant || ''} placeholder="0" onChange={e => setMontant(Number(e.target.value) || 0)} className="w-32 bg-transparent px-3 py-2 text-[15px] font-semibold tabular-nums outline-none" /><span className="pr-3 text-[13px] text-gray-400">$</span>
+            </div>
+          </label>
+          <label className="block"><span className="text-[12px] text-gray-500">Le</span>
+            <input type="date" value={date} max={aujourdhui} onChange={e => setDate(e.target.value)} className="mt-1 block rounded-[12px] bg-gray-50 px-3 py-2 text-[14px] ring-1 ring-black/[0.06] outline-none focus:ring-2 focus:ring-violet-500" />
+          </label>
+          <label className="block flex-1 min-w-[160px]"><span className="text-[12px] text-gray-500">Note (optionnel)</span>
+            <input value={note} onChange={e => setNote(e.target.value)} placeholder="CELI, FNB, REER…" className="mt-1 block w-full rounded-[12px] bg-gray-50 px-3 py-2 text-[14px] ring-1 ring-black/[0.06] outline-none focus:ring-2 focus:ring-violet-500" />
+          </label>
+          <button onClick={ajouter} disabled={enCours || !(montant > 0)} className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[14px] font-medium text-white hover:bg-gray-800 disabled:opacity-40"><Plus size={15} /> Ajouter</button>
+          {erreur && <p className="w-full text-[13px] text-red-600">{erreur}</p>}
+        </div>
+      )}
+
+      {investissements.length > 0 && (
+        <ul className="mt-4 divide-y divide-black/[0.05] rounded-[12px] bg-gray-50 px-4">
+          {investissements.slice(0, 12).map(x => (
+            <li key={x.id} className="flex items-center gap-3 py-2 text-[13px]">
+              <span className="w-28 shrink-0 text-gray-500">{nomMois(x.date)}</span>
+              <span className="min-w-0 flex-1 truncate text-gray-600">{x.note ?? ''}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-gray-900">{argent(x.montant)}</span>
+              {peutModifier && <button onClick={() => supprimer(x.id)} aria-label="Supprimer" className="shrink-0 rounded-full p-1 text-gray-300 hover:bg-black/[0.05] hover:text-red-600"><Trash2 size={14} /></button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!investissements.length && <p className="mt-4 text-[13px] text-gray-400">Rien d&apos;entré pour l&apos;instant. Chaque fois que tu investis, ajoute le montant ici pour suivre ton vrai progrès.</p>}
+    </div>
   )
 }
