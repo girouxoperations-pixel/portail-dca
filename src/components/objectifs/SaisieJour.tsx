@@ -20,6 +20,7 @@ const CHAMPS = {
     { cle: 'rdv_booked',    label: 'RDV bookés',         auto: true },
     { cle: 'confirmations', label: 'Confirmations webi', auto: true },
     { cle: 'showed',        label: 'Shows de mes RDV',   auto: true },
+    { cle: 'rebook',        label: 'Rebooks',            auto: false },
   ],
 } as const
 
@@ -57,7 +58,7 @@ export default function SaisieJour({ role, date, valeurs, closes }: {
       </div>
       {etat && etat !== 'ok' && <p className="mt-2 text-[13px] text-red-600">{etat}</p>}
 
-      <div className={cn('mt-5 grid gap-3', role === 'closer' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-5')}>
+      <div className={cn('mt-5 grid gap-3', role === 'closer' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6')}>
         {CHAMPS[role].map(c => (
           <label key={c.cle} className="block">
             <span className="flex items-center gap-1 text-[12px] text-gray-500">{c.label}{c.auto ? <Zap size={11} className="text-[#ff9500]" /> : <span className="text-[10.5px] text-violet-600">à entrer</span>}</span>

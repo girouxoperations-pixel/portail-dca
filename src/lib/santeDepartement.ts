@@ -23,12 +23,12 @@ export interface Chiffres {
   // closers
   prevus: number; shows: number; pitchs: number
   // setters
-  appels: number; contacts: number; rdv: number; confirmations: number; showsSet: number; agendaSet: number
+  appels: number; contacts: number; rdv: number; confirmations: number; showsSet: number; agendaSet: number; rebooks: number
   // qualité des ventes
   contrats: number; cashVente: number   // valeur des contrats et cash encaissé le jour de la vente (nouvelles ventes)
   joursActifs: number
 }
-const VIDE: Chiffres = { cash: 0, ventes: 0, prevus: 0, shows: 0, pitchs: 0, appels: 0, contacts: 0, rdv: 0, confirmations: 0, showsSet: 0, agendaSet: 0, contrats: 0, cashVente: 0, joursActifs: 0 }
+const VIDE: Chiffres = { cash: 0, ventes: 0, prevus: 0, shows: 0, pitchs: 0, appels: 0, contacts: 0, rdv: 0, confirmations: 0, showsSet: 0, agendaSet: 0, rebooks: 0, contrats: 0, cashVente: 0, joursActifs: 0 }
 
 /** Qualité des ventes sur 90 jours glissants (les remboursements arrivent après la vente). */
 export interface Qualite { ventes90: number; rembourses90: number; tauxRemb: number | null; tauxDefaut: number | null; enRetard: number }
@@ -102,7 +102,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     allRows(db.from('cash_entries').select(`entry_date, collected, montant_courant, close_type, notes, ${col}`).gte('entry_date', depuis).lte('entry_date', aujourdhui).eq('is_refunded', false)),
     role === 'closer'
       ? allRows(db.from('closer_entries').select('user_id, entry_date, scheduled_calls, show_calls, pitch_calls').gte('entry_date', depuis).in('user_id', ids))
-      : allRows(db.from('setter_entries').select('user_id, entry_date, attempts, contacts, rdv_booked, confirmations, showed, rdv_agenda').gte('entry_date', depuis).in('user_id', ids)),
+      : allRows(db.from('setter_entries').select('user_id, entry_date, attempts, contacts, rdv_booked, confirmations, showed, rdv_agenda, rebook').gte('entry_date', depuis).in('user_id', ids)),
     db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations').in('user_id', ids).lte('debut', f.fin),
   ])
 
@@ -119,7 +119,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     for (const e of (act ?? []) as any[]) {
       if (e.entry_date < de || e.entry_date > a || (id && e.user_id !== id)) continue
       if (role === 'closer') { c.prevus += e.scheduled_calls ?? 0; c.shows += e.show_calls ?? 0; c.pitchs += e.pitch_calls ?? 0 }
-      else { c.appels += e.attempts ?? 0; c.contacts += e.contacts ?? 0; c.rdv += e.rdv_booked ?? 0; c.confirmations += e.confirmations ?? 0; c.showsSet += e.showed ?? 0; c.agendaSet += e.rdv_agenda ?? 0 }
+      else { c.appels += e.attempts ?? 0; c.contacts += e.contacts ?? 0; c.rdv += e.rdv_booked ?? 0; c.confirmations += e.confirmations ?? 0; c.showsSet += e.showed ?? 0; c.agendaSet += e.rdv_agenda ?? 0; c.rebooks += e.rebook ?? 0 }
       const actif = role === 'closer' ? (e.scheduled_calls ?? 0) + (e.show_calls ?? 0) > 0 : (e.attempts ?? 0) + (e.rdv_booked ?? 0) + (e.confirmations ?? 0) > 0
       if (actif) jours.add(e.entry_date)
     }

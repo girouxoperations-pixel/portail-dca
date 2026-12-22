@@ -14,7 +14,7 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
   const date = vue.reference
   const table = role === 'setter' ? 'setter_entries' : 'closer_entries'
   const { data: lignes } = await db.from(table).select('*').eq('user_id', userId).eq('entry_date', date).order('created_at', { ascending: true })
-  const champs = role === 'setter' ? ['attempts', 'contacts', 'rdv_booked', 'confirmations', 'showed'] : ['scheduled_calls', 'show_calls', 'pitch_calls']
+  const champs = role === 'setter' ? ['attempts', 'contacts', 'rdv_booked', 'confirmations', 'showed', 'rebook'] : ['scheduled_calls', 'show_calls', 'pitch_calls']
   const valeurs: Record<string, number> = {}
   for (const c of champs) valeurs[c] = (lignes ?? []).reduce((t, l: any) => t + Number(l[c] ?? 0), 0)
   const closes = vue.blocs.find(b => b.fenetre.periode === 'jour')?.reel.ventes ?? 0
