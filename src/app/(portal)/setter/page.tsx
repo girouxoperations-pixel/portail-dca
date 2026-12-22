@@ -7,8 +7,9 @@ import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
 import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
 import ApercuMembres from '@/components/objectifs/ApercuMembres'
+import SanteDepartement from '@/components/departement/SanteDepartement'
 
-export default async function SetterPage({ searchParams }: { searchParams: Promise<{ d?: string; u?: string }> }) {
+export default async function SetterPage({ searchParams }: { searchParams: Promise<{ d?: string; u?: string; p?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -85,6 +86,7 @@ export default async function SetterPage({ searchParams }: { searchParams: Promi
     <>
     <ApercuMembres base="/setter" membres={listeSetters ?? []} />
     <AdminSetterView
+        ensemble={<SanteDepartement role="setter" periode={params.p} />}
       entrees={entrees         ?? []}
       setters={setters         ?? []}
       cashEntries={cashEntries ?? []}

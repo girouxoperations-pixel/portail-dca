@@ -7,8 +7,9 @@ import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
 import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
 import ApercuMembres from '@/components/objectifs/ApercuMembres'
+import SanteDepartement from '@/components/departement/SanteDepartement'
 
-export default async function CloserPage({ searchParams }: { searchParams: Promise<{ d?: string; u?: string }> }) {
+export default async function CloserPage({ searchParams }: { searchParams: Promise<{ d?: string; u?: string; p?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -62,6 +63,7 @@ export default async function CloserPage({ searchParams }: { searchParams: Promi
       <>
       <ApercuMembres base="/closer" membres={listeClosers ?? []} />
       <AdminView
+        ensemble={<SanteDepartement role="closer" periode={params.p} />}
         entrees={entrees         ?? []}
         closers={closers         ?? []}
         cashEntries={cashEntries ?? []}
