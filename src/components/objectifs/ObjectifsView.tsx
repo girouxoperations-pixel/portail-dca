@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Pencil, X, Check } from 'lucide-react'
@@ -11,6 +11,10 @@ import {
 } from '@/lib/objectifs'
 import { enregistrerObjectif } from '@/app/(portal)/objectifs/actions'
 import CalculateurActivite from './CalculateurActivite'
+import CalculateurInvestissement, { type PlanInvestissement } from './CalculateurInvestissement'
+import Anneaux, { type Anneau } from './Anneaux'
+import Celebration from './Celebration'
+import type { Trophee, RecordPerso } from '@/lib/trophees'
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -25,7 +29,17 @@ export interface Ratios {
   cashParDeal: number
 }
 
+export interface Gamification {
+  action:   string | null
+  trophees: Trophee[]
+  records:  RecordPerso[]
+  plan:     PlanInvestissement | null
+  peutModifierPlan: boolean
+  paieMois: number
+}
+
 interface Props {
+  jeu:        Gamification | null
   isAdmin:    boolean
   membres:    Membre[]
   choisie:    Membre | null
@@ -391,9 +405,115 @@ function VueEquipe({ apercu, reference }: { apercu: ApercuMembre[]; reference: s
   )
 }
 
+// ── Anneaux + prochaine action ────────────────────────────────────────
+
+const COULEURS = {
+  jour:    { couleur: '#FF2D55', fond: 'rgba(255,45,85,0.14)' },
+  semaine: { couleur: '#A2E000', fond: 'rgba(162,224,0,0.18)' },
+  mois:    { couleur: '#00C7BE', fond: 'rgba(0,199,190,0.16)' },
+}
+
+function anneauxDe(blocs: BlocObjectif[], role: RoleVente): Anneau[] {
+  const res: Anneau[] = []
+  const jour = blocs.find(b => b.fenetre.periode === 'jour')
+  if (jour) {
+    const dow = new Date(jour.fenetre.debut + 'T00:00:00Z').getUTCDay()
+    const [reel, cible, mot] = role === 'closer'
+      ? [jour.reel.ventes, jour.cible.ventes, 'deals']
+      : dow === 1 || dow === 2 ? [jour.reel.confirmations, jour.cible.confirmations, 'confirmations'] : [jour.reel.rdv, jour.cible.rdv, 'RDV']
+    res.push({ cle: 'jour', label: "Aujourd'hui", valeur: cible ? `${nombre(reel)} / ${nombre(cible)} ${mot}` : `${nombre(reel)} ${mot}`, pct: cible ? reel / cible : 0, ...COULEURS.jour })
+  }
+  for (const per of ['semaine', 'mois'] as const) {
+    const b = blocs.find(x => x.fenetre.periode === per)
+    if (!b) continue
+    res.push({
+      cle: per, label: per === 'semaine' ? 'Cette semaine' : 'Ce mois-ci',
+      valeur: b.cible.cash ? `${argent(b.reel.cash)} / ${argent(b.cible.cash)}` : argent(b.reel.cash),
+      pct: b.cible.cash ? b.reel.cash / b.cible.cash : 0, ...COULEURS[per],
+    })
+  }
+  return res
+}
+
+function SectionAnneaux({ blocs, role, action, niveau }: { blocs: BlocObjectif[]; role: RoleVente; action: string | null; niveau?: string }) {
+  const anneaux = anneauxDe(blocs, role)
+  return (
+    <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] items-center gap-8">
+        <Anneaux anneaux={anneaux} taille={210} />
+        <div className="lg:pl-8 lg:border-l border-black/[0.06]">
+          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-gray-500">Ta prochaine action</p>
+          <p className="mt-2 text-[24px] sm:text-[28px] leading-snug font-semibold tracking-tight text-gray-900">
+            {action ?? 'Aucun objectif fixé pour l’instant.'}
+          </p>
+          {niveau && <p className="mt-3 text-[13px] text-gray-500">{niveau}</p>}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ── Trophées ──────────────────────────────────────────────────────────
+
+const dateCourte = (s: string) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
+
+function SectionTrophees({ trophees }: { trophees: Trophee[] }) {
+  const obtenus = trophees.filter(t => t.obtenu).length
+  return (
+    <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Trophées</h2>
+        <p className="text-[13px] text-gray-500 tabular-nums">{obtenus} sur {trophees.length} débloqués</p>
+      </div>
+      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {trophees.map(t => (
+          <div key={t.cle} className={cn('rounded-[18px] px-4 py-5 text-center transition', t.obtenu ? 'bg-gradient-to-b from-[#fff8e6] to-white ring-1 ring-[#ffcc00]/40' : 'bg-gray-50')}>
+            <div className={cn('mx-auto flex h-14 w-14 items-center justify-center rounded-full text-[28px]', t.obtenu ? 'bg-white shadow-[0_2px_10px_rgba(255,180,0,0.35)]' : 'bg-white/70 grayscale opacity-40')}>
+              {t.icone}
+            </div>
+            <p className={cn('mt-3 text-[13px] font-semibold leading-tight', t.obtenu ? 'text-gray-900' : 'text-gray-500')}>{t.titre}</p>
+            <p className="mt-1 text-[11.5px] leading-snug text-gray-500">{t.detail}</p>
+            {t.obtenu && t.quand && <p className="mt-1.5 text-[11px] font-medium text-[#b58100]">{dateCourte(t.quand)}</p>}
+            {!t.obtenu && t.progres !== undefined && t.progres > 0 && (
+              <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-black/[0.07]">
+                <div className="h-1 rounded-full bg-gray-400" style={{ width: `${Math.round(t.progres * 100)}%` }} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// ── Records personnels ────────────────────────────────────────────────
+
+function SectionRecords({ records }: { records: RecordPerso[] }) {
+  if (!records.length) return null
+  const libelle = (r: RecordPerso) => r.periode === 'jour' ? dateCourte(r.date)
+    : r.periode === 'semaine' ? `semaine du ${dateCourte(r.date)}`
+    : new Intl.DateTimeFormat('fr-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(r.date + 'T00:00:00Z'))
+  return (
+    <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Tes records</h2>
+      <p className="text-[13px] text-gray-500">Ta seule compétition, c&apos;est toi.</p>
+      <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {records.map(r => (
+          <div key={r.cle} className="rounded-[16px] bg-gray-50 px-4 py-4">
+            <p className="text-[12px] text-gray-500">{r.titre}</p>
+            {r.nouveau && <span className="mt-1 inline-block rounded-full bg-[#FF2D55] px-2 py-0.5 text-[10.5px] font-semibold text-white">Nouveau record</span>}
+            <p className="mt-1 text-[26px] leading-none font-semibold tracking-tight tabular-nums text-gray-900">{r.format === 'argent' ? argent(r.valeur) : nombre(r.valeur)}</p>
+            <p className="mt-1.5 text-[12px] text-gray-500 first-letter:uppercase">{libelle(r)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
+export default function ObjectifsView({ jeu, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -403,6 +523,20 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, a
     const t = setInterval(() => { router.refresh(); setMaj(new Date()) }, 60_000)
     return () => clearInterval(t)
   }, [router])
+
+  // Ce qui mérite une célébration (une seule fois chacun)
+  const evenements = useMemo(() => {
+    if (!jeu || !choisie || reference !== aujourdhui) return []
+    const ev: { cle: string; message: string }[] = []
+    for (const a of anneauxDe(blocs, choisie.role)) {
+      if (a.pct < 1) continue
+      const b = blocs.find(x => x.fenetre.periode === a.cle)!
+      ev.push({ cle: `anneau-${a.cle}-${b.fenetre.debut}`, message: a.cle === 'jour' ? 'Anneau du jour fermé 🎉' : a.cle === 'semaine' ? 'Semaine fermée. Bravo 🎉' : 'Mois fermé. Énorme 🏆' })
+    }
+    for (const t of jeu.trophees) if (t.obtenu) ev.push({ cle: `trophee-${t.cle}-${t.quand ?? (t.cle === 'premier' ? aujourdhui.slice(0, 7) : aujourdhui.slice(0, 4))}`, message: `Trophée débloqué : ${t.titre} ${t.icone}` })
+    for (const r of jeu.records) if (r.nouveau) ev.push({ cle: `record-${r.cle}-${r.date}-${Math.round(r.valeur)}`, message: `Nouveau record : ${r.titre.toLowerCase()} 🚀` })
+    return ev
+  }, [jeu, choisie, blocs, reference, aujourdhui])
 
   const lien = (d: string, u = choisie?.id) => `/objectifs?${u && isAdmin ? `u=${u}&` : ''}d=${d}`
   const estAujourdhui = reference === aujourdhui
@@ -454,6 +588,7 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, a
       <div className="mt-8">
         {choisie ? (
           <div className="space-y-10">
+            {jeu && <SectionAnneaux blocs={blocs} role={choisie.role} action={jeu.action} />}
             <div className="space-y-5">
               {blocs.filter(b => b.fenetre.periode === 'jour').map(b => <CarteJour key="jour" b={b} role={choisie.role} />)}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -461,6 +596,8 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, a
               </div>
             </div>
             {kpi && <SectionKPI kpi={kpi} />}
+            {jeu && <SectionTrophees trophees={jeu.trophees} />}
+            {jeu && <SectionRecords records={jeu.records} />}
             {ratios && (
               <CalculateurActivite
                 ratios={ratios}
@@ -468,12 +605,14 @@ export default function ObjectifsView({ isAdmin, membres, choisie, blocs, kpi, a
                 objectifCashSemaine={blocs.find(b => b.fenetre.periode === 'semaine')?.cible.cash ?? 0}
               />
             )}
+            {jeu && <CalculateurInvestissement key={choisie.id} plan={jeu.plan} peutModifier={jeu.peutModifierPlan} paieMois={jeu.paieMois} />}
           </div>
         ) : (
           <VueEquipe apercu={apercu} reference={reference} />
         )}
       </div>
 
+      {jeu && choisie && !isAdmin && <Celebration cleUtilisatrice={choisie.id} evenements={evenements} />}
       {edition && choisie && <EditeurObjectifs membre={choisie} blocs={blocs} onFermer={() => setEdition(false)} />}
     </div>
   )

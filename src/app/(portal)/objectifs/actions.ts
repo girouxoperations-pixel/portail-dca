@@ -29,3 +29,17 @@ export async function enregistrerObjectif(userId: string, periode: Periode, debu
 
   revalidatePath('/objectifs')
 }
+
+/** Enregistre le plan d'investissement de la personne connectée (elle seule peut modifier le sien). */
+export async function enregistrerPlanInvestissement(initial: number, mensuel: number, annees: number) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  const n = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0)
+  const { error } = await supabase.from('plans_investissement').upsert({
+    user_id: user.id, initial: n(initial), mensuel: n(mensuel),
+    annees: Math.min(60, Math.max(1, Math.round(annees) || 1)), updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/objectifs')
+}

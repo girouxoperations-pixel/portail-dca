@@ -34,3 +34,17 @@ alter table setter_entries add column if not exists confirmations int not null d
 alter table objectifs_vente add column if not exists confirmations int not null default 0;
 alter table objectifs_vente drop constraint if exists objectifs_vente_periode_check;
 alter table objectifs_vente add constraint objectifs_vente_periode_check check (periode in ('jour', 'semaine', 'mois', 'annee'));
+
+-- Plan d'investissement de chaque fille (calculateur à 10 %) : elle seule l'écrit, les admins le lisent.
+create table if not exists plans_investissement (
+  user_id     uuid primary key references profiles(id) on delete cascade,
+  initial     numeric not null default 0,
+  mensuel     numeric not null default 0,
+  annees      int     not null default 10,
+  updated_at  timestamptz not null default now()
+);
+alter table plans_investissement enable row level security;
+create policy "plans_investissement_own" on plans_investissement
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "plans_investissement_admin_read" on plans_investissement
+  for select using (exists (select 1 from profiles where id = auth.uid() and ('admin' = role or 'admin' = any(roles))));

@@ -7,7 +7,8 @@ import {
   fenetre, cibleDe, chargerDonnees, reelDe, joursKPI, resumeKPI,
   type BlocObjectif, type ObjectifRow, type RoleVente, type Periode,
 } from '@/lib/objectifs'
-import ObjectifsView, { type Membre, type ApercuMembre, type Ratios, type SuiviKPI } from '@/components/objectifs/ObjectifsView'
+import { calculerTrophees, calculerRecords, moisAtteints, prochaineAction } from '@/lib/trophees'
+import ObjectifsView, { type Membre, type ApercuMembre, type Ratios, type SuiviKPI, type Gamification } from '@/components/objectifs/ObjectifsView'
 
 export const dynamic = 'force-dynamic'
 
@@ -125,8 +126,46 @@ export default async function ObjectifsPage({
     }
   }
 
+  // Gamification + plan d'investissement (membre affichée seulement)
+  let jeu: Gamification | null = null
+  if (choisie) {
+    const blocs = blocsDe(choisie)
+    const kpi = kpiDe(choisie)
+    const col = choisie.role === 'closer' ? 'closed_by' : 'set_by'
+    const [{ data: toutesVentes }, { data: tousRdv }, { data: plan }] = await Promise.all([
+      allRows(db.from('cash_entries').select('entry_date, collected, close_type, notes')
+        .eq(col, choisie.id).eq('is_refunded', false)),
+      choisie.role === 'setter'
+        ? allRows(db.from('setter_entries').select('entry_date, rdv_booked').eq('user_id', choisie.id))
+        : Promise.resolve({ data: [] as { entry_date: string; rdv_booked: number | null }[] }),
+      db.from('plans_investissement').select('initial, mensuel, annees').eq('user_id', choisie.id).maybeSingle(),
+    ])
+    const annee = Number(ref.slice(0, 4))
+    jeu = {
+      action: prochaineAction(blocs, choisie.role),
+      trophees: calculerTrophees({
+        role: choisie.role, jours: kpi.jours, annee,
+        cashAnnee: blocs.find(b => b.fenetre.periode === 'annee')?.reel.cash ?? 0,
+        ventesMois: blocs.find(b => b.fenetre.periode === 'mois')?.reel.ventes ?? 0,
+        moisAtteints: moisAtteints(donnees, choisie, rows.filter(r => r.user_id === choisie.id), annee, aujourdhui),
+      }),
+      records: calculerRecords({
+        role: choisie.role, aujourdhui,
+        ventes: (toutesVentes ?? []).map(v => ({
+          entry_date: v.entry_date, collected: v.collected,
+          recurrent: v.close_type === 'recurring' || !!v.notes?.startsWith('Récurrent') || !!v.notes?.startsWith('Versement récurrent'),
+        })),
+        rdvParJour: (tousRdv ?? []).map(r => ({ entry_date: r.entry_date, rdv: r.rdv_booked ?? 0 })),
+      }),
+      plan: plan ? { initial: +plan.initial, mensuel: +plan.mensuel, annees: plan.annees } : null,
+      peutModifierPlan: choisie.id === user.id,
+      paieMois: blocs.find(b => b.fenetre.periode === 'mois')?.reel.paie ?? 0,
+    }
+  }
+
   return (
     <ObjectifsView
+      jeu={jeu}
       isAdmin={isAdmin}
       membres={membres}
       choisie={choisie}
