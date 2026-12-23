@@ -296,7 +296,7 @@ export default function Transactions({
               <span>Date</span><span>Cliente</span><span>Type</span><span className="text-right">Valeur</span><span className="text-right">Cash collecté</span><span className="text-right">Équipe</span>
             </div>
             <div>
-              {ls.map(({ e, t, montant }) => (
+              {ls.map(({ e, t }) => (
                 <button key={e.id} onClick={() => setOuverte(e)} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-gray-50 px-5 py-3 text-left transition first:border-t-0 hover:bg-gray-50/70 sm:grid-cols-[84px_minmax(180px,1fr)_120px_110px_110px_80px] sm:px-6">
                   <span className="hidden text-[13px] tabular-nums text-gray-500 sm:block">{dateC(e.entry_date)}</span>
                   <span className="min-w-0">
@@ -306,7 +306,7 @@ export default function Transactions({
                   </span>
                   <span className="hidden sm:block"><span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-medium', PASTILLE[t].c)}>{PASTILLE[t].l}</span></span>
                   <span className={cn('hidden text-right text-[13.5px] tabular-nums sm:block', t === 'remboursee' ? 'text-gray-400' : Number(e.montant_courant) > 0 ? 'text-gray-700' : 'text-gray-300')}>{Number(e.montant_courant) > 0 ? argent(Number(e.montant_courant)) : '—'}</span>
-                  <span className={cn('text-right text-[14px] font-semibold tabular-nums', t === 'remboursee' ? 'text-gray-400' : Number(e.collected) > 0 ? 'text-gray-900' : 'text-gray-300')}>{argent(Number(e.collected))}<span className="sr-only">{montant}</span></span>
+                  <span className={cn('text-right text-[14px] font-semibold tabular-nums', t === 'remboursee' ? 'text-gray-400' : Number(e.collected) > 0 ? 'text-gray-900' : 'text-gray-300')}>{argent(Number(e.collected))}</span>
                   <span className="hidden justify-end gap-1 sm:flex">
                     {[e.closed_by, e.set_by].filter((x): x is string => !!x).map((id, i) => (
                       <span key={id + i} title={`${i === 0 && e.closed_by ? 'Closer' : 'Setter'} : ${profileMap.get(id) ?? ''}`} className={cn('flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold', i === 0 && e.closed_by ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700')}>{initiales(profileMap.get(id) ?? '?')}</span>
