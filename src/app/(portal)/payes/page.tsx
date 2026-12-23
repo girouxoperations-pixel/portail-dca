@@ -91,6 +91,7 @@ export default async function PayesPage({ searchParams }: { searchParams: Promis
         plans={plans}
         equipe={equipe}
         peutConfirmer={role === 'admin' || role === 'head_csm'}
+        etape={role === 'head_csm' ? 'verif' : role === 'admin' ? 'approb' : null}
       />
       <details className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 group">
         <summary className="cursor-pointer list-none rounded-[16px] bg-white px-5 py-4 text-[14px] font-medium text-gray-700 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">

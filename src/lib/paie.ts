@@ -42,8 +42,12 @@ export interface PersonnePaie {
   sansCommission: { client: string; date: string; collecte: number }[]   // ventes à son nom sans commission
   alertes: Alerte[]
   plan: { salaire: number; taux_closer: number; taux_setter: number; payroll: boolean } | null
-  validation: { statut: 'a_valider' | 'valide' | 'a_revalider'; par: string | null; le: string | null }
-  membre: { statut: 'ok' | 'probleme' | null; commentaire: string | null; le: string | null; aJour: boolean }
+  // Étape 1 : vérifiée par Jacinthe ; étape 2 : approuvée par les fondatrices. « a_revoir » : le total a changé depuis.
+  validation: {
+    statut: 'a_verifier' | 'verifiee' | 'approuvee' | 'a_revoir'
+    verifiePar: string | null; verifieLe: string | null
+    approuvePar: string | null; approuveLe: string | null
+  }
 }
 export interface Paie {
   periode: PeriodeItem
@@ -54,7 +58,8 @@ export interface Paie {
   totalPayroll: number
   totalAutonomes: number
   cashPeriode: number
-  validees: number
+  verifiees: number
+  approuvees: number
 }
 
 const typeDe = (n: string | null): TypeLigne =>
@@ -100,7 +105,7 @@ export async function chargerPaie(db: DB, periode: PeriodeItem, seulement?: stri
         salaire: plan?.salaire ?? 0, commissions: 0, bonus: 0, ajustements: 0, csm: 0,
         overridePct: plan?.override_pct ?? 0, override: 0, total: 0, lignes: [], csmLignes: [], sansCommission: [], alertes: [],
         plan: plan ? { salaire: plan.salaire, taux_closer: plan.taux_closer, taux_setter: plan.taux_setter, payroll: plan.payroll } : null,
-        validation: { statut: 'a_valider', par: null, le: null }, membre: { statut: null, commentaire: null, le: null, aJour: true },
+        validation: { statut: 'a_verifier', verifiePar: null, verifieLe: null, approuvePar: null, approuveLe: null },
       })
     }
     return parPersonne.get(id)!
@@ -152,10 +157,16 @@ export async function chargerPaie(db: DB, periode: PeriodeItem, seulement?: stri
     if (nE) p.alertes.push({ ton: 'orange', texte: `${nE} commission${nE > 1 ? 's' : ''} qui ne correspond${nE > 1 ? 'ent' : ''} pas au taux` })
     if (p.total < 0) p.alertes.push({ ton: 'rouge', texte: 'Total négatif : le solde sera à reporter' })
     const v = val.get(p.id)
-    if (paie?.statut === 'payee') p.validation = { statut: 'valide', par: v?.valide_par ?? null, le: v?.valide_le ?? paie.confirme_le }
-    else if (v?.valide_le) p.validation = { statut: Math.abs(Number(v.total_valide) - p.total) < 0.01 ? 'valide' : 'a_revalider', par: v.valide_par, le: v.valide_le }
-    if (v?.membre_statut) p.membre = { statut: v.membre_statut, commentaire: v.membre_commentaire, le: v.membre_le, aJour: Math.abs(Number(v.membre_total) - p.total) < 0.01 }
-    if (p.validation.par) p.validation.par = prof.get(p.validation.par)?.full_name?.split(' ')[0] ?? null
+    const nom = (id: string | null) => (id ? prof.get(id)?.full_name?.split(' ')[0] ?? null : null)
+    const meme = (x: unknown) => x != null && Math.abs(Number(x) - p.total) < 0.01
+    const verifiee = !!v?.valide_le && meme(v.total_valide)
+    const approuvee = verifiee && !!v?.approuve_le && meme(v.total_approuve)
+    const change = (!!v?.valide_le && !meme(v.total_valide)) || (!!v?.approuve_le && !meme(v.total_approuve))
+    p.validation = {
+      statut: paie?.statut === 'payee' || approuvee ? 'approuvee' : change ? 'a_revoir' : verifiee ? 'verifiee' : 'a_verifier',
+      verifiePar: nom(v?.valide_par ?? null), verifieLe: v?.valide_le ?? null,
+      approuvePar: nom(v?.approuve_par ?? null), approuveLe: v?.approuve_le ?? null,
+    }
   }
   personnes.sort((a, b) => b.total - a.total)
   const somme = (f: (p: PersonnePaie) => boolean) => r2(personnes.filter(f).reduce((t, p) => t + p.total, 0))
@@ -163,6 +174,8 @@ export async function chargerPaie(db: DB, periode: PeriodeItem, seulement?: stri
   return {
     periode, statut: paie?.statut ?? 'preparation', confirmeLe: paie?.confirme_le ?? null,
     personnes, total: somme(() => true), totalPayroll: somme(p => p.payroll), totalAutonomes: somme(p => !p.payroll),
-    cashPeriode: Math.round(cashPeriode), validees: personnes.filter(p => p.validation.statut === 'valide').length,
+    cashPeriode: Math.round(cashPeriode),
+    verifiees: personnes.filter(p => p.validation.statut === 'verifiee' || p.validation.statut === 'approuvee').length,
+    approuvees: personnes.filter(p => p.validation.statut === 'approuvee').length,
   }
 }

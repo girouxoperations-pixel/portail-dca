@@ -1,7 +1,7 @@
 'use client'
 
 // Relevé de paie d'une personne pour une période : le total, comment on y arrive, et chaque ligne avec son calcul.
-// Le même relevé sert à la gestion (pour valider) et à la membre (pour confirmer sa paie).
+// Le même relevé sert à la gestion (vérifier, approuver) et à la membre (consulter sa paie).
 
 import { CircleAlert, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'

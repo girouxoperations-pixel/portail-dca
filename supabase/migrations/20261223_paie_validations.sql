@@ -13,3 +13,8 @@ create table if not exists paie_validations (
   primary key (period_label, user_id)
 );
 alter table paie_validations enable row level security;
+
+-- Deux étapes : vérifiée par la gestionnaire (valide_*), puis approuvée par les fondatrices (approuve_*)
+alter table paie_validations add column if not exists approuve_par uuid references profiles(id);
+alter table paie_validations add column if not exists approuve_le timestamptz;
+alter table paie_validations add column if not exists total_approuve numeric;

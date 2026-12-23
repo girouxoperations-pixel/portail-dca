@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import type { Paie, PersonnePaie } from '@/lib/paie'
 import RelevePaie from './RelevePaie'
 import { planEnVigueur, type PlanRem } from '@/lib/remuneration'
-import { confirmerPaie, enregistrerPlan, supprimerPlan, validerReleve } from '@/app/(portal)/payes/actions'
+import { confirmerPaie, enregistrerPlan, supprimerPlan, verifierReleve, approuverReleve } from '@/app/(portal)/payes/actions'
 
 type Periode = { label: string; start: string; end: string; payee: boolean }
 
@@ -30,17 +30,13 @@ function Montant({ v, fort, gris }: { v: number; fort?: boolean; gris?: boolean 
 }
 
 function Statut({ p, payee }: { p: PersonnePaie; payee: boolean }) {
+  const v = p.validation
   if (payee) return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700"><Check className="h-3.5 w-3.5" /> Payée</span>
-  if (p.validation.statut === 'valide') return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700"><Check className="h-3.5 w-3.5" /> Validée</span>
-  if (p.validation.statut === 'a_revalider') return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Total modifié</span>
+  if (v.statut === 'approuvee') return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700"><Check className="h-3.5 w-3.5" /> Approuvée</span>
+  if (v.statut === 'verifiee') return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sky-700"><Check className="h-3.5 w-3.5" /> Vérifiée</span>
+  if (v.statut === 'a_revoir') return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Total modifié</span>
   if (p.alertes.length) return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> À regarder</span>
-  return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500"><span className="h-1.5 w-1.5 rounded-full bg-gray-300" /> À valider</span>
-}
-
-function Membre({ p }: { p: PersonnePaie }) {
-  if (!p.membre.statut) return null
-  if (p.membre.statut === 'ok') return <span title={p.membre.aJour ? 'A confirmé sa paie' : 'A confirmé un total différent'} className={cn('text-[11.5px]', p.membre.aJour ? 'text-emerald-700' : 'text-gray-400')}>{p.membre.aJour ? 'Confirmée par elle' : 'Confirmée (ancien total)'}</span>
-  return <span title={p.membre.commentaire ?? ''} className="text-[11.5px] font-medium text-rose-600">Problème signalé</span>
+  return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500"><span className="h-1.5 w-1.5 rounded-full bg-gray-300" /> À vérifier</span>
 }
 
 function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick: () => void }) {
@@ -50,7 +46,7 @@ function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[13px] font-semibold text-gray-600">{p.nom.charAt(0)}</span>
         <span className="min-w-0">
           <span className="block truncate text-[14.5px] font-semibold text-gray-900">{p.nom}</span>
-          <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-gray-500">{ROLE[p.role] ?? p.role}<Membre p={p} /></span>
+          <span className="block text-[12px] text-gray-500">{ROLE[p.role] ?? p.role}</span>
         </span>
       </span>
       <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.salaire} /></span>
@@ -63,20 +59,48 @@ function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick
   )
 }
 
-function Feuille({ paie, index, onFermer, onAller, peutValider }: { paie: Paie; index: number; onFermer: () => void; onAller: (i: number) => void; peutValider: boolean }) {
+function Etapes({ p }: { p: PersonnePaie }) {
+  const v = p.validation
+  const dt = (s: string | null) => (s ? dateC(s.slice(0, 10)) : '')
+  const fait1 = v.statut === 'verifiee' || v.statut === 'approuvee'
+  const fait2 = v.statut === 'approuvee'
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-2">
+      {[
+        { n: 1, t: 'Vérifiée par Jacinthe', ok: fait1, d: fait1 ? `Le ${dt(v.verifieLe)}` : v.statut === 'a_revoir' && v.verifieLe ? 'Total modifié : à revérifier' : 'En attente' },
+        { n: 2, t: 'Approuvée par les fondatrices', ok: fait2, d: fait2 ? `${v.approuvePar ?? ''} · ${dt(v.approuveLe)}` : 'En attente' },
+      ].map(e => (
+        <div key={e.n} className={cn('rounded-[14px] p-3', e.ok ? 'bg-emerald-50' : 'bg-gray-100/70')}>
+          <p className={cn('flex items-center gap-1.5 text-[12.5px] font-semibold', e.ok ? 'text-emerald-800' : 'text-gray-600')}>
+            {e.ok ? <Check className="h-3.5 w-3.5" /> : <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full ring-1 ring-gray-400 text-[9px]">{e.n}</span>} {e.t}
+          </p>
+          <p className="mt-0.5 text-[12px] text-gray-500">{e.d}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Feuille({ paie, index, onFermer, onAller, etape }: { paie: Paie; index: number; onFermer: () => void; onAller: (i: number) => void; etape: 'verif' | 'approb' | null }) {
   const router = useRouter()
   const [enCours, demarrer] = useTransition()
   const [erreur, setErreur] = useState('')
   const p = paie.personnes[index]
   const payee = paie.statut === 'payee'
-  const suivante = paie.personnes.findIndex((x, i) => i > index && x.validation.statut !== 'valide')
-  const valider = (oui: boolean) => demarrer(async () => {
+  const v = p.validation.statut
+  const fait = etape === 'verif' ? v === 'verifiee' || v === 'approuvee' : v === 'approuvee'
+  const peutAgir = etape === 'verif' || (etape === 'approb' && v !== 'a_verifier' && v !== 'a_revoir')
+  const resteAFaire = (x: PersonnePaie) => etape === 'verif' ? !(x.validation.statut === 'verifiee' || x.validation.statut === 'approuvee') : x.validation.statut === 'verifiee'
+  const suivante = paie.personnes.findIndex((x, i) => i > index && resteAFaire(x))
+  const agir = (oui: boolean) => demarrer(async () => {
     try {
-      await validerReleve(paie.periode.label, p.id, p.total, oui)
+      if (etape === 'verif') await verifierReleve(paie.periode.label, p.id, p.total, oui)
+      else await approuverReleve(paie.periode.label, p.id, p.total, oui)
       router.refresh()
       if (oui && suivante >= 0) onAller(suivante); else if (oui) onFermer()
     } catch (e) { setErreur((e as Error).message) }
   })
+  const verbe = etape === 'verif' ? 'Vérifier' : 'Approuver'
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/20 backdrop-blur-[2px]" onClick={onFermer}>
       <div className="flex h-full w-full max-w-[620px] flex-col bg-[#fbfbfd] shadow-2xl" onClick={e => e.stopPropagation()}>
@@ -89,25 +113,21 @@ function Feuille({ paie, index, onFermer, onAller, peutValider }: { paie: Paie; 
           <button onClick={onFermer} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100" aria-label="Fermer"><X className="h-4 w-4" /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-6">
-          {p.membre.statut === 'probleme' && (
-            <div className="mb-6 rounded-[14px] bg-rose-50 p-4">
-              <p className="text-[13px] font-semibold text-rose-700">{p.nom.split(' ')[0]} signale un problème</p>
-              <p className="mt-1 whitespace-pre-line text-[13.5px] text-rose-900">{p.membre.commentaire}</p>
-            </div>
-          )}
-          {p.membre.statut === 'ok' && <p className="mb-5 flex items-center gap-1.5 text-[13px] text-emerald-700"><Check className="h-3.5 w-3.5" /> {p.nom.split(' ')[0]} a confirmé sa paie{p.membre.aJour ? '' : ', mais le total a changé depuis'}.</p>}
+          {!payee && <Etapes p={p} />}
           <RelevePaie p={p} periode={titrePeriode(paie.periode.start, paie.periode.end)} />
         </div>
-        {peutValider && !payee && (
+        {etape && !payee && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/70 bg-white px-6 py-4">
-            {p.validation.statut === 'valide'
-              ? <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-emerald-700"><Check className="h-4 w-4" /> Validée{p.validation.par ? ` par ${p.validation.par}` : ''}</span>
-              : <span className="text-[13px] text-gray-500">{p.validation.statut === 'a_revalider' ? 'Le total a changé depuis la validation.' : 'Vérifie les lignes, puis valide.'}</span>}
+            <span className="text-[13px] text-gray-500">
+              {fait ? (etape === 'verif' ? 'Tu as vérifié ce relevé.' : 'Tu as approuvé ce relevé.')
+                : !peutAgir ? 'En attente de la vérification de Jacinthe.'
+                : etape === 'verif' ? 'Vérifie chaque ligne, puis marque le relevé vérifié.' : 'Jacinthe a vérifié ce relevé. Approuve-le pour le payer.'}
+            </span>
             <div className="flex items-center gap-2">
               {erreur && <span className="text-[12.5px] text-rose-600">{erreur}</span>}
-              {p.validation.statut === 'valide'
-                ? <button disabled={enCours} onClick={() => valider(false)} className="rounded-full px-4 py-2 text-[13.5px] font-medium text-gray-600 hover:bg-gray-100">Retirer la validation</button>
-                : <button disabled={enCours} onClick={() => valider(true)} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">{suivante >= 0 ? 'Valider et suivante' : 'Valider'}</button>}
+              {fait
+                ? <button disabled={enCours} onClick={() => agir(false)} className="rounded-full px-4 py-2 text-[13.5px] font-medium text-gray-600 hover:bg-gray-100">Annuler</button>
+                : peutAgir && <button disabled={enCours} onClick={() => agir(true)} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">{suivante >= 0 ? `${verbe} et suivante` : verbe}</button>}
             </div>
           </div>
         )}
@@ -199,8 +219,9 @@ function Plans({ plans, equipe, aujourdhui }: { plans: PlanRem[]; equipe: { id: 
   )
 }
 
-export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer }: {
+export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer, etape }: {
   paie: Paie; periodes: Periode[]; plans: PlanRem[]; equipe: { id: string; nom: string; role: string }[]; peutConfirmer: boolean
+  etape: 'verif' | 'approb' | null    // ce que la personne connectée fait : vérifier (Jacinthe) ou approuver (fondatrices)
 }) {
   const router = useRouter()
   const [ouverte, setOuverte] = useState<number | null>(null)
@@ -213,8 +234,9 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
   const payee = paie.statut === 'payee'
   const enCoursPeriode = aujourdhui <= paie.periode.end
   const nb = paie.personnes.length
-  const toutValide = paie.validees === nb && nb > 0
-  const problemes = paie.personnes.filter(p => p.membre.statut === 'probleme').length
+  const toutApprouve = paie.approuvees === nb && nb > 0
+  const aFaire = (x: PersonnePaie) => etape === 'verif' ? !(x.validation.statut === 'verifiee' || x.validation.statut === 'approuvee') : etape === 'approb' ? x.validation.statut === 'verifiee' : false
+  const nbAFaire = paie.personnes.filter(aFaire).length
   const groupes = useMemo(() => [
     { titre: 'Payroll', sous: 'Salariées', liste: paie.personnes.filter(p => p.payroll), total: paie.totalPayroll },
     { titre: 'Travailleuses autonomes', sous: 'Commissions et bonus hors payroll', liste: paie.personnes.filter(p => !p.payroll), total: paie.totalAutonomes },
@@ -223,8 +245,8 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
   const indexDe = (id: string) => paie.personnes.findIndex(p => p.id === id)
 
   const exporter = () => {
-    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Commissions', 'Bonus', 'Ajustements', 'Total', 'Validée']]
-    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.commissions + p.csm, p.bonus + p.override, p.ajustements, p.total, p.validation.statut === 'valide' ? 'Oui' : 'Non'].map(x => typeof x === 'number' ? x.toFixed(2) : x))
+    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Commissions', 'Bonus', 'Ajustements', 'Total', 'Vérifiée', 'Approuvée']]
+    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.commissions + p.csm, p.bonus + p.override, p.ajustements, p.total, p.validation.statut === 'verifiee' || p.validation.statut === 'approuvee' ? 'Oui' : 'Non', p.validation.statut === 'approuvee' ? 'Oui' : 'Non'].map(x => typeof x === 'number' ? x.toFixed(2) : x))
     const csv = '\ufeff' + lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -240,7 +262,7 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
           <p className="mt-1 flex items-center gap-2 text-[13.5px]">
             {payee
               ? <span className="flex items-center gap-1.5 font-medium text-emerald-700"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600"><Check className="h-2.5 w-2.5 text-white" strokeWidth={3} /></span>Payée{paie.confirmeLe ? ` le ${dateL(paie.confirmeLe.slice(0, 10))}` : ''}</span>
-              : <span className="flex items-center gap-1.5 font-medium text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" />{enCoursPeriode ? 'Période en cours' : 'À valider et confirmer'}</span>}
+              : <span className="flex items-center gap-1.5 font-medium text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" />{enCoursPeriode ? 'Période en cours' : 'À vérifier et approuver'}</span>}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -257,32 +279,36 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
             <p className="mt-2 text-[13px] text-gray-500">{nb} personnes</p>
           </div>
           {!payee && (
-            <div className="min-w-[240px]">
-              <div className="flex items-baseline justify-between text-[13px]">
-                <span className="font-medium text-gray-900">Relevés validés</span>
-                <span className="tabular-nums text-gray-500">{paie.validees} sur {nb}</span>
-              </div>
-              <div className="mt-1.5 h-2 rounded-full bg-gray-100"><div className="h-2 rounded-full bg-emerald-500 transition-all" style={{ width: `${nb ? (paie.validees / nb) * 100 : 0}%` }} /></div>
-              {problemes > 0 && <p className="mt-1.5 text-[12.5px] font-medium text-rose-600">{problemes} problème{problemes > 1 ? 's' : ''} signalé{problemes > 1 ? 's' : ''} par l&apos;équipe</p>}
-              {peutConfirmer && (
+            <div className="min-w-[260px] space-y-3">
+              {[{ l: 'Vérifiées par Jacinthe', n: paie.verifiees, c: 'bg-sky-500' }, { l: 'Approuvées par les fondatrices', n: paie.approuvees, c: 'bg-emerald-500' }].map(x => (
+                <div key={x.l}>
+                  <div className="flex items-baseline justify-between text-[13px]"><span className="font-medium text-gray-900">{x.l}</span><span className="tabular-nums text-gray-500">{x.n} sur {nb}</span></div>
+                  <div className="mt-1.5 h-2 rounded-full bg-gray-100"><div className={cn('h-2 rounded-full transition-all', x.c)} style={{ width: `${nb ? (x.n / nb) * 100 : 0}%` }} /></div>
+                </div>
+              ))}
+              {etape === 'approb' && toutApprouve ? (
                 confirmation ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button disabled={enCours} onClick={() => demarrer(async () => {
                       try {
                         await confirmerPaie(paie.periode.label, paie.periode.start, paie.periode.end,
-                          paie.personnes.filter(p => p.override > 0).map(p => ({ userId: p.id, role: p.role, montant: p.override, pct: p.overridePct })), paie.total)
+                          paie.personnes.filter(p => p.override > 0).map(p => ({ userId: p.id, role: p.role, montant: p.override, pct: p.overridePct })), paie.total, nb)
                         setConfirmation(false); router.refresh()
                       } catch (e) { setErreur((e as Error).message) }
                     })} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">Confirmer {argent(paie.total)}</button>
                     <button onClick={() => setConfirmation(false)} className="rounded-full px-4 py-2.5 text-[14px] font-medium text-gray-600 hover:bg-gray-100">Annuler</button>
                   </div>
-                ) : toutValide ? (
-                  <button onClick={() => setConfirmation(true)} className="mt-3 w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">Confirmer la paie</button>
-                ) : (
-                  <button onClick={() => { const k = paie.personnes.findIndex(p => p.validation.statut !== 'valide'); if (k >= 0) setOuverte(k) }}
-                    className="mt-3 w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">{paie.validees ? 'Continuer la validation' : 'Commencer la validation'}</button>
-                )
-              )}
+                ) : <button onClick={() => setConfirmation(true)} className="w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">Confirmer la paie</button>
+              ) : etape && nbAFaire > 0 ? (
+                <button onClick={() => { const k = paie.personnes.findIndex(aFaire); if (k >= 0) setOuverte(k) }}
+                  className="w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">
+                  {etape === 'verif' ? `Vérifier les relevés (${nbAFaire})` : `Approuver les relevés (${nbAFaire})`}
+                </button>
+              ) : etape === 'approb' ? (
+                <p className="text-[12.5px] text-gray-500">En attente de la vérification de Jacinthe.</p>
+              ) : etape === 'verif' ? (
+                <p className="text-[12.5px] text-gray-500">Tout est vérifié. Les fondatrices approuvent ensuite.</p>
+              ) : null}
             </div>
           )}
           {payee && <span className="flex items-center gap-1.5 rounded-full bg-gray-50 px-4 py-2 text-[13px] text-gray-500"><Lock className="h-3.5 w-3.5" /> Période verrouillée</span>}
@@ -320,7 +346,7 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
       </div>
 
       {peutConfirmer && <Plans plans={plans} equipe={equipe} aujourdhui={aujourdhui} />}
-      {ouverte !== null && paie.personnes[ouverte] && <Feuille paie={paie} index={ouverte} onFermer={() => setOuverte(null)} onAller={setOuverte} peutValider={peutConfirmer} />}
+      {ouverte !== null && paie.personnes[ouverte] && <Feuille paie={paie} index={ouverte} onFermer={() => setOuverte(null)} onAller={setOuverte} etape={etape} />}
     </div>
   )
 }
