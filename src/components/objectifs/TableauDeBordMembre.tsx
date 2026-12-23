@@ -6,6 +6,8 @@ import ObjectifsView from '@/components/objectifs/ObjectifsView'
 import SaisieJour from '@/components/objectifs/SaisieJour'
 import MonPlanView from '@/components/objectifs/MonPlanView'
 import { chargerMonPlan } from '@/lib/monPlan'
+import { chargerPaliers } from '@/lib/paliers'
+import CarteCarriere from '@/components/paliers/CarteCarriere'
 
 export default async function TableauDeBordMembre({ userId, role, d }: { userId: string; role: 'closer' | 'setter'; d?: string }) {
   const vue = await chargerVueObjectifs({ userId, isAdmin: false, d })
@@ -24,9 +26,13 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
   // Mon plan (pour aujourd'hui seulement)
   const blocJour = vue.blocs.find(b => b.fenetre.periode === 'jour')!
   const blocSemaine = vue.blocs.find(b => b.fenetre.periode === 'semaine')!
-  const monPlan = date === vue.aujourdhui
-    ? await chargerMonPlan(db, { membre: vue.choisie, aujourdhui: vue.aujourdhui, blocJour, blocSemaine, plan: vue.plan, valeursJour: valeurs })
-    : null
+  const [monPlan, paliers] = await Promise.all([
+    date === vue.aujourdhui
+      ? chargerMonPlan(db, { membre: vue.choisie, aujourdhui: vue.aujourdhui, blocJour, blocSemaine, plan: vue.plan, valeursJour: valeurs })
+      : Promise.resolve(null),
+    chargerPaliers(db, [vue.choisie], vue.aujourdhui),
+  ])
+  const carriere = paliers.progres[0]
 
   return (
     <ObjectifsView
@@ -34,6 +40,7 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
       base={role === 'setter' ? '/setter' : '/closer'}
       integre
       planJour={monPlan ? <MonPlanView plan={monPlan} /> : null}
+      carriere={carriere ? <CarteCarriere p={carriere} /> : null}
       saisie={date <= vue.aujourdhui ? <SaisieJour key={date} role={role} date={date} valeurs={valeurs} closes={closes} /> : null}
     />
   )
