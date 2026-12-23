@@ -37,6 +37,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
   admin: [
     { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard },
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
+    { label: '1:1',         href: '/un-a-un',      icon: MessageSquare   },
     { label: 'Classement',  href: '/equipe',       icon: Trophy          },
     { label: 'Todo',        href: '/todo',         icon: ListTodo        },
     { label: 'Closers',     href: '/closer',       icon: Phone           },
@@ -129,7 +130,7 @@ export function liensDe(roles: string[]): NavItem[] {
  */
 export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[] = [
   { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard'] },
-  { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/equipe', '/todo'] },
+  { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/un-a-un', '/equipe', '/todo'] },
   { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/depot', '/alveo', '/backend'] },
   { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
   { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },

@@ -27,6 +27,7 @@ export interface MonPlan {
   priorites: Priorite[]
   semaine: JourSemaine[]
   levier: string | null
+  engagements: { id: string; semaine: string; liste: { texte: string; fait: boolean }[] } | null
 }
 
 type Taux = { appels: number; contacts: number; rdv: number; agenda: number; shows: number; ventes: number }
@@ -45,6 +46,8 @@ export async function chargerMonPlan(db: DB, args: {
   const heure = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', hour: 'numeric', hour12: false }).format(new Date())) % 24
   const dow = d(aujourdhui).getUTCDay()
 
+  const lundi = plus(aujourdhui, -((d(aujourdhui).getUTCDay() + 6) % 7))
+  const { data: dernier1a1 } = await db.from('un_a_un').select('id, semaine, engagements').eq('user_id', membre.id).lte('semaine', lundi).order('semaine', { ascending: false }).limit(1).maybeSingle()
   const [{ data: act }, { data: ventes }, { data: rdvs }, { data: profils }, { data: suivis }, { data: occs }] = await Promise.all([
     closer
       ? allRows(db.from('closer_entries').select('user_id, scheduled_calls, show_calls').gte('entry_date', depuis).lt('entry_date', aujourdhui))
@@ -172,5 +175,8 @@ export async function chargerMonPlan(db: DB, args: {
     levier = 'Tes taux sont égaux ou meilleurs que ceux de l’équipe à chaque étape. Ton levier, c’est le volume : garde le rythme d’activité de ton plan.'
   }
 
-  return { role: membre.role, heure, etapes, source, rdvDuJour, priorites, semaine, levier }
+  const engagements = dernier1a1 && Array.isArray(dernier1a1.engagements) && dernier1a1.engagements.length
+    ? { id: dernier1a1.id as string, semaine: dernier1a1.semaine as string, liste: dernier1a1.engagements as { texte: string; fait: boolean }[] }
+    : null
+  return { role: membre.role, heure, etapes, source, rdvDuJour, priorites, semaine, levier, engagements }
 }
