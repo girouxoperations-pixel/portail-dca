@@ -54,12 +54,13 @@ function Rangee({ gauche, sous, droite, calcul, alerte }: { gauche: string; sous
 }
 
 export default function RelevePaie({ p, periode, pourMembre }: { p: PersonnePaie; periode: string; pourMembre?: boolean }) {
-  const commissions = p.lignes.filter(l => l.type !== 'bonus' && l.type !== 'remboursement' && l.montant > 0)
+  const nouvelles = p.lignes.filter(l => (l.type === 'vente' || l.type === 'alveo') && l.montant > 0)
+  const recurrents = p.lignes.filter(l => l.type === 'recurrent' && l.montant > 0)
   const bonus = p.lignes.filter(l => l.type === 'bonus' && l.montant > 0)
   const ajust = p.lignes.filter(l => l.type === 'remboursement' || l.montant < 0)
   const totalBonus = p.bonus + p.override
   const composantes = [
-    { l: 'Salaire', v: p.salaire }, { l: 'Commissions', v: p.commissions + p.csm }, { l: 'Bonus', v: totalBonus }, { l: 'Ajustements', v: p.ajustements },
+    { l: 'Salaire', v: p.salaire }, { l: 'Nouvelles ventes', v: p.nouvelles }, { l: 'Récurrents', v: p.recurrents }, { l: 'Commissions CSM', v: p.csm }, { l: 'Bonus', v: totalBonus }, { l: 'Ajustements', v: p.ajustements },
   ].filter(c => c.v !== 0)
   const tu = pourMembre
 
@@ -92,21 +93,28 @@ export default function RelevePaie({ p, periode, pourMembre }: { p: PersonnePaie
         </Section>
       )}
 
-      {(commissions.length > 0 || p.csmLignes.length > 0 || p.sansCommission.length > 0) && (
-        <Section titre="Commissions" total={p.commissions + p.csm}
-          note={p.plan || commissions.length ? `Chaque commission = ${tu ? 'ton' : 'son'} taux × le cash encaissé sur la vente.` : undefined}>
-          {commissions.map(l => (
+      {[
+        { titre: 'Commissions sur les nouvelles ventes', total: p.nouvelles, lignes: nouvelles, oublis: p.sansCommission.filter(x => !x.recurrent) },
+        { titre: 'Commissions sur les récurrents', total: p.recurrents, lignes: recurrents, oublis: p.sansCommission.filter(x => x.recurrent) },
+      ].filter(g => g.lignes.length || g.oublis.length).map(g => (
+        <Section key={g.titre} titre={g.titre} total={g.total} note={`Chaque commission = ${tu ? 'ton' : 'son'} taux × le cash encaissé.`}>
+          {g.lignes.map(l => (
             <Rangee key={l.id + l.role} gauche={l.client}
               sous={`${TYPE[l.type]} · ${dateC(l.date)}${l.role === 'setter' && p.role !== 'setter' ? ' · comme setter' : ''}`}
               droite={l.montant}
               calcul={l.taux !== null && l.collecte !== null ? `${pct(l.taux)} × ${arrondi(l.collecte)}` : l.collecte !== null ? `sur ${arrondi(l.collecte)}` : undefined}
               alerte={l.rembourse ? 'Cette vente a été remboursée : la commission devrait être retirée.' : l.ecart && l.attendu !== null && !tu ? `Le calcul donne ${argent(l.attendu)}.` : undefined} />
           ))}
-          {p.csmLignes.map((c, i) => <Rangee key={'csm' + i} gauche={c.client} sous={`${CSM[c.type] ?? c.type} · ${dateC(c.date)}`} droite={c.montant} />)}
-          {p.sansCommission.map((s, i) => (
-            <Rangee key={'sc' + i} gauche={s.client} sous={`Vente du ${dateC(s.date)} · ${arrondi(s.collecte)} encaissés`} droite={0}
-              alerte={tu ? 'Pas encore de commission pour cette vente : la gestion va vérifier.' : 'Vente à son nom sans commission.'} />
+          {g.oublis.map((x, i) => (
+            <Rangee key={'sc' + i} gauche={x.client} sous={`${x.recurrent ? 'Versement' : 'Vente'} du ${dateC(x.date)} · ${arrondi(x.collecte)} encaissés`} droite={0}
+              alerte={tu ? 'Pas encore de commission pour ce paiement : la gestion va vérifier.' : 'Paiement à son nom sans commission.'} />
           ))}
+        </Section>
+      ))}
+
+      {p.csmLignes.length > 0 && (
+        <Section titre="Commissions CSM" total={p.csm}>
+          {p.csmLignes.map((c, i) => <Rangee key={'csm' + i} gauche={c.client} sous={`${CSM[c.type] ?? c.type} · ${dateC(c.date)}`} droite={c.montant} />)}
         </Section>
       )}
 
