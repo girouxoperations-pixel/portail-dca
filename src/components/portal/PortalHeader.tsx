@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { LogOut, Menu, X } from 'lucide-react'
+import { LogOut, Menu, X, Search } from 'lucide-react'
+import { ouvrirRecherche } from '@/components/portal/Recherche'
 import { createClient } from '@/lib/supabase/client'
 import { NAV_SECTIONS, ESPACES, liensDe, estGestion, actif as estActif, type NavItem } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -109,6 +110,11 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
       {/* Navigation */}
       {espaces.length > 0 ? (
         <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+          <button onClick={() => { setOuvert(false); ouvrirRecherche() }}
+            className="mb-3 flex w-full items-center gap-2.5 rounded-[10px] bg-black/[0.04] px-3 py-2 text-[13.5px] text-gray-500 hover:bg-black/[0.07]">
+            <Search size={15} /> <span className="flex-1 text-left">Rechercher</span>
+            <kbd className="rounded bg-white px-1.5 py-0.5 text-[10.5px] text-gray-400 ring-1 ring-black/[0.06]">⌘K</kbd>
+          </button>
           <ul className="space-y-0.5">
             {[...espaces.map(e => ({ cle: e.titre, label: e.titre, href: e.liens[0], icon: e.icon, on: e.liens.some(h => estActif(pathname, h)) })),
               ...horsEspaces.map(n => ({ cle: n.href, label: n.label, href: n.href, icon: n.icon, on: estActif(pathname, n.href) }))].map(x => {

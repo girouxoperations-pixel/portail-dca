@@ -1,0 +1,108 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Search, User, Users, CornerDownLeft } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { liensDe } from '@/lib/navigation'
+import { rechercher, type ResultatRecherche } from '@/app/(portal)/fiche/actions'
+
+// Recherche universelle (⌘K / Ctrl+K) : une cliente, une membre de l'équipe ou une page.
+
+const SOURCES: Record<string, string> = { vente: 'Vente', csm: 'Suivi CSM', recurrent: 'Récurrent', alveo: 'Alveo', paiement: 'Paiement' }
+
+type Ligne = { cle: string; titre: string; sous: string; href: string; type: 'cliente' | 'membre' | 'page' }
+
+export function ouvrirRecherche() { window.dispatchEvent(new Event('sc-recherche')) }
+
+export default function Recherche({ roles }: { roles: string[] }) {
+  const router = useRouter()
+  const [ouvert, setOuvert] = useState(false)
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<ResultatRecherche>({ clientes: [], membres: [] })
+  const [chargement, setChargement] = useState(false)
+  const [sel, setSel] = useState(0)
+  const champ = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOuvert(o => !o) }
+      if (e.key === 'Escape') setOuvert(false)
+    }
+    const ouvrir = () => setOuvert(true)
+    window.addEventListener('keydown', touche)
+    window.addEventListener('sc-recherche', ouvrir)
+    return () => { window.removeEventListener('keydown', touche); window.removeEventListener('sc-recherche', ouvrir) }
+  }, [])
+  useEffect(() => { if (ouvert) { setTimeout(() => champ.current?.focus(), 10) } else { setQ(''); setRes({ clientes: [], membres: [] }); setSel(0) } }, [ouvert])
+
+  // Recherche avec un petit délai pendant la frappe
+  useEffect(() => {
+    if (q.trim().length < 2) { setRes({ clientes: [], membres: [] }); return }
+    setChargement(true)
+    const t = setTimeout(async () => {
+      try { setRes(await rechercher(q)) } finally { setChargement(false); setSel(0) }
+    }, 220)
+    return () => clearTimeout(t)
+  }, [q])
+
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const pages: Ligne[] = q.trim().length >= 2
+    ? liensDe(roles).filter(l => norm(l.label).includes(norm(q.trim()))).slice(0, 4).map(l => ({ cle: l.href, titre: l.label, sous: 'Page', href: l.href, type: 'page' as const }))
+    : []
+  const lignes: Ligne[] = [
+    ...res.clientes.map(c => ({
+      cle: 'c' + c.nom, titre: c.nom, type: 'cliente' as const,
+      sous: [c.email, c.sources.map(s => SOURCES[s] ?? s).join(' · ')].filter(Boolean).join(' — '),
+      href: `/fiche?nom=${encodeURIComponent(c.nom)}`,
+    })),
+    ...res.membres.map(m => ({
+      cle: 'm' + m.id, titre: m.nom, type: 'membre' as const, sous: `Équipe · ${m.role}`,
+      href: m.role === 'setter' ? `/setter?u=${m.id}` : m.role === 'closer' ? `/closer?u=${m.id}` : '/admin',
+    })),
+    ...pages,
+  ]
+
+  const aller = useCallback((l: Ligne | undefined) => { if (!l) return; setOuvert(false); router.push(l.href) }, [router])
+
+  if (!ouvert) return null
+  return (
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/25 px-4 pt-[12vh]" onMouseDown={() => setOuvert(false)}>
+      <div className="w-full max-w-xl overflow-hidden rounded-[18px] bg-white shadow-2xl ring-1 ring-black/10" onMouseDown={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b border-black/[0.06] px-4">
+          <Search size={18} className="text-gray-400" />
+          <input
+            ref={champ} value={q} onChange={e => setQ(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(lignes.length - 1, s + 1)) }
+              if (e.key === 'ArrowUp') { e.preventDefault(); setSel(s => Math.max(0, s - 1)) }
+              if (e.key === 'Enter') { e.preventDefault(); aller(lignes[sel]) }
+            }}
+            placeholder="Chercher une cliente, une membre de l'équipe ou une page…"
+            className="h-14 flex-1 bg-transparent text-[16px] outline-none placeholder:text-gray-400"
+          />
+          <kbd className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">esc</kbd>
+        </div>
+        <div className="max-h-[60vh] overflow-y-auto p-2">
+          {q.trim().length < 2 && <p className="px-3 py-6 text-center text-[13px] text-gray-400">Tape au moins 2 lettres : un nom, un courriel…</p>}
+          {q.trim().length >= 2 && !chargement && lignes.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-gray-400">Aucun résultat pour « {q} ».</p>}
+          {lignes.map((l, i) => {
+            const Icone = l.type === 'cliente' ? User : l.type === 'membre' ? Users : CornerDownLeft
+            return (
+              <button key={l.cle} onMouseEnter={() => setSel(i)} onClick={() => aller(l)}
+                className={cn('flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left', i === sel ? 'bg-violet-600 text-white' : 'hover:bg-gray-50')}>
+                <Icone size={16} className={cn('shrink-0', i === sel ? 'text-white/80' : 'text-gray-400')} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-medium">{l.titre}</p>
+                  <p className={cn('truncate text-[12px]', i === sel ? 'text-white/70' : 'text-gray-500')}>{l.sous}</p>
+                </div>
+                {i === sel && <CornerDownLeft size={14} className="shrink-0 text-white/70" />}
+              </button>
+            )
+          })}
+          {chargement && <p className="px-3 py-2 text-[12px] text-gray-400">Recherche…</p>}
+        </div>
+      </div>
+    </div>
+  )
+}

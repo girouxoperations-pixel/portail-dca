@@ -2,6 +2,7 @@
 import { CalendarClock, Phone, RotateCcw, Wallet, CheckCircle2, Lightbulb, MessageCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { MonPlan, Priorite } from '@/lib/monPlan'
+import MesEngagements from './MesEngagements'
 
 const carte = 'rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]'
 const n = (x: number) => (x % 1 ? x.toLocaleString('fr-CA', { maximumFractionDigits: 1 }) : String(x))
@@ -117,6 +118,8 @@ export default function MonPlanView({ plan }: { plan: MonPlan }) {
         </div>
         <p className="mt-2 text-[11.5px] text-gray-400">Ce qui manque est réparti automatiquement sur les jours qui restent : si une journée est moins bonne, les suivantes s&apos;ajustent.</p>
       </div>
+
+      {plan.engagements && <MesEngagements id={plan.engagements.id} semaine={plan.engagements.semaine} liste={plan.engagements.liste} />}
 
       {/* Le levier */}
       {plan.levier && (

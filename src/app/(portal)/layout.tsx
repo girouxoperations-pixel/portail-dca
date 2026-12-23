@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import PortalHeader from '@/components/portal/PortalHeader'
 import SousOnglets from '@/components/portal/SousOnglets'
+import Recherche from '@/components/portal/Recherche'
+import { estGestion } from '@/lib/navigation'
 
 /**
  * Layout principal du portail (zone authentifiée).
@@ -41,6 +43,7 @@ export default async function PortalLayout({
     <div className="min-h-screen bg-[#f5f5f7]">
       {/* Barre latérale (bureau) ou barre du haut (mobile) */}
       <PortalHeader profile={profile} />
+      {estGestion((profile.roles?.length ? profile.roles : [profile.role]) as string[]) && <Recherche roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} />}
 
       {/* Contenu principal — décalé de la barre latérale (bureau) ou de la barre du haut (mobile) */}
       <main className="pt-14 lg:pt-0 lg:pl-60 min-h-screen">
