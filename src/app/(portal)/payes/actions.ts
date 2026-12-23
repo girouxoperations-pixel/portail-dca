@@ -415,11 +415,15 @@ async function adminId() {
 }
 
 /** Confirme la paie d'une période : enregistre les overrides, marque tout payé et verrouille la période. */
-export async function confirmerPaie(label: string, debut: string, fin: string, overrides: { userId: string; role: string; montant: number; pct: number }[], total: number) {
-  const moi = await adminId()
+export async function confirmerPaie(label: string, debut: string, fin: string, overrides: { userId: string; role: string; montant: number; pct: number }[], total: number, nbPersonnes: number) {
+  const etape = await etapePaie()
+  if (!etape.approuve) throw new Error('La paie est confirmée par les fondatrices')
+  const moi = etape.id
   const db = createAdminClient()
   const { data: deja } = await db.from('paies').select('statut').eq('period_label', label).maybeSingle()
   if (deja?.statut === 'payee') throw new Error('Cette paie est déjà confirmée')
+  const { count } = await db.from('paie_validations').select('user_id', { count: 'exact', head: true }).eq('period_label', label).not('approuve_le', 'is', null)
+  if ((count ?? 0) < nbPersonnes) throw new Error('Tous les relevés doivent être vérifiés et approuvés avant de confirmer')
   const [an, mois] = [Number(debut.slice(0, 4)), Number(debut.slice(5, 7))]
   const lignes = overrides.filter(o => o.montant > 0).map(o => ({
     period_label: label, month: mois, year: an, client_name: `Override ${Math.round(o.pct * 1000) / 10} % du cash collecté`,
@@ -454,6 +458,44 @@ export async function enregistrerPlan(plan: { user_id: string; debut: string; sa
 export async function supprimerPlan(id: string) {
   await adminId()
   const { error } = await createAdminClient().from('plans_remuneration').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
+
+// ── Vérification (Jacinthe) puis approbation (fondatrices) ────────────
+
+async function etapePaie() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  const { data: p } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+  return { id: user.id, verifie: p?.role === 'head_csm', approuve: p?.role === 'admin' }
+}
+
+/** Étape 1 : la gestionnaire vérifie le relevé d'une personne (au total affiché). */
+export async function verifierReleve(label: string, userId: string, total: number, oui: boolean) {
+  const moi = await etapePaie()
+  if (!moi.verifie) throw new Error('La vérification est faite par la gestionnaire')
+  const { error } = await createAdminClient().from('paie_validations').upsert(
+    oui ? { period_label: label, user_id: userId, total_valide: total, valide_par: moi.id, valide_le: new Date().toISOString() }
+        : { period_label: label, user_id: userId, total_valide: null, valide_par: null, valide_le: null, total_approuve: null, approuve_par: null, approuve_le: null },
+    { onConflict: 'period_label,user_id' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
+
+/** Étape 2 : les fondatrices approuvent un relevé déjà vérifié. */
+export async function approuverReleve(label: string, userId: string, total: number, oui: boolean) {
+  const moi = await etapePaie()
+  if (!moi.approuve) throw new Error('L\'approbation est faite par les fondatrices')
+  const db = createAdminClient()
+  if (oui) {
+    const { data: v } = await db.from('paie_validations').select('valide_le, total_valide').eq('period_label', label).eq('user_id', userId).maybeSingle()
+    if (!v?.valide_le || Math.abs(Number(v.total_valide) - total) >= 0.01) throw new Error('Ce relevé doit d\'abord être vérifié par Jacinthe')
+  }
+  const { error } = await db.from('paie_validations').update(
+    oui ? { total_approuve: total, approuve_par: moi.id, approuve_le: new Date().toISOString() } : { total_approuve: null, approuve_par: null, approuve_le: null })
+    .eq('period_label', label).eq('user_id', userId)
   if (error) throw new Error(error.message)
   revalidatePath('/payes')
 }

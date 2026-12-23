@@ -3,11 +3,12 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, ChevronDown, Check, CircleAlert, ShieldCheck, Download, Trash2, Lock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Check, Download, Trash2, Lock, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Paie, PersonnePaie, TypeLigne } from '@/lib/paie'
+import type { Paie, PersonnePaie } from '@/lib/paie'
+import RelevePaie from './RelevePaie'
 import { planEnVigueur, type PlanRem } from '@/lib/remuneration'
-import { confirmerPaie, enregistrerPlan, supprimerPlan } from '@/app/(portal)/payes/actions'
+import { confirmerPaie, enregistrerPlan, supprimerPlan, verifierReleve, approuverReleve } from '@/app/(portal)/payes/actions'
 
 type Periode = { label: string; start: string; end: string; payee: boolean }
 
@@ -15,7 +16,6 @@ const carte = 'rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_
 const argent = (n: number, dec = false) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }).format(n)
 const dateC = (s: string) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
 const dateL = (s: string) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
-const LIBELLE: Record<TypeLigne, string> = { vente: 'Nouvelles ventes', recurrent: 'Récurrents', alveo: 'Alveo', bonus: 'Bonus', remboursement: 'Remboursements' }
 const ROLE: Record<string, string> = { closer: 'Closer', setter: 'Setter', csm: 'CSM', head_csm: 'Gestionnaire CSM', admin: 'Admin' }
 const titrePeriode = (a: string, b: string) => {
   const f = (s: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-CA', { ...o, timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
@@ -29,65 +29,108 @@ function Montant({ v, fort, gris }: { v: number; fort?: boolean; gris?: boolean 
   return <span className={cn('tabular-nums', fort ? 'font-semibold text-gray-900' : v === 0 || gris ? 'text-gray-300' : v < 0 ? 'text-rose-600' : 'text-gray-700')}>{v === 0 && !fort ? '—' : argent(v)}</span>
 }
 
-function Ligne({ p, ouvert, onClick }: { p: PersonnePaie; ouvert: boolean; onClick: () => void }) {
-  const groupes = (['vente', 'recurrent', 'alveo', 'bonus', 'remboursement'] as TypeLigne[])
-    .map(t => ({ t, lignes: p.lignes.filter(l => l.type === t) })).filter(g => g.lignes.length)
-  const commissions = p.commissions + p.csm
-  const bonus = p.bonus + p.override
+function Statut({ p, payee }: { p: PersonnePaie; payee: boolean }) {
+  const v = p.validation
+  if (payee) return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700"><Check className="h-3.5 w-3.5" /> Payée</span>
+  if (v.statut === 'approuvee') return <span className="inline-flex items-center gap-1 text-[12px] font-medium text-emerald-700"><Check className="h-3.5 w-3.5" /> Approuvée</span>
+  if (v.statut === 'verifiee') return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sky-700"><Check className="h-3.5 w-3.5" /> Vérifiée</span>
+  if (v.statut === 'a_revoir') return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Total modifié</span>
+  if (p.alertes.length) return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> À regarder</span>
+  return <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500"><span className="h-1.5 w-1.5 rounded-full bg-gray-300" /> À vérifier</span>
+}
+
+function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick: () => void }) {
   return (
-    <div className="border-t border-gray-100 first:border-t-0">
-      <button onClick={onClick} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 px-5 py-4 text-left transition hover:bg-gray-50/60 sm:grid-cols-[minmax(180px,1.4fr)_repeat(4,minmax(84px,1fr))_minmax(110px,1fr)_20px] sm:px-6">
-        <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[13px] font-semibold text-gray-600">{p.nom.charAt(0)}</span>
-          <span className="min-w-0">
-            <span className="block truncate text-[14.5px] font-semibold text-gray-900">{p.nom}</span>
-            <span className="block text-[12px] text-gray-500">{ROLE[p.role] ?? p.role}</span>
-          </span>
+    <button onClick={onClick} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-gray-100 px-5 py-4 text-left transition first:border-t-0 hover:bg-gray-50/60 sm:grid-cols-[minmax(200px,1.6fr)_repeat(4,minmax(80px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] sm:px-6">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[13px] font-semibold text-gray-600">{p.nom.charAt(0)}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-[14.5px] font-semibold text-gray-900">{p.nom}</span>
+          <span className="block text-[12px] text-gray-500">{ROLE[p.role] ?? p.role}</span>
         </span>
-        <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.salaire} /></span>
-        <span className="hidden text-right text-[13.5px] sm:block"><Montant v={commissions} /></span>
-        <span className="hidden text-right text-[13.5px] sm:block"><Montant v={bonus} /></span>
-        <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.ajustements} /></span>
-        <span className="text-right text-[15px]"><Montant v={p.total} fort /></span>
-        <ChevronDown className={cn('hidden h-4 w-4 text-gray-300 transition sm:block', ouvert && 'rotate-180')} />
-      </button>
-      {ouvert && (
-        <div className="bg-gray-50/70 px-5 pb-5 pt-1 sm:px-6">
-          <div className="grid grid-cols-2 gap-3 py-3 sm:hidden">
-            {[['Salaire', p.salaire], ['Commissions', commissions], ['Bonus', bonus], ['Ajustements', p.ajustements]].map(([l, v]) => (
-              <div key={l as string}><p className="text-[11.5px] text-gray-500">{l}</p><p className="text-[14px]"><Montant v={v as number} /></p></div>
-            ))}
-          </div>
-          <div className="space-y-4">
-            {p.salaire > 0 && <Bloc titre="Salaire" lignes={[{ g: 'Salaire fixe de la période', d: p.payroll ? 'Payroll' : 'Hors payroll', m: p.salaire }]} />}
-            {p.csm !== 0 && <Bloc titre="Commissions CSM" lignes={[{ g: 'Commissions CSM de la période', d: '', m: p.csm }]} />}
-            {p.override !== 0 && <Bloc titre="Override" lignes={[{ g: `${pct(p.overridePct)} du cash collecté de la période`, d: '', m: p.override }]} />}
-            {groupes.map(g => (
-              <Bloc key={g.t} titre={LIBELLE[g.t]} lignes={g.lignes.map(l => ({ g: l.client, d: `${dateC(l.date)}${l.collecte ? ` · sur ${argent(l.collecte)}` : ''}`, m: l.montant }))} />
-            ))}
-            {p.precedent !== null && <p className="text-[12px] text-gray-500">Paie précédente : {argent(p.precedent)}</p>}
-          </div>
+      </span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.salaire} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.commissions + p.csm} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.bonus + p.override} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.ajustements} /></span>
+      <span className="text-right text-[15px]"><Montant v={p.total} fort /><span className="mt-0.5 block sm:hidden"><Statut p={p} payee={payee} /></span></span>
+      <span className="hidden text-right sm:block"><Statut p={p} payee={payee} /></span>
+    </button>
+  )
+}
+
+function Etapes({ p }: { p: PersonnePaie }) {
+  const v = p.validation
+  const dt = (s: string | null) => (s ? dateC(s.slice(0, 10)) : '')
+  const fait1 = v.statut === 'verifiee' || v.statut === 'approuvee'
+  const fait2 = v.statut === 'approuvee'
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-2">
+      {[
+        { n: 1, t: 'Vérifiée par Jacinthe', ok: fait1, d: fait1 ? `Le ${dt(v.verifieLe)}` : v.statut === 'a_revoir' && v.verifieLe ? 'Total modifié : à revérifier' : 'En attente' },
+        { n: 2, t: 'Approuvée par les fondatrices', ok: fait2, d: fait2 ? `${v.approuvePar ?? ''} · ${dt(v.approuveLe)}` : 'En attente' },
+      ].map(e => (
+        <div key={e.n} className={cn('rounded-[14px] p-3', e.ok ? 'bg-emerald-50' : 'bg-gray-100/70')}>
+          <p className={cn('flex items-center gap-1.5 text-[12.5px] font-semibold', e.ok ? 'text-emerald-800' : 'text-gray-600')}>
+            {e.ok ? <Check className="h-3.5 w-3.5" /> : <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full ring-1 ring-gray-400 text-[9px]">{e.n}</span>} {e.t}
+          </p>
+          <p className="mt-0.5 text-[12px] text-gray-500">{e.d}</p>
         </div>
-      )}
+      ))}
     </div>
   )
 }
 
-function Bloc({ titre, lignes }: { titre: string; lignes: { g: string; d: string; m: number }[] }) {
-  const total = lignes.reduce((t, l) => t + l.m, 0)
+function Feuille({ paie, index, onFermer, onAller, etape }: { paie: Paie; index: number; onFermer: () => void; onAller: (i: number) => void; etape: 'verif' | 'approb' | null }) {
+  const router = useRouter()
+  const [enCours, demarrer] = useTransition()
+  const [erreur, setErreur] = useState('')
+  const p = paie.personnes[index]
+  const payee = paie.statut === 'payee'
+  const v = p.validation.statut
+  const fait = etape === 'verif' ? v === 'verifiee' || v === 'approuvee' : v === 'approuvee'
+  const peutAgir = etape === 'verif' || (etape === 'approb' && v !== 'a_verifier' && v !== 'a_revoir')
+  const resteAFaire = (x: PersonnePaie) => etape === 'verif' ? !(x.validation.statut === 'verifiee' || x.validation.statut === 'approuvee') : x.validation.statut === 'verifiee'
+  const suivante = paie.personnes.findIndex((x, i) => i > index && resteAFaire(x))
+  const agir = (oui: boolean) => demarrer(async () => {
+    try {
+      if (etape === 'verif') await verifierReleve(paie.periode.label, p.id, p.total, oui)
+      else await approuverReleve(paie.periode.label, p.id, p.total, oui)
+      router.refresh()
+      if (oui && suivante >= 0) onAller(suivante); else if (oui) onFermer()
+    } catch (e) { setErreur((e as Error).message) }
+  })
+  const verbe = etape === 'verif' ? 'Vérifier' : 'Approuver'
   return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between">
-        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">{titre}</p>
-        <p className="text-[12.5px] font-medium tabular-nums text-gray-700">{argent(total, true)}</p>
-      </div>
-      <div className="divide-y divide-gray-100 rounded-[12px] bg-white ring-1 ring-black/[0.04]">
-        {lignes.map((l, i) => (
-          <div key={i} className="flex items-baseline justify-between gap-3 px-3.5 py-2 text-[13px]">
-            <span className="min-w-0 truncate text-gray-800">{l.g}{l.d && <span className="ml-2 text-gray-400">{l.d}</span>}</span>
-            <span className={cn('shrink-0 tabular-nums', l.m < 0 ? 'text-rose-600' : 'text-gray-700')}>{argent(l.m, true)}</span>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/20 backdrop-blur-[2px]" onClick={onFermer}>
+      <div className="flex h-full w-full max-w-[620px] flex-col bg-[#fbfbfd] shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-gray-200/70 px-6 py-3.5">
+          <div className="flex items-center gap-1">
+            <button disabled={index === 0} onClick={() => onAller(index - 1)} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label="Précédente"><ChevronLeft className="h-4 w-4" /></button>
+            <button disabled={index === paie.personnes.length - 1} onClick={() => onAller(index + 1)} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100 disabled:opacity-30" aria-label="Suivante"><ChevronRight className="h-4 w-4" /></button>
+            <span className="ml-2 text-[13px] text-gray-500">{index + 1} sur {paie.personnes.length}</span>
           </div>
-        ))}
+          <button onClick={onFermer} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100" aria-label="Fermer"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-6">
+          {!payee && <Etapes p={p} />}
+          <RelevePaie p={p} periode={titrePeriode(paie.periode.start, paie.periode.end)} />
+        </div>
+        {etape && !payee && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/70 bg-white px-6 py-4">
+            <span className="text-[13px] text-gray-500">
+              {fait ? (etape === 'verif' ? 'Tu as vérifié ce relevé.' : 'Tu as approuvé ce relevé.')
+                : !peutAgir ? 'En attente de la vérification de Jacinthe.'
+                : etape === 'verif' ? 'Vérifie chaque ligne, puis marque le relevé vérifié.' : 'Jacinthe a vérifié ce relevé. Approuve-le pour le payer.'}
+            </span>
+            <div className="flex items-center gap-2">
+              {erreur && <span className="text-[12.5px] text-rose-600">{erreur}</span>}
+              {fait
+                ? <button disabled={enCours} onClick={() => agir(false)} className="rounded-full px-4 py-2 text-[13.5px] font-medium text-gray-600 hover:bg-gray-100">Annuler</button>
+                : peutAgir && <button disabled={enCours} onClick={() => agir(true)} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">{suivante >= 0 ? `${verbe} et suivante` : verbe}</button>}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -176,11 +219,12 @@ function Plans({ plans, equipe, aujourdhui }: { plans: PlanRem[]; equipe: { id: 
   )
 }
 
-export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer }: {
+export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer, etape }: {
   paie: Paie; periodes: Periode[]; plans: PlanRem[]; equipe: { id: string; nom: string; role: string }[]; peutConfirmer: boolean
+  etape: 'verif' | 'approb' | null    // ce que la personne connectée fait : vérifier (Jacinthe) ou approuver (fondatrices)
 }) {
   const router = useRouter()
-  const [ouverte, setOuverte] = useState<string | null>(null)
+  const [ouverte, setOuverte] = useState<number | null>(null)
   const [confirmation, setConfirmation] = useState(false)
   const [erreur, setErreur] = useState('')
   const [enCours, demarrer] = useTransition()
@@ -189,16 +233,20 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
   const lien = (p?: Periode) => (p ? `/payes?p=${encodeURIComponent(p.label)}` : '#')
   const payee = paie.statut === 'payee'
   const enCoursPeriode = aujourdhui <= paie.periode.end
+  const nb = paie.personnes.length
+  const toutApprouve = paie.approuvees === nb && nb > 0
+  const aFaire = (x: PersonnePaie) => etape === 'verif' ? !(x.validation.statut === 'verifiee' || x.validation.statut === 'approuvee') : etape === 'approb' ? x.validation.statut === 'verifiee' : false
+  const nbAFaire = paie.personnes.filter(aFaire).length
   const groupes = useMemo(() => [
     { titre: 'Payroll', sous: 'Salariées', liste: paie.personnes.filter(p => p.payroll), total: paie.totalPayroll },
     { titre: 'Travailleuses autonomes', sous: 'Commissions et bonus hors payroll', liste: paie.personnes.filter(p => !p.payroll), total: paie.totalAutonomes },
   ].filter(g => g.liste.length), [paie])
-  const delta = paie.precedent ? (paie.total - paie.precedent) / paie.precedent : null
   const ratio = paie.cashPeriode ? paie.total / paie.cashPeriode : null
+  const indexDe = (id: string) => paie.personnes.findIndex(p => p.id === id)
 
   const exporter = () => {
-    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Commissions', 'Bonus', 'Ajustements', 'Total']]
-    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.commissions + p.csm, p.bonus + p.override, p.ajustements, p.total].map(x => typeof x === 'number' ? x.toFixed(2) : x))
+    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Commissions', 'Bonus', 'Ajustements', 'Total', 'Vérifiée', 'Approuvée']]
+    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.commissions + p.csm, p.bonus + p.override, p.ajustements, p.total, p.validation.statut === 'verifiee' || p.validation.statut === 'approuvee' ? 'Oui' : 'Non', p.validation.statut === 'approuvee' ? 'Oui' : 'Non'].map(x => typeof x === 'number' ? x.toFixed(2) : x))
     const csv = '\ufeff' + lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -207,7 +255,6 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8 sm:py-12">
-      {/* En-tête */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[13px] font-medium text-gray-500">Paie</p>
@@ -215,7 +262,7 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
           <p className="mt-1 flex items-center gap-2 text-[13.5px]">
             {payee
               ? <span className="flex items-center gap-1.5 font-medium text-emerald-700"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600"><Check className="h-2.5 w-2.5 text-white" strokeWidth={3} /></span>Payée{paie.confirmeLe ? ` le ${dateL(paie.confirmeLe.slice(0, 10))}` : ''}</span>
-              : <span className="flex items-center gap-1.5 font-medium text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" />{enCoursPeriode ? 'Période en cours' : 'À confirmer'}</span>}
+              : <span className="flex items-center gap-1.5 font-medium text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500" />{enCoursPeriode ? 'Période en cours' : 'À vérifier et approuver'}</span>}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -224,30 +271,45 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
         </div>
       </div>
 
-      {/* Total */}
       <section className={cn(carte, 'p-6 sm:p-8')}>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-[13px] font-medium text-gray-500">{payee ? 'Total versé' : 'Total à verser'}</p>
             <p className="mt-1 text-[44px] font-semibold leading-none tracking-tight tabular-nums text-gray-900 sm:text-[52px]">{argent(paie.total)}</p>
-            <p className="mt-2 text-[13px] text-gray-500">{paie.personnes.length} personnes{delta !== null && <> · <span className={delta >= 0 ? 'text-gray-700' : 'text-gray-700'}>{delta >= 0 ? '+' : '−'}{Math.abs(Math.round(delta * 100))} % vs la paie précédente</span></>}</p>
+            <p className="mt-2 text-[13px] text-gray-500">{nb} personnes</p>
           </div>
-          {peutConfirmer && !payee && (
-            confirmation ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13.5px] text-gray-700">Verser {argent(paie.total)} à {paie.personnes.length} personnes et verrouiller la période ?</span>
-                <button disabled={enCours} onClick={() => demarrer(async () => {
-                  try {
-                    await confirmerPaie(paie.periode.label, paie.periode.start, paie.periode.end,
-                      paie.personnes.filter(p => p.override > 0).map(p => ({ userId: p.id, role: p.role, montant: p.override, pct: p.overridePct })), paie.total)
-                    setConfirmation(false); router.refresh()
-                  } catch (e) { setErreur((e as Error).message) }
-                })} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">Confirmer</button>
-                <button onClick={() => setConfirmation(false)} className="rounded-full px-4 py-2.5 text-[14px] font-medium text-gray-600 hover:bg-gray-100">Annuler</button>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmation(true)} className="rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">Confirmer la paie</button>
-            )
+          {!payee && (
+            <div className="min-w-[260px] space-y-3">
+              {[{ l: 'Vérifiées par Jacinthe', n: paie.verifiees, c: 'bg-sky-500' }, { l: 'Approuvées par les fondatrices', n: paie.approuvees, c: 'bg-emerald-500' }].map(x => (
+                <div key={x.l}>
+                  <div className="flex items-baseline justify-between text-[13px]"><span className="font-medium text-gray-900">{x.l}</span><span className="tabular-nums text-gray-500">{x.n} sur {nb}</span></div>
+                  <div className="mt-1.5 h-2 rounded-full bg-gray-100"><div className={cn('h-2 rounded-full transition-all', x.c)} style={{ width: `${nb ? (x.n / nb) * 100 : 0}%` }} /></div>
+                </div>
+              ))}
+              {etape === 'approb' && toutApprouve ? (
+                confirmation ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button disabled={enCours} onClick={() => demarrer(async () => {
+                      try {
+                        await confirmerPaie(paie.periode.label, paie.periode.start, paie.periode.end,
+                          paie.personnes.filter(p => p.override > 0).map(p => ({ userId: p.id, role: p.role, montant: p.override, pct: p.overridePct })), paie.total, nb)
+                        setConfirmation(false); router.refresh()
+                      } catch (e) { setErreur((e as Error).message) }
+                    })} className="rounded-full bg-gray-900 px-5 py-2.5 text-[14px] font-medium text-white disabled:opacity-50">Confirmer {argent(paie.total)}</button>
+                    <button onClick={() => setConfirmation(false)} className="rounded-full px-4 py-2.5 text-[14px] font-medium text-gray-600 hover:bg-gray-100">Annuler</button>
+                  </div>
+                ) : <button onClick={() => setConfirmation(true)} className="w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">Confirmer la paie</button>
+              ) : etape && nbAFaire > 0 ? (
+                <button onClick={() => { const k = paie.personnes.findIndex(aFaire); if (k >= 0) setOuverte(k) }}
+                  className="w-full rounded-full bg-gray-900 px-6 py-3 text-[14.5px] font-medium text-white shadow-sm">
+                  {etape === 'verif' ? `Vérifier les relevés (${nbAFaire})` : `Approuver les relevés (${nbAFaire})`}
+                </button>
+              ) : etape === 'approb' ? (
+                <p className="text-[12.5px] text-gray-500">En attente de la vérification de Jacinthe.</p>
+              ) : etape === 'verif' ? (
+                <p className="text-[12.5px] text-gray-500">Tout est vérifié. Les fondatrices approuvent ensuite.</p>
+              ) : null}
+            </div>
           )}
           {payee && <span className="flex items-center gap-1.5 rounded-full bg-gray-50 px-4 py-2 text-[13px] text-gray-500"><Lock className="h-3.5 w-3.5" /> Période verrouillée</span>}
         </div>
@@ -264,34 +326,17 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
         </div>
       </section>
 
-      {/* Vérifications */}
-      {!payee && (
-        paie.verifications.length ? (
-          <section className={cn(carte, 'p-6')}>
-            <h2 className="mb-3 flex items-center gap-2 text-[16px] font-semibold text-gray-900"><CircleAlert className="h-4 w-4 text-amber-600" /> À vérifier avant de confirmer</h2>
-            <ul className="space-y-2.5">
-              {paie.verifications.map((v, k) => (
-                <li key={k} className="flex gap-3"><span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', v.ton === 'rouge' ? 'bg-rose-500' : 'bg-amber-500')} /><span><span className="block text-[14px] font-medium text-gray-900">{v.titre}</span><span className="block text-[13px] text-gray-500">{v.detail}</span></span></li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <p className="flex items-center gap-2 px-1 text-[13.5px] text-emerald-700"><ShieldCheck className="h-4 w-4" /> Tout est vérifié : aucune commission sans personne, aucune vente remboursée encore payée, aucun écart inhabituel.</p>
-        )
-      )}
-
-      {/* Personnes */}
       {groupes.map(g => (
         <section key={g.titre} className={cn(carte, 'overflow-hidden')}>
           <div className="flex items-end justify-between px-5 pt-6 sm:px-6">
             <div><h2 className="text-[20px] font-semibold tracking-tight text-gray-900">{g.titre}</h2><p className="text-[12.5px] text-gray-500">{g.sous}</p></div>
             <p className="text-[15px] font-semibold tabular-nums text-gray-900">{argent(g.total)}</p>
           </div>
-          <div className="mt-4 hidden grid-cols-[minmax(180px,1.4fr)_repeat(4,minmax(84px,1fr))_minmax(110px,1fr)_20px] gap-3 border-b border-gray-100 px-6 pb-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 sm:grid">
-            <span /> <span className="text-right">Salaire</span><span className="text-right">Commissions</span><span className="text-right">Bonus</span><span className="text-right">Ajustements</span><span className="text-right">Total</span><span />
+          <div className="mt-4 hidden grid-cols-[minmax(200px,1.6fr)_repeat(4,minmax(80px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] gap-3 border-b border-gray-100 px-6 pb-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 sm:grid">
+            <span /> <span className="text-right">Salaire</span><span className="text-right">Commissions</span><span className="text-right">Bonus</span><span className="text-right">Ajustements</span><span className="text-right">Total</span><span className="text-right">État</span>
           </div>
           <div className="mt-2 sm:mt-0">
-            {g.liste.map(p => <Ligne key={p.id} p={p} ouvert={ouverte === p.id} onClick={() => setOuverte(ouverte === p.id ? null : p.id)} />)}
+            {g.liste.map(p => <Ligne key={p.id} p={p} payee={payee} onClick={() => setOuverte(indexDe(p.id))} />)}
           </div>
         </section>
       ))}
@@ -301,6 +346,7 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer 
       </div>
 
       {peutConfirmer && <Plans plans={plans} equipe={equipe} aujourdhui={aujourdhui} />}
+      {ouverte !== null && paie.personnes[ouverte] && <Feuille paie={paie} index={ouverte} onFermer={() => setOuverte(null)} onAller={setOuverte} etape={etape} />}
     </div>
   )
 }
