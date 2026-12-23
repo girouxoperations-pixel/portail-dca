@@ -127,8 +127,45 @@ export default async function CashPage() {
     if (o.cash_entry_id) recurringOccMap[o.cash_entry_id] = o.id
   }
 
+  // ── Transactions : provenance, commissions, vérifications, clôtures, objectifs ──
+  const [paiements, { data: tousProfils }, { data: ignorees }, { data: clotures }, { data: objMois }] = await Promise.all([
+    fetchAll<{ cash_entry_id: string | null; source: string | null; qbo_invoice_id: string | null }>((from, to) => db.from('paiements_recus')
+      .select('cash_entry_id, source, qbo_invoice_id').not('cash_entry_id', 'is', null).order('id').range(from, to)),
+    db.from('profiles').select('id, full_name, role'),
+    db.from('cash_verifs_ignorees').select('cash_entry_id, type'),
+    db.from('clotures_mois').select('mois, cash_portail, depots_banque, interac_recus, cloture_le'),
+    db.from('objectifs_vente').select('user_id, periode, debut, cash').in('periode', ['mois', 'annee']),
+  ])
+  const nomDe = new Map((tousProfils ?? []).map(p => [p.id as string, (p.full_name ?? '') as string]))
+  const roleDe = new Map((tousProfils ?? []).map(p => [p.id as string, p.role as string]))
+  const parPaiement = new Map((paiements ?? []).map(p => [p.cash_entry_id as string, p]))
+  const provenance: Record<string, string> = {}
+  for (const e of (entrees ?? []) as any[]) {
+    const pr = parPaiement.get(e.id)
+    provenance[e.id] = pr ? `${pr.source ?? 'Interac'} automatique${pr.qbo_invoice_id ? ` · facture QuickBooks #${pr.qbo_invoice_id}` : ''}`
+      : (e.client_name ?? '').toLowerCase().startsWith('alveo') ? 'Dépôt Alveo'
+      : e.ghl_opportunity_id ? 'Vente GHL automatique'
+      : e.created_by ? `Entrée par ${(nomDe.get(e.created_by) ?? '').split(' ')[0] || 'la gestion'}`
+      : 'Automatique'
+  }
+  const payeIds = [...new Set((payes ?? []).map(p => p.cash_entry_id).filter((x): x is string => !!x))]
+  // Objectif du mois de l'entreprise : somme des objectifs mensuels des closers (sinon l'annuel ÷ 12)
+  const objectifs: Record<string, number> = {}
+  const annuels: Record<string, number> = {}
+  for (const o of (objMois ?? []) as { user_id: string; periode: string; debut: string; cash: number }[]) {
+    if (roleDe.get(o.user_id) !== 'closer') continue
+    if (o.periode === 'mois') objectifs[o.debut.slice(0, 7)] = (objectifs[o.debut.slice(0, 7)] ?? 0) + Number(o.cash ?? 0)
+    else annuels[o.debut.slice(0, 4)] = (annuels[o.debut.slice(0, 4)] ?? 0) + Number(o.cash ?? 0)
+  }
+
   return (
     <CashView
+      provenance={provenance}
+      payeIds={payeIds}
+      ignorees={(ignorees ?? []).map(i => `${i.cash_entry_id}|${i.type}`)}
+      clotures={(clotures ?? []).map(c => ({ mois: c.mois as string, cash: Number(c.cash_portail), depots: c.depots_banque == null ? null : Number(c.depots_banque), le: c.cloture_le as string }))}
+      objectifsMois={objectifs}
+      objectifsAnnee={annuels}
       entrees={entrees ?? []}
       closers={closers}
       setters={setters}

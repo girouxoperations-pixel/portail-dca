@@ -22,6 +22,7 @@ import TotalSection, { type BackendDealLite } from '@/components/cash/TotalSecti
 import Modal from '@/components/ui/Modal'
 import SanteSection from '@/components/cash/SanteSection'
 import type { Sante } from '@/lib/sante'
+import Transactions, { type Cloture } from '@/components/cash/Transactions'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -77,6 +78,12 @@ interface Props {
   snapshots:        { month_key: string; collected: number }[]
   backendDeals:     BackendDealLite[]
   sante:            Sante
+  provenance:       Record<string, string>
+  payeIds:          string[]
+  ignorees:         string[]
+  clotures:         Cloture[]
+  objectifsMois:    Record<string, number>
+  objectifsAnnee:   Record<string, number>
 }
 
 type SourceType = 'deal' | 'recurrent'
@@ -1156,14 +1163,14 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
   const yearNow   = new Date().getFullYear()
   const monthNow  = new Date().getMonth()
 
-  const [tab, setTab]               = useState<'sante' | 'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('sante')
+  const [tab, setTab]               = useState<'sante' | 'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('entrees')
   const [filterStart, setFilterStart] = useState(`${yearNow}-01-01`)
   const [filterEnd, setFilterEnd]     = useState(today)
   const [filterCloserId, setFilterCloserId] = useState('')
@@ -1628,16 +1635,20 @@ export default function CashView({
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
-        <button className={tabCls('sante')}      onClick={() => setTab('sante')}>Santé</button>
-        <button className={tabCls('total')}      onClick={() => setTab('total')}>Total</button>
-        <button className={tabCls('entrees')}    onClick={() => setTab('entrees')}>Entrées</button>
-        <button className={tabCls('stats')}      onClick={() => setTab('stats')}>Stats</button>
-        <button className={tabCls('croissance')} onClick={() => setTab('croissance')}>Croissance</button>
-        <button className={tabCls('semaine')}    onClick={() => setTab('semaine')}>Par semaine</button>
-        <button className={tabCls('pjour')}      onClick={() => setTab('pjour')}>Par jour</button>
-        <button className={tabCls('hebdo')}      onClick={() => setTab('hebdo')}>Perf hebdo</button>
+      {/* Onglets : Vue d'ensemble, Transactions, Publicité */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+          <button className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', ['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour'].includes(tab) ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')} onClick={() => setTab('sante')}>Vue d&apos;ensemble</button>
+          <button className={tabCls('entrees')} onClick={() => setTab('entrees')}>Transactions</button>
+          <button className={tabCls('hebdo')} onClick={() => setTab('hebdo')}>Publicité</button>
+        </div>
+        {['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour'].includes(tab) && (
+          <div className="flex items-center gap-1 rounded-full bg-gray-100/70 p-1">
+            {([['sante', 'Santé'], ['total', 'Total'], ['croissance', 'Croissance'], ['stats', 'Équipe'], ['semaine', 'Par semaine'], ['pjour', 'Par jour']] as const).map(([t, l]) => (
+              <button key={t} onClick={() => setTab(t)} className={cn('rounded-full px-3 py-1 text-[12.5px] font-medium transition', tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{l}</button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Period filter + KPIs — entrées + semaine tabs only */}
@@ -1740,7 +1751,7 @@ export default function CashView({
       </div>
 
       {/* KPI annuels — masqués sur l'onglet Stats (a ses propres blocs) */}
-      {tab !== 'stats' && tab !== 'total' && (
+      {tab !== 'stats' && tab !== 'total' && tab !== 'entrees' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <KpiCard
             title="Cash collecté"
@@ -1790,51 +1801,29 @@ export default function CashView({
       )}
 
       {/* ── Tab Entrées ─────────────────────────────────────────── */}
-      {tab === 'entrees' && (() => {
-        const groupedKeys = new Set(grouped.map(([k]) => k))
-        const filterStartMonth = filterStart.slice(0, 7)
-        const filterEndMonth   = filterEnd.slice(0, 7)
-        const snapshotOnlyKeys = [...snapshotMap.keys()]
-          .filter(k => k >= filterStartMonth && k <= filterEndMonth && !groupedKeys.has(k))
-        const allRows: [string, CashEntry[] | null][] = [
-          ...grouped,
-          ...snapshotOnlyKeys.map(k => [k, null] as [string, null]),
-        ].sort(([a], [b]) => b.localeCompare(a))
-
-        if (allRows.length === 0) return (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-12 text-center">
-            <p className="text-sm text-gray-400">Aucune entrée sur cette période</p>
-            <p className="text-xs text-gray-300 mt-1">Ajustez la période ou ajoutez une entrée.</p>
-          </div>
-        )
-        return (
-          <div className="space-y-3">
-            {allRows.map(([key, entries], idx) =>
-              entries === null ? (
-                <SnapshotMonthRow key={key} monthKey={key} collected={snapshotMap.get(key)!} />
-              ) : (
-                <MonthSection
-                  key={key}
-                  monthKey={key}
-                  entries={entries}
-                  profileMap={profileMap}
-                  csmByEntryId={csmByEntryId}
-                  recurringIds={recurringIds}
-                  recurringOccMap={recurringOccMap}
-                  isAdmin={isAdmin}
-                  onEdit={setModalEntry}
-                  onDelete={handleDelete}
-                  onAnnulerRecu={handleAnnulerRecu}
-                  onRefund={handleRefundOpen}
-                  pending={pending}
-                  defaultOpen={idx === 0}
-                  snapshotCollected={snapshotMap.get(key)}
-                />
-              )
-            )}
-          </div>
-        )
-      })()}
+      {tab === 'entrees' && (
+        <Transactions
+          entrees={filtrees}
+          toutes={entrees}
+          recurringIds={recurringIds}
+          profileMap={profileMap}
+          provenance={provenance}
+          payeIds={payeIds}
+          ignorees={ignorees}
+          clotures={clotures}
+          snapshots={snapshotMap}
+          objectifsMois={objectifsMois}
+          objectifsAnnee={objectifsAnnee}
+          occurrences={recurringOccMap}
+          isAdmin={isAdmin}
+          filtreActif={!sansFiltre}
+          moisFiges={[...snapshotMap.entries()].filter(([k]) => k >= filterStart.slice(0, 7) && k <= filterEnd.slice(0, 7) && !grouped.some(([g]) => g === k)).map(([k, v]) => ({ k, cash: v }))}
+          onEdit={id => { const e = entrees.find(x => x.id === id); if (e) setModalEntry(e) }}
+          onRefund={id => { const e = entrees.find(x => x.id === id); if (e) handleRefundOpen(e) }}
+          onDelete={handleDelete}
+          onAnnulerRecu={handleAnnulerRecu}
+        />
+      )}
 
       {/* ── Tab Stats ───────────────────────────────────────────── */}
       {tab === 'stats' && (
