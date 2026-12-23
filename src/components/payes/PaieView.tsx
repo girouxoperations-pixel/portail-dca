@@ -41,7 +41,7 @@ function Statut({ p, payee }: { p: PersonnePaie; payee: boolean }) {
 
 function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-gray-100 px-5 py-4 text-left transition first:border-t-0 hover:bg-gray-50/60 sm:grid-cols-[minmax(200px,1.6fr)_repeat(4,minmax(80px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] sm:px-6">
+    <button onClick={onClick} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-gray-100 px-5 py-4 text-left transition first:border-t-0 hover:bg-gray-50/60 sm:grid-cols-[minmax(200px,1.6fr)_repeat(5,minmax(76px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] sm:px-6">
       <span className="flex min-w-0 items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[13px] font-semibold text-gray-600">{p.nom.charAt(0)}</span>
         <span className="min-w-0">
@@ -50,8 +50,9 @@ function Ligne({ p, payee, onClick }: { p: PersonnePaie; payee: boolean; onClick
         </span>
       </span>
       <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.salaire} /></span>
-      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.commissions + p.csm} /></span>
-      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.bonus + p.override} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.nouvelles} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.recurrents} /></span>
+      <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.bonus + p.override + p.csm} /></span>
       <span className="hidden text-right text-[13.5px] sm:block"><Montant v={p.ajustements} /></span>
       <span className="text-right text-[15px]"><Montant v={p.total} fort /><span className="mt-0.5 block sm:hidden"><Statut p={p} payee={payee} /></span></span>
       <span className="hidden text-right sm:block"><Statut p={p} payee={payee} /></span>
@@ -245,8 +246,8 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer,
   const indexDe = (id: string) => paie.personnes.findIndex(p => p.id === id)
 
   const exporter = () => {
-    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Commissions', 'Bonus', 'Ajustements', 'Total', 'Vérifiée', 'Approuvée']]
-    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.commissions + p.csm, p.bonus + p.override, p.ajustements, p.total, p.validation.statut === 'verifiee' || p.validation.statut === 'approuvee' ? 'Oui' : 'Non', p.validation.statut === 'approuvee' ? 'Oui' : 'Non'].map(x => typeof x === 'number' ? x.toFixed(2) : x))
+    const lignes = [['Nom', 'Rôle', 'Payroll', 'Salaire', 'Nouvelles ventes', 'Récurrents', 'Bonus', 'Ajustements', 'Total', 'Vérifiée', 'Approuvée']]
+    for (const p of paie.personnes) lignes.push([p.nom, ROLE[p.role] ?? p.role, p.payroll ? 'Oui' : 'Non', p.salaire, p.nouvelles, p.recurrents, p.bonus + p.override + p.csm, p.ajustements, p.total, p.validation.statut === 'verifiee' || p.validation.statut === 'approuvee' ? 'Oui' : 'Non', p.validation.statut === 'approuvee' ? 'Oui' : 'Non'].map(x => typeof x === 'number' ? x.toFixed(2) : x))
     const csv = '\ufeff' + lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -332,8 +333,8 @@ export default function PaieView({ paie, periodes, plans, equipe, peutConfirmer,
             <div><h2 className="text-[20px] font-semibold tracking-tight text-gray-900">{g.titre}</h2><p className="text-[12.5px] text-gray-500">{g.sous}</p></div>
             <p className="text-[15px] font-semibold tabular-nums text-gray-900">{argent(g.total)}</p>
           </div>
-          <div className="mt-4 hidden grid-cols-[minmax(200px,1.6fr)_repeat(4,minmax(80px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] gap-3 border-b border-gray-100 px-6 pb-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 sm:grid">
-            <span /> <span className="text-right">Salaire</span><span className="text-right">Commissions</span><span className="text-right">Bonus</span><span className="text-right">Ajustements</span><span className="text-right">Total</span><span className="text-right">État</span>
+          <div className="mt-4 hidden grid-cols-[minmax(200px,1.6fr)_repeat(5,minmax(76px,1fr))_minmax(100px,1fr)_minmax(110px,1fr)] gap-3 border-b border-gray-100 px-6 pb-2 text-[11.5px] font-medium uppercase tracking-wide text-gray-400 sm:grid">
+            <span /> <span className="text-right">Salaire</span><span className="text-right">Nouvelles ventes</span><span className="text-right">Récurrents</span><span className="text-right">Bonus</span><span className="text-right">Ajustements</span><span className="text-right">Total</span><span className="text-right">État</span>
           </div>
           <div className="mt-2 sm:mt-0">
             {g.liste.map(p => <Ligne key={p.id} p={p} payee={payee} onClick={() => setOuverte(indexDe(p.id))} />)}
