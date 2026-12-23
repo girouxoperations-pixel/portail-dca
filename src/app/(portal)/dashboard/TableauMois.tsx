@@ -113,6 +113,10 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
     if (vRetard.length) aFaire.push({ ton: 'orange', titre: `${vRetard.length} versement${vRetard.length > 1 ? 's' : ''} en retard`, detail: `${Math.round(vRetard.reduce((t, o) => t + Number(o.montant_attendu ?? 0), 0)).toLocaleString('fr-CA')} $ à aller chercher (90 derniers jours)`, lien: '/recurrents', action: 'Relancer' })
     if (aAssocier) aFaire.push({ ton: 'orange', titre: `${aAssocier} paiement${aAssocier > 1 ? 's' : ''} à associer`, detail: 'Virements reçus pas encore rattachés à une vente ou à un récurrent', lien: '/depot', action: 'Associer' })
     if ((rembs ?? []).length) aFaire.push({ ton: 'rouge', titre: `${(rembs ?? []).length} remboursement${(rembs ?? []).length > 1 ? 's' : ''} à faire`, detail: (rembs ?? []).map(r => `${r.client_name}${r.montant_ttc ? ` (${Math.round(Number(r.montant_ttc)).toLocaleString('fr-CA')} $)` : ''}`).join(' · '), action: 'Voir #rapport' })
+    if (new Date(aujourdhui + 'T00:00:00Z').getUTCDay() === 1) {
+      const { data: rv } = await db.from('revues_hebdo').select('semaine').eq('semaine', plus(aujourdhui, -7)).maybeSingle()
+      if (!rv) aFaire.push({ ton: 'gris', titre: 'Revue de la semaine', detail: 'La semaine passée est prête à être revue : chiffres clés, ce qui a monté et baissé, décisions.', lien: '/revue', action: 'Ouvrir' })
+    }
     const fixes = new Set((jourRows ?? []).map(r => r.user_id))
     const sansObj = membres.filter(m => !fixes.has(m.id))
     if (sansObj.length) aFaire.push({ ton: 'gris', titre: 'Objectifs du jour à fixer', detail: `${sansObj.length} sur ${membres.length} : ${sansObj.map(m => m.nom.split(' ')[0]).join(', ')}`, lien: '/objectifs', action: 'Fixer' })

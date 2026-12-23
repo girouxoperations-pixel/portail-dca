@@ -59,6 +59,7 @@ interface Props {
   integre?:   boolean           // affiché dans Mon suivi : pas de marge ni de grand titre
   saisie?:    React.ReactNode   // carte « Ma journée » (Mon suivi)
   planJour?:  React.ReactNode   // « Mon plan » (Mon suivi)
+  carriere?:  React.ReactNode   // « Ma carrière » : niveau et Club (Mon suivi)
 }
 
 // ── Format ────────────────────────────────────────────────────────────
@@ -523,7 +524,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, planJour }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, planJour, carriere }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -615,6 +616,7 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
               </div>
             </div>
             {kpi && <SectionKPI kpi={kpi} />}
+            {carriere}
             {jeu && <SectionTrophees trophees={jeu.trophees} />}
             {jeu && <SectionRecords records={jeu.records} />}
             {ratios && (
