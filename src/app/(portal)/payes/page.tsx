@@ -6,6 +6,7 @@ import PersonnelView  from '@/components/payes/PersonnelView'
 import PaieView       from '@/components/payes/PaieView'
 import { chargerPaie } from '@/lib/paie'
 import { normaliserPlan } from '@/lib/remuneration'
+import MaPaie from '@/components/payes/MaPaie'
 
 import { getPalier } from '@/lib/constants'
 import { currentPeriode, genPeriodes } from '@/lib/payroll'
@@ -73,9 +74,8 @@ export default async function PayesPage({ searchParams }: { searchParams: Promis
     const payees = new Set((statuts ?? []).filter(s => s.statut === 'payee').map(s => s.period_label))
     const nonPayee = [...passees].reverse().find(p => !payees.has(p.label))
     const choisie = passees.find(p => p.label === params.p) ?? nonPayee ?? periode
-    const idx = passees.findIndex(p => p.label === choisie.label)
     const [paie, { data: plansR }] = await Promise.all([
-      chargerPaie(db, choisie, passees[idx + 1] ?? null),
+      chargerPaie(db, choisie),
       db.from('plans_remuneration').select('*').order('debut', { ascending: false }),
     ])
     const plans = ((plansR ?? []) as Record<string, unknown>[]).map(normaliserPlan)
@@ -145,7 +145,20 @@ export default async function PayesPage({ searchParams }: { searchParams: Promis
     cash_entries: Array.isArray(e.cash_entries) ? (e.cash_entries[0] ?? null) : (e.cash_entries ?? null),
   }))
 
+  // Ma paie : le relevé de la période choisie (par défaut, la plus ancienne pas encore versée)
+  const params = await searchParams
+  const passees = periodes.filter(p => p.start <= periode.start).slice(0, 8)
+  const { data: statuts } = await db.from('paies').select('period_label, statut').in('period_label', passees.map(p => p.label))
+  const payees = new Set((statuts ?? []).filter(s => s.statut === 'payee').map(s => s.period_label))
+  const choisie = passees.find(p => p.label === params.p) ?? [...passees].reverse().find(p => !payees.has(p.label)) ?? periode
+  const maPaie = await chargerPaie(db, choisie, user.id)
+
   return (
+    <>
+    <MaPaie p={maPaie.personnes[0] ?? null} periode={choisie} periodes={passees} payee={payees.has(choisie.label)} />
+    <details className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8">
+      <summary className="cursor-pointer list-none rounded-[16px] bg-white px-5 py-4 text-[14px] font-medium text-gray-700 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">Historique de mes commissions</summary>
+      <div className="mt-4">
     <PersonnelView
       entrees={entreesNorm}
       role={role}
@@ -156,5 +169,8 @@ export default async function PayesPage({ searchParams }: { searchParams: Promis
       periodesCourant={periodes}
       periodeDefaut={periode.label}
     />
+      </div>
+    </details>
+    </>
   )
 }

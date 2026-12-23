@@ -457,3 +457,32 @@ export async function supprimerPlan(id: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/payes')
 }
+
+// ── Validation des relevés ───────────────────────────────────────────
+
+/** La gestion valide le relevé d'une personne (au total affiché). */
+export async function validerReleve(label: string, userId: string, total: number, valide: boolean) {
+  const moi = await adminId()
+  const db = createAdminClient()
+  const { error } = await db.from('paie_validations').upsert(
+    valide
+      ? { period_label: label, user_id: userId, total_valide: total, valide_par: moi, valide_le: new Date().toISOString() }
+      : { period_label: label, user_id: userId, total_valide: null, valide_par: null, valide_le: null },
+    { onConflict: 'period_label,user_id' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
+
+/** Une membre confirme sa propre paie, ou signale un problème. */
+export async function confirmerMaPaie(label: string, total: number, statut: 'ok' | 'probleme', commentaire: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  if (statut === 'probleme' && !commentaire.trim()) throw new Error('Explique en quelques mots ce qui ne va pas')
+  const { error } = await createAdminClient().from('paie_validations').upsert({
+    period_label: label, user_id: user.id, membre_statut: statut, membre_commentaire: commentaire.trim().slice(0, 1000) || null,
+    membre_total: total, membre_le: new Date().toISOString(),
+  }, { onConflict: 'period_label,user_id' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
