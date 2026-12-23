@@ -123,14 +123,15 @@ export default function Transactions({
 
   // Chiffres d'un mois (toutes les entrées, sans filtre) : nouvelles ventes, cash collecté
   const chiffresMois = (k: string) => {
-    let ventes = 0, nVentes = 0, cash = 0
+    let ventes = 0, nVentes = 0, cashVentes = 0, nRec = 0, cashRec = 0, cash = 0
     for (const e of toutes) {
       if (e.entry_date.slice(0, 7) !== k) continue
       const t = typeDe(e)
-      if (t === 'vente' || t === 'financement') { ventes += Number(e.montant_courant) || 0; nVentes++ }
+      if (t === 'vente' || t === 'financement') { ventes += Number(e.montant_courant) || 0; nVentes++; cashVentes += Number(e.collected) || 0 }
+      if (t === 'recurrent') { nRec++; cashRec += Number(e.collected) || 0 }
       if (!e.is_refunded) cash += Number(e.collected) || 0
     }
-    return { ventes, nVentes, cash: snapshots.get(k) ?? cash, cashDetail: cash }
+    return { ventes, nVentes, cashVentes, nRec, cashRec, cash: snapshots.get(k) ?? cash, cashDetail: cash }
   }
 
   // À vérifier (sur la période affichée)
@@ -266,14 +267,16 @@ export default function Transactions({
               {estMois && chiffres && !filtreActif && (
                 <div className="flex flex-wrap items-end gap-6">
                   {[
-                    { l: 'Nouvelles ventes', v: chiffres.ventes, p: prec?.ventes },
-                    { l: 'Cash collecté', v: chiffres.cash, p: prec?.cash },
+                    { l: `Nouvelles ventes · ${chiffres.nVentes}`, v: chiffres.ventes, p: prec?.ventes, s: `${argent(chiffres.cashVentes)} encaissés` },
+                    { l: `Récurrents · ${chiffres.nRec}`, v: chiffres.cashRec, p: prec?.cashRec, s: 'encaissés' },
+                    { l: 'Cash collecté', v: chiffres.cash, p: prec?.cash, s: null },
                   ].map(x => {
                     const d = x.p ? (x.v - x.p) / x.p : null
                     return (
                       <div key={x.l} className="text-right">
                         <p className="text-[11.5px] text-gray-500">{x.l}</p>
                         <p className="text-[16px] font-semibold tabular-nums text-gray-900">{argent(x.v)}</p>
+                        {x.s && <p className="text-[11.5px] tabular-nums text-gray-400">{x.s}</p>}
                         {d !== null && <p className={cn('text-[11.5px] tabular-nums', d >= 0 ? 'text-emerald-700' : 'text-rose-600')}>{d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(d * 100))} % vs {MOIS[Number(moisPrec(k).slice(5, 7)) - 1]}</p>}
                       </div>
                     )
