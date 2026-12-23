@@ -401,3 +401,59 @@ export async function definirObjectifCsm(
   if (error) throw new Error(error.message)
   revalidatePath('/csm')
 }
+
+// ── Refonte : paie confirmée par période et plans de rémunération ─────
+
+async function adminId() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  const { data: p } = await supabase.from('profiles').select('role, roles').eq('id', user.id).single()
+  const roles = [p?.role, ...((p?.roles ?? []) as string[])]
+  if (!roles.includes('admin') && !roles.includes('head_csm')) throw new Error('Réservé aux admins')
+  return user.id
+}
+
+/** Confirme la paie d'une période : enregistre les overrides, marque tout payé et verrouille la période. */
+export async function confirmerPaie(label: string, debut: string, fin: string, overrides: { userId: string; role: string; montant: number; pct: number }[], total: number) {
+  const moi = await adminId()
+  const db = createAdminClient()
+  const { data: deja } = await db.from('paies').select('statut').eq('period_label', label).maybeSingle()
+  if (deja?.statut === 'payee') throw new Error('Cette paie est déjà confirmée')
+  const [an, mois] = [Number(debut.slice(0, 4)), Number(debut.slice(5, 7))]
+  const lignes = overrides.filter(o => o.montant > 0).map(o => ({
+    period_label: label, month: mois, year: an, client_name: `Override ${Math.round(o.pct * 1000) / 10} % du cash collecté`,
+    closer_id: o.role === 'closer' ? o.userId : null, setter_id: o.role === 'closer' ? null : o.userId,
+    csm_id: o.role === 'closer' || o.role === 'setter' ? null : o.userId,
+    montant: 0, commission: o.role === 'closer' ? o.montant : 0, commission_setter: o.role === 'closer' ? 0 : o.montant,
+    statut: 'Payé', notes: 'Bonus — Override', created_by: moi,
+  }))
+  if (lignes.length) { const { error } = await db.from('paye_entries').insert(lignes); if (error) throw new Error(error.message) }
+  const { error: e1 } = await db.from('paye_entries').update({ statut: 'Payé' }).eq('period_label', label)
+  if (e1) throw new Error(e1.message)
+  await db.from('csm_commissions').update({ paid: true, paid_at: new Date().toISOString() }).eq('paid', false).gte('created_at', debut).lte('created_at', fin + 'T23:59:59')
+  const { error: e2 } = await db.from('paies').upsert({ period_label: label, debut, fin, statut: 'payee', total, confirme_le: new Date().toISOString(), confirme_par: moi }, { onConflict: 'period_label' })
+  if (e2) throw new Error(e2.message)
+  revalidatePath('/payes')
+}
+
+/** Ajoute ou modifie une ligne de plan (une date d'effet par changement). */
+export async function enregistrerPlan(plan: { user_id: string; debut: string; salaire: number; payroll: boolean; taux_closer: number; taux_setter: number; override_pct: number; note: string }) {
+  await adminId()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(plan.debut)) throw new Error('Date invalide')
+  const borne = (x: number, max: number) => Math.min(max, Math.max(0, Number(x) || 0))
+  const { error } = await createAdminClient().from('plans_remuneration').upsert({
+    user_id: plan.user_id, debut: plan.debut, salaire: borne(plan.salaire, 100000), payroll: !!plan.payroll,
+    taux_closer: borne(plan.taux_closer, 1), taux_setter: borne(plan.taux_setter, 1), override_pct: borne(plan.override_pct, 0.2),
+    note: plan.note?.trim() || null, maj: new Date().toISOString(),
+  }, { onConflict: 'user_id,debut' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
+
+export async function supprimerPlan(id: string) {
+  await adminId()
+  const { error } = await createAdminClient().from('plans_remuneration').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/payes')
+}
