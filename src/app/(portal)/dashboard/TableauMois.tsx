@@ -7,7 +7,8 @@ import {
 } from '@/lib/objectifs'
 import { chargerVersements, chargerCashParDeal, planSemaine } from '@/lib/planSemaine'
 import { allRows } from '@/lib/supabase/fetchAll'
-import TableauMoisView, { type LigneMembre, type Prevision } from '@/components/dashboard/TableauMoisView'
+import { chargerSanteDepartement } from '@/lib/santeDepartement'
+import TableauMoisView, { type LigneMembre, type Prevision, type AFaire } from '@/components/dashboard/TableauMoisView'
 
 const plus = (s: string, n: number) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const recurrent = (e: { close_type: string | null; notes: string | null }) =>
@@ -93,6 +94,30 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
     prevision = { jours: 7, joursTravail, rdv: sommeP('rdv'), capacite: sommeP('capacite'), ventes: sommeP('ventes'), cash: sommeP('cash'), resteSemaine, resteMois, parCloser }
   }
 
+  // À faire aujourd'hui : tout ce qui demande une action, au même endroit
+  let aFaire: AFaire[] = []
+  if (estCourant) {
+    const [depC, depS, { data: retards }, { count: aAssocier }, { data: rembs }, { data: jourRows }] = await Promise.all([
+      chargerSanteDepartement(db, 'closer', 'mois', aujourdhui),
+      chargerSanteDepartement(db, 'setter', 'mois', aujourdhui),
+      allRows(db.from('recurring_occurrences').select('montant_attendu, recurring_deals!inner(annule_le, rembourse_le)').lt('date_attendue', aujourdhui).gte('date_attendue', plus(aujourdhui, -90)).eq('recu', false)),
+      db.from('paiements_recus').select('id', { count: 'exact', head: true }).in('statut', ['a_associer', 'backend_a_confirmer', 'ghl_ambigu']),
+      db.from('actions_rosalie').select('client_name, montant_ttc').eq('statut', 'a_faire'),
+      db.from('objectifs_vente').select('user_id').eq('periode', 'jour').eq('debut', aujourdhui),
+    ])
+    const alertes = [...depC.lignes, ...depS.lignes].filter(l => l.statut === 'alerte')
+    const surveiller = [...depC.lignes, ...depS.lignes].filter(l => l.statut === 'surveiller')
+    if (alertes.length) aFaire.push({ ton: 'rouge', titre: `${alertes.length} fille${alertes.length > 1 ? 's' : ''} en alerte`, detail: alertes.map(l => `${l.nom.split(' ')[0]} : ${l.signaux[0]?.texte ?? ''}`).join(' · '), lien: '/closer', action: 'Voir les départements' })
+    if (surveiller.length) aFaire.push({ ton: 'orange', titre: `${surveiller.length} à surveiller`, detail: surveiller.map(l => `${l.nom.split(' ')[0]} : ${l.signaux[0]?.texte ?? ''}`).join(' · '), lien: '/closer', action: 'Voir' })
+    const vRetard = ((retards ?? []) as any[]).filter(o => { const rd = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals; return rd && !rd.annule_le && !rd.rembourse_le })
+    if (vRetard.length) aFaire.push({ ton: 'orange', titre: `${vRetard.length} versement${vRetard.length > 1 ? 's' : ''} en retard`, detail: `${Math.round(vRetard.reduce((t, o) => t + Number(o.montant_attendu ?? 0), 0)).toLocaleString('fr-CA')} $ à aller chercher (90 derniers jours)`, lien: '/recurrents', action: 'Relancer' })
+    if (aAssocier) aFaire.push({ ton: 'orange', titre: `${aAssocier} paiement${aAssocier > 1 ? 's' : ''} à associer`, detail: 'Virements reçus pas encore rattachés à une vente ou à un récurrent', lien: '/depot', action: 'Associer' })
+    if ((rembs ?? []).length) aFaire.push({ ton: 'rouge', titre: `${(rembs ?? []).length} remboursement${(rembs ?? []).length > 1 ? 's' : ''} à faire`, detail: (rembs ?? []).map(r => `${r.client_name}${r.montant_ttc ? ` (${Math.round(Number(r.montant_ttc)).toLocaleString('fr-CA')} $)` : ''}`).join(' · '), action: 'Voir #rapport' })
+    const fixes = new Set((jourRows ?? []).map(r => r.user_id))
+    const sansObj = membres.filter(m => !fixes.has(m.id))
+    if (sansObj.length) aFaire.push({ ton: 'gris', titre: 'Objectifs du jour à fixer', detail: `${sansObj.length} sur ${membres.length} : ${sansObj.map(m => m.nom.split(' ')[0]).join(', ')}`, lien: '/objectifs', action: 'Fixer' })
+  }
+
   // Entreprise : tout le cash du mois (toutes sources) face à la somme des objectifs des closers
   let cash = 0, ventes = 0
   for (const e of donnees.cash) {
@@ -114,6 +139,7 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
       entreprise={{ cash: Math.round(cash), ventes, objectif, objectifVentes }}
       lignes={lignes}
       prevision={prevision}
+      aFaire={aFaire}
     />
   )
 }

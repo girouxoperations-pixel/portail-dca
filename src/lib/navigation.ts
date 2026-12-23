@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Landmark,
   Target,
+  Sun,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -36,7 +37,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
   admin: [
     { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard },
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
-    { label: 'Équipe',      href: '/equipe',       icon: Trophy          },
+    { label: 'Classement',  href: '/equipe',       icon: Trophy          },
     { label: 'Todo',        href: '/todo',         icon: ListTodo        },
     { label: 'Closers',     href: '/closer',       icon: Phone           },
     { label: 'Setters',     href: '/setter',       icon: Users           },
@@ -115,3 +116,25 @@ export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
   { titre: 'Ressources',  hrefs: ['/feedback', '/documents', '/admin'] },
 ]
+
+/** Liens d'une personne selon tous ses rôles, sans doublons, dans l'ordre de priorité. */
+export function liensDe(roles: string[]): NavItem[] {
+  const vus = new Set<string>()
+  return roles.flatMap(r => NAV_ITEMS[r] ?? []).filter(i => (vus.has(i.href) ? false : (vus.add(i.href), true)))
+}
+
+/**
+ * Espaces de la gestion (admins, CSM) : le menu de gauche montre un espace par grand sujet,
+ * et les pages de l'espace apparaissent en sous-onglets en haut de la page.
+ */
+export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[] = [
+  { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard'] },
+  { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/equipe', '/todo'] },
+  { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/depot', '/alveo', '/backend'] },
+  { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
+  { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
+  { titre: 'Admin',       icon: ShieldCheck,    hrefs: ['/admin', '/documents', '/feedback'] },
+]
+
+export const estGestion = (roles: string[]) => roles.some(r => ['admin', 'csm', 'head_csm'].includes(r))
+export const actif = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/')

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import PortalHeader from '@/components/portal/PortalHeader'
+import SousOnglets from '@/components/portal/SousOnglets'
 
 /**
  * Layout principal du portail (zone authentifiée).
@@ -43,6 +44,7 @@ export default async function PortalLayout({
 
       {/* Contenu principal — décalé de la barre latérale (bureau) ou de la barre du haut (mobile) */}
       <main className="pt-14 lg:pt-0 lg:pl-60 min-h-screen">
+        <SousOnglets roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} />
         {children}
       </main>
     </div>
