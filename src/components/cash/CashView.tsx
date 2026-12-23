@@ -1572,6 +1572,16 @@ export default function CashView({
     })
   }, [grouped, snapshotMap, filterStart, filterEnd])
 
+  // Cash collecté affiché : sans filtre de personne ou de source, c'est la somme des mois tels qu'affichés
+  // (les mois verrouillés comptent pour leur montant figé), donc le vrai total de la période.
+  const sansFiltre = !filterCloserId && !filterSetterId && !filterSource && !search.trim()
+  const cashKpi = useMemo(() => {
+    if (!sansFiltre) return { total: totaux.collected, verrouille: 0 }
+    const total = momData.reduce((s, m) => s + m.collected, 0)
+    const verrouille = momData.filter(m => snapshotMap.has(m.key)).reduce((s, m) => s + m.collected, 0)
+    return { total, verrouille }
+  }, [sansFiltre, momData, snapshotMap, totaux.collected])
+
   const wowData = useMemo(() => {
     const sorted = [...weeklyStats].reverse()
     return sorted.map((w, i) => {
@@ -1734,10 +1744,10 @@ export default function CashView({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <KpiCard
             title="Cash collecté"
-            value={dollar(totaux.collected)}
+            value={dollar(cashKpi.total)}
             icon={Wallet}
             color="blue"
-            subtitle={`${filtrees.length} transactions`}
+            subtitle={cashKpi.verrouille > 0 ? `dont ${dollar(cashKpi.verrouille)} des mois verrouillés` : `${filtrees.length} transactions`}
           />
           <KpiCard
             title="Revenue total"
