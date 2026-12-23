@@ -3,7 +3,7 @@
 // les décalages de fuseau.
 
 import { allRows } from '@/lib/supabase/fetchAll'
-import { getSalaire, isPayroll, periodLabel } from '@/lib/payroll'
+import { planEnVigueur, normaliserPlan, type PlanRem } from '@/lib/remuneration'
 import type { createAdminClient } from '@/lib/supabase/admin'
 
 export type Periode = 'jour' | 'semaine' | 'mois' | 'annee'
@@ -142,12 +142,13 @@ interface Donnees {
   csm:     { csm_id: string; amount: number | null; created_at: string }[]
   joursCloser: { user_id: string; entry_date: string }[]   // jours où une closer a entré ses stats
   datesVentes: Map<string, string>   // cash_entry_id → date de la vente (pour dater les commissions)
+  plans: PlanRem[]                   // plans de rémunération (salaire fixe)
 }
 
 /** Charge une fois toutes les données de la plage [debut, fin] pour les membres donnés. */
 export async function chargerDonnees(db: DB, debut: string, fin: string, ids: string[]): Promise<Donnees> {
   const fin1 = plus(fin, 1)
-  const [cash, rdv, paye, csm, joursCloser] = await Promise.all([
+  const [cash, rdv, paye, csm, joursCloser, plans] = await Promise.all([
     allRows(db.from('cash_entries')
       .select('id, entry_date, collected, close_type, notes, closed_by, set_by')
       .gte('entry_date', debut).lte('entry_date', fin).eq('is_refunded', false)),
@@ -163,6 +164,7 @@ export async function chargerDonnees(db: DB, debut: string, fin: string, ids: st
     allRows(db.from('closer_entries')
       .select('user_id, entry_date')
       .gte('entry_date', debut).lte('entry_date', fin).in('user_id', ids)),
+    db.from('plans_remuneration').select('*').in('user_id', ids),
   ])
   const datesVentes = new Map<string, string>()
   for (const e of (cash.data ?? []) as Donnees['cash']) datesVentes.set(e.id, e.entry_date)
@@ -174,6 +176,7 @@ export async function chargerDonnees(db: DB, debut: string, fin: string, ids: st
   }
   return {
     datesVentes,
+    plans: ((plans.data ?? []) as Record<string, unknown>[]).map(normaliserPlan),
     cash: (cash.data ?? []) as Donnees['cash'],
     rdv:  (rdv.data ?? []) as Donnees['rdv'],
     paye: (paye.data ?? []) as Donnees['paye'],
@@ -211,10 +214,8 @@ export function reelDe(
     if (p.setter_id === membre.id) paie += p.commission_setter ?? 0
   }
   for (const c of data.csm) if (c.csm_id === membre.id && dans(c.created_at.slice(0, 10))) paie += c.amount ?? 0
-  if (isPayroll(membre.nom)) {
-    const dernier = aujourdhui < f.fin ? aujourdhui : f.fin
-    for (let j = f.debut; j <= dernier; j = plus(j, 1)) paie += getSalaire(membre.nom, periodLabel(j)) / 14
-  }
+  const dernier = aujourdhui < f.fin ? aujourdhui : f.fin
+  for (let j = f.debut; j <= dernier; j = plus(j, 1)) paie += (planEnVigueur(data.plans, membre.id, j)?.salaire ?? 0) / 14
 
   return { cash: Math.round(cash), ventes, rdv, paie: Math.round(paie), confirmations }
 }

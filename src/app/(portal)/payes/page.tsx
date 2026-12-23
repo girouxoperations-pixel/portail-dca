@@ -3,6 +3,9 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import AdminView      from '@/components/payes/AdminView'
 import PersonnelView  from '@/components/payes/PersonnelView'
+import PaieView       from '@/components/payes/PaieView'
+import { chargerPaie } from '@/lib/paie'
+import { normaliserPlan } from '@/lib/remuneration'
 
 import { getPalier } from '@/lib/constants'
 import { currentPeriode, genPeriodes } from '@/lib/payroll'
@@ -12,7 +15,7 @@ import { allRows } from '@/lib/supabase/fetchAll'
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-export default async function PayesPage() {
+export default async function PayesPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -63,8 +66,39 @@ export default async function PayesPage() {
       cash_entries: Array.isArray(e.cash_entries) ? (e.cash_entries[0] ?? null) : (e.cash_entries ?? null),
     }))
 
+    // Paie de la période choisie (par défaut : la plus ancienne pas encore confirmée, sinon la période en cours)
+    const params = await searchParams
+    const passees = periodes.filter(p => p.start <= periode.start).slice(0, 8)   // en cours + 7 précédentes
+    const { data: statuts } = await db.from('paies').select('period_label, statut').in('period_label', passees.map(p => p.label))
+    const payees = new Set((statuts ?? []).filter(s => s.statut === 'payee').map(s => s.period_label))
+    const nonPayee = [...passees].reverse().find(p => !payees.has(p.label))
+    const choisie = passees.find(p => p.label === params.p) ?? nonPayee ?? periode
+    const idx = passees.findIndex(p => p.label === choisie.label)
+    const [paie, { data: plansR }] = await Promise.all([
+      chargerPaie(db, choisie, passees[idx + 1] ?? null),
+      db.from('plans_remuneration').select('*').order('debut', { ascending: false }),
+    ])
+    const plans = ((plansR ?? []) as Record<string, unknown>[]).map(normaliserPlan)
+    const equipe = (allProfiles ?? []).map(p => ({ id: p.id as string, nom: (p.full_name ?? '—') as string, role: p.role as string }))
+      .filter((p, i, t) => t.findIndex(x => x.id === p.id) === i)
+
     return (
+      <>
+      <PaieView
+        key={choisie.label}
+        paie={paie}
+        periodes={passees.map(p => ({ ...p, payee: payees.has(p.label) }))}
+        plans={plans}
+        equipe={equipe}
+        peutConfirmer={role === 'admin' || role === 'head_csm'}
+      />
+      <details className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 group">
+        <summary className="cursor-pointer list-none rounded-[16px] bg-white px-5 py-4 text-[14px] font-medium text-gray-700 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+          Outils avancés : détail ligne par ligne, bonus, remboursements, CSM et historique
+        </summary>
+        <div className="mt-4">
       <AdminView
+        plans={plans}
         entrees={entreesNorm}
         closers={closers ?? []}
         setters={setters ?? []}
@@ -76,6 +110,9 @@ export default async function PayesPage() {
         csmCommissions={csmCommissions ?? []}
         csmProfiles={csmProfiles ?? []}
       />
+        </div>
+      </details>
+      </>
     )
   }
 

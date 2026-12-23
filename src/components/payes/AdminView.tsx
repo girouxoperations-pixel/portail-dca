@@ -10,7 +10,7 @@ import {
   payerCommissionCsm, supprimerCommissionCsm, renverserRemboursement,
 } from '@/app/(portal)/payes/actions'
 import { dollar, MOIS_FR } from '@/lib/constants'
-import { isPayroll, getSalaire } from '@/lib/payroll'
+import { planEnVigueur, type PlanRem } from '@/lib/remuneration'
 import Badge      from '@/components/ui/Badge'
 import Modal      from '@/components/ui/Modal'
 import PageHeader from '@/components/layout/PageHeader'
@@ -54,6 +54,7 @@ interface CsmCommission {
 }
 
 interface Props {
+  plans:            PlanRem[]
   entrees:          PayeEntry[]
   closers:          Profil[]
   setters:          Profil[]
@@ -619,7 +620,8 @@ function SectionDeals({ label, labelCls, headerCls, deals, role, isAdmin, pendin
   )
 }
 
-function CarteEmploye({ group, periode, isAdmin, pending, onApprouver, onToggle, onEdit, onDelete, myCsmCommissions }: {
+function CarteEmploye({ group, periode, isAdmin, pending, onApprouver, onToggle, onEdit, onDelete, myCsmCommissions, salaire }: {
+  salaire:           number
   group:             EmployeeGroup
   periode:           string
   isAdmin:           boolean
@@ -657,7 +659,6 @@ function CarteEmploye({ group, periode, isAdmin, pending, onApprouver, onToggle,
   const bonus      = group.deals.filter(d => d.type === 'bonus')
   const refunds    = group.deals.filter(d => d.type === 'refund')
 
-  const salaire          = getSalaire(group.nom, periode)
   const totalAvecSalaire = group.totalCommission + salaire + csmTotal
 
   return (
@@ -1420,7 +1421,7 @@ function SectionCsm({ isAdmin, commissions, csmProfiles }: {
 export default function AdminView({
   entrees, allProfiles, teamMembers,
   isAdmin, periodesCourant, periodeDefaut,
-  csmCommissions, csmProfiles,
+  csmCommissions, csmProfiles, plans,
 }: Props) {
   const [modeGlobal, setModeGlobal]             = useState<'periode' | 'historique'>('periode')
   const [periodeSelect, setPeriodeSelect]       = useState<string>(periodeDefaut)
@@ -1445,6 +1446,11 @@ export default function AdminView({
     () => periodesCourant.find(p => p.label === periodeSelect) ?? null,
     [periodesCourant, periodeSelect],
   )
+
+  const dateRef = selectedPeriode?.start || new Date().toISOString().slice(0, 10)
+  const planDe = (uid: string) => planEnVigueur(plans, uid, dateRef)
+  const salaireDe = (uid: string) => planDe(uid)?.salaire ?? 0
+  const isPayrollUid = (uid: string) => !!planDe(uid)?.payroll
 
   // Périodes qui ont au moins une entrée
   const periodesAvecEntrees = useMemo(() => {
@@ -1509,7 +1515,7 @@ export default function AdminView({
     // Also always show hors-payroll people in HORS_PAYROLL_TOUJOURS
     for (const [uid, nom] of profileMap) {
       const nomLower = nom.trim().toLowerCase()
-      if (!map.has(uid) && (isPayroll(nom) || HORS_PAYROLL_TOUJOURS.includes(nomLower))) {
+      if (!map.has(uid) && (isPayrollUid(uid) || salaireDe(uid) > 0 || HORS_PAYROLL_TOUJOURS.includes(nomLower))) {
         const profile = allProfiles.find(p => p.id === uid)
         map.set(uid, {
           uid, nom,
@@ -1524,8 +1530,8 @@ export default function AdminView({
       .sort((a, b) => b.totalCommission - a.totalCommission)
   }, [filtrees, profileMap])
 
-  const payrollGroups    = grouped.filter(g => isPayroll(g.nom))
-  const nonPayrollGroups = grouped.filter(g => !isPayroll(g.nom))
+  const payrollGroups    = grouped.filter(g => isPayrollUid(g.uid))
+  const nonPayrollGroups = grouped.filter(g => !isPayrollUid(g.uid))
 
   const totalPeriode   = grouped.reduce((s, g) => s + g.totalCommission, 0)
   const pendingPeriode = grouped.reduce((s, g) => s + g.pendingCommission, 0)
@@ -1815,6 +1821,7 @@ export default function AdminView({
                       onEdit={handleEdit}
                       onDelete={handleDelete}
 
+                      salaire={salaireDe(g.uid)}
                       myCsmCommissions={csmCommissions.filter(c =>
                         c.csm_id === g.uid &&
                         (!selectedPeriode?.start || c.created_at >= selectedPeriode.start) &&
@@ -1848,6 +1855,7 @@ export default function AdminView({
                       onEdit={handleEdit}
                       onDelete={handleDelete}
 
+                      salaire={salaireDe(g.uid)}
                       myCsmCommissions={csmCommissions.filter(c =>
                         c.csm_id === g.uid &&
                         (!selectedPeriode?.start || c.created_at >= selectedPeriode.start) &&
