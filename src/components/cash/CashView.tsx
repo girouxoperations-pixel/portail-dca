@@ -79,6 +79,7 @@ interface Props {
   backendDeals:     BackendDealLite[]
   sante:            Sante
   provenance:       Record<string, string>
+  moisInitial:      string | null
   payeIds:          string[]
   ignorees:         string[]
   clotures:         Cloture[]
@@ -1163,7 +1164,7 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, moisInitial, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
@@ -1803,6 +1804,7 @@ export default function CashView({
       {/* ── Tab Entrées ─────────────────────────────────────────── */}
       {tab === 'entrees' && (
         <Transactions
+          key={moisInitial ?? 'tout'}
           entrees={filtrees}
           toutes={entrees}
           recurringIds={recurringIds}
@@ -1822,6 +1824,8 @@ export default function CashView({
           onRefund={id => { const e = entrees.find(x => x.id === id); if (e) handleRefundOpen(e) }}
           onDelete={handleDelete}
           onAnnulerRecu={handleAnnulerRecu}
+          sante={sante}
+          moisInitial={moisInitial}
         />
       )}
 

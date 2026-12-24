@@ -6,7 +6,9 @@ import { fetchAll } from '@/lib/supabase/fetchAll'
 import { calculerSante } from '@/lib/sante'
 import { todayQC } from '@/lib/dates'
 
-export default async function CashPage() {
+export default async function CashPage({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
+  const { mois: m } = await searchParams
+  const moisParam = m && /^\d{4}-\d{2}$/.test(m) ? m : null
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -160,6 +162,7 @@ export default async function CashPage() {
 
   return (
     <CashView
+      moisInitial={moisParam}
       provenance={provenance}
       payeIds={payeIds}
       ignorees={(ignorees ?? []).map(i => `${i.cash_entry_id}|${i.type}`)}
