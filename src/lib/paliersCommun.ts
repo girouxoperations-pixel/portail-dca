@@ -26,6 +26,9 @@ export interface ProgresMembre {
   nommeLeader: boolean
   club: PalierClub[]
   prochainPalier: { palier: number; reste: number; progres: number; base: number } | null
+  annee: number                    // l'année du niveau (il se regagne chaque année)
+  cashAnnee: number
+  niveauAnPasse: { niveau: number; nom: string } | null
   aRemettre: number[]              // paliers atteints dont le trophée n'est pas encore remis
 }
 

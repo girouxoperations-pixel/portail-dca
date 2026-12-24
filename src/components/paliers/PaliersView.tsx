@@ -67,20 +67,19 @@ function Criteres({ niveaux }: { niveaux: NiveauConfig[] }) {
       </button>
       {ouvert && (
         <div className="mt-5 space-y-6">
-          <p className="text-[13px] text-gray-500">Une fille passe au niveau suivant quand elle remplit tous les critères. Le cash compté est le cash collecté sur ses ventes (closer) ou ses RDV (setter), récurrents compris, sans les ventes remboursées. L&apos;objectif du mois ne compte que pour les mois où un objectif a été fixé. Le niveau Leader est accordé par nomination.</p>
+          <p className="text-[13px] text-gray-500">Le niveau se regagne chaque année : tout se compte du 1er janvier au 31 décembre. Une fille passe au niveau suivant quand elle remplit tous les critères de l&apos;année. Le cash compté est le cash collecté sur ses ventes (closer) ou ses RDV (setter), récurrents compris, sans les ventes remboursées. L&apos;objectif du mois ne compte que pour les mois où un objectif a été fixé. Le niveau Leader est accordé par nomination.</p>
           {(['closer', 'setter'] as const).map(role => (
             <div key={role} className="overflow-x-auto">
               <h3 className="mb-2 text-[14px] font-semibold text-gray-900">{role === 'closer' ? 'Closers' : 'Setters'}</h3>
               <table className="w-full min-w-[620px] text-[13px]">
                 <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-gray-400">
-                  <th className="pb-2 pr-2 font-medium">Niveau</th><th className="pb-2 pr-2 font-medium">Ancienneté (mois)</th>
-                  <th className="pb-2 pr-2 font-medium">Cash généré ($)</th><th className="pb-2 pr-2 font-medium">Moyenne / mois ($)</th><th className="pb-2 font-medium">Objectif atteint (sur 3)</th>
+                  <th className="pb-2 pr-2 font-medium">Niveau</th>
+                  <th className="pb-2 pr-2 font-medium">Cash généré dans l'année ($)</th><th className="pb-2 pr-2 font-medium">Moyenne / mois dans l'année ($)</th><th className="pb-2 font-medium">Mois avec objectif atteint (dans l'année)</th>
                 </tr></thead>
                 <tbody>
                   {lignes.filter(l => l.role === role && l.niveau > 1).map(l => (
                     <tr key={l.niveau}>
                       <td className="py-1 pr-2"><input className={champ} value={l.nom} onChange={e => maj(role, l.niveau, 'nom', e.target.value)} /></td>
-                      <td className="py-1 pr-2"><input className={champ} inputMode="numeric" value={l.anciennete_mois} onChange={e => maj(role, l.niveau, 'anciennete_mois', e.target.value)} /></td>
                       <td className="py-1 pr-2"><input className={champ} inputMode="numeric" value={l.cash_cumule} onChange={e => maj(role, l.niveau, 'cash_cumule', e.target.value)} /></td>
                       <td className="py-1 pr-2"><input className={champ} inputMode="numeric" value={l.cash_moyen_3m} onChange={e => maj(role, l.niveau, 'cash_moyen_3m', e.target.value)} /></td>
                       <td className="py-1"><input className={champ} inputMode="numeric" value={l.mois_atteints} onChange={e => maj(role, l.niveau, 'mois_atteints', e.target.value)} /></td>
@@ -111,7 +110,7 @@ export default function PaliersView({ progres, niveaux, peutModifier }: { progre
     <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8 sm:py-12">
       <div>
         <h1 className="text-[32px] font-semibold tracking-tight text-gray-900">Paliers</h1>
-        <p className="text-[14px] text-gray-500">Le niveau de carrière de chaque fille, ce qu&apos;il lui manque pour monter, et le Club du cash généré depuis son arrivée.</p>
+        <p className="text-[14px] text-gray-500">Le niveau de l&apos;année de chaque fille (il se regagne chaque année), ce qu&apos;il lui manque pour monter, et le Club du cash généré depuis son arrivée.</p>
       </div>
 
       <ARemettre progres={progres} peutModifier={peutModifier} />
