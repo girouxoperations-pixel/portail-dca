@@ -13,7 +13,7 @@ const INFLATION = 0.02
 const RETRAIT = 0.04          // règle du 4 % : ce qu'on peut retirer chaque année sans vider le capital
 const RENDEMENTS = [
   { taux: 0.05, nom: 'Prudent', exemple: 'Surtout des obligations' },
-  { taux: 0.07, nom: 'Équilibré', exemple: 'Un mélange d'\''actions et d'\''obligations' },
+  { taux: 0.07, nom: 'Équilibré', exemple: "Un mélange d'actions et d'obligations" },
   { taux: 0.10, nom: 'Croissance', exemple: 'Surtout des actions' },
 ] as const
 const argent = (n: number) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(Math.round(n))
