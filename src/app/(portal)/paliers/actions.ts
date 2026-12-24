@@ -41,8 +41,8 @@ export async function enregistrerNiveaux(lignes: { role: string; niveau: number;
     .filter(l => (l.role === 'closer' || l.role === 'setter') && l.niveau >= 1 && l.niveau <= 4)
     .map(l => ({
       role: l.role, niveau: l.niveau, nom: String(l.nom).trim().slice(0, 40) || 'Niveau',
-      anciennete_mois: Math.max(0, Math.round(+l.anciennete_mois || 0)), cash_cumule: Math.max(0, +l.cash_cumule || 0),
-      cash_moyen_3m: Math.max(0, +l.cash_moyen_3m || 0), mois_atteints: Math.min(3, Math.max(0, Math.round(+l.mois_atteints || 0))),
+      anciennete_mois: 0, cash_cumule: Math.max(0, +l.cash_cumule || 0),
+      cash_moyen_3m: Math.max(0, +l.cash_moyen_3m || 0), mois_atteints: Math.min(12, Math.max(0, Math.round(+l.mois_atteints || 0))),
       nomination: l.niveau === 4,
     }))
   const { error } = await createAdminClient().from('niveaux_vente').upsert(propres, { onConflict: 'role,niveau' })

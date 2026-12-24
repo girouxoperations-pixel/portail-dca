@@ -36,8 +36,13 @@ export default function CarteCarriere({ p, toi = true }: { p: ProgresMembre; toi
           <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">{toi ? 'Ma carrière' : 'Sa carrière'}</h2>
           <p className="text-[13px] text-gray-500">{p.debut ? `Dans l'équipe depuis le ${dateC(p.debut)} · ${p.anciennete} mois` : 'Pas encore d\'activité'}</p>
         </div>
-        <div className="rounded-full bg-violet-50 px-3.5 py-1.5 text-[13px] font-semibold text-violet-700">{p.niveau.nom}</div>
+        <div className="text-right">
+          <div className="inline-block rounded-full bg-violet-50 px-3.5 py-1.5 text-[13px] font-semibold text-violet-700">{p.niveau.nom} {p.annee}</div>
+          {p.niveauAnPasse && <p className="mt-1 text-[11.5px] text-gray-400">{p.annee - 1} : {p.niveauAnPasse.nom}</p>}
+        </div>
       </div>
+
+      <p className="mt-4 text-[12.5px] text-gray-500">{toi ? 'Ton' : 'Son'} niveau se regagne chaque année : le cash et les objectifs comptent du 1er janvier au 31 décembre. En {p.annee} : <b className="font-semibold text-gray-900">{argent(p.cashAnnee)}</b> générés jusqu&apos;ici.</p>
 
       {/* Échelle des niveaux */}
       <div className="mt-6 grid grid-cols-4 gap-2">
