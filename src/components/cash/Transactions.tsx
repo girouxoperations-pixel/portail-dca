@@ -299,7 +299,22 @@ export default function Transactions({
               <span>Date</span><span>Cliente</span><span>Type</span><span className="text-right">Valeur</span><span className="text-right">Cash collecté</span><span className="text-right">Équipe</span>
             </div>
             <div>
-              {ls.map(({ e, t }) => (
+              {(vue === 'encaissements'
+                ? [
+                    { titre: 'Nouvelles ventes', ls: ls.filter(x => x.t === 'vente' || x.t === 'financement') },
+                    { titre: 'Récurrents', ls: ls.filter(x => x.t === 'recurrent') },
+                    { titre: 'Dépôts Alveo', ls: ls.filter(x => x.t === 'alveo') },
+                  ].filter(sg => sg.ls.length)
+                : [{ titre: '', ls }]
+              ).map(sg => (
+                <div key={sg.titre || 'tout'}>
+                  {sg.titre && (
+                    <div className="flex items-baseline justify-between border-t border-gray-100 bg-gray-50/70 px-5 py-2 sm:px-6">
+                      <span className="text-[12px] font-semibold uppercase tracking-wide text-gray-600">{sg.titre} · {sg.ls.length}</span>
+                      <span className="text-[13px] font-semibold tabular-nums text-gray-900">{argent(sg.ls.reduce((t, x) => t + Number(x.e.collected), 0))}</span>
+                    </div>
+                  )}
+                  {sg.ls.map(({ e, t }) => (
                 <button key={e.id} onClick={() => setOuverte(e)} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-gray-50 px-5 py-3 text-left transition first:border-t-0 hover:bg-gray-50/70 sm:grid-cols-[84px_minmax(180px,1fr)_120px_110px_110px_80px] sm:px-6">
                   <span className="hidden text-[13px] tabular-nums text-gray-500 sm:block">{dateC(e.entry_date)}</span>
                   <span className="min-w-0">
@@ -316,6 +331,8 @@ export default function Transactions({
                     ))}
                   </span>
                 </button>
+                  ))}
+                </div>
               ))}
             </div>
           </section>
