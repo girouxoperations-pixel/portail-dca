@@ -131,13 +131,14 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   }
 
   // ── Transactions : provenance, commissions, vérifications, clôtures, objectifs ──
-  const [paiements, { data: tousProfils }, { data: ignorees }, { data: clotures }, { data: objMois }] = await Promise.all([
+  const [paiements, { data: tousProfils }, { data: ignorees }, { data: clotures }, { data: objMois }, { data: signalementsBruts }] = await Promise.all([
     fetchAll<{ cash_entry_id: string | null; source: string | null; qbo_invoice_id: string | null }>((from, to) => db.from('paiements_recus')
       .select('cash_entry_id, source, qbo_invoice_id').not('cash_entry_id', 'is', null).order('id').range(from, to)),
     db.from('profiles').select('id, full_name, role'),
     db.from('cash_verifs_ignorees').select('cash_entry_id, type'),
     db.from('clotures_mois').select('mois, cash_portail, depots_banque, interac_recus, cloture_le'),
     db.from('objectifs_vente').select('user_id, periode, debut, cash').in('periode', ['mois', 'annee']),
+    db.from('signalements_ventes').select('id, cash_entry_id, user_id, entry_date, message, created_at').is('regle_le', null).order('created_at'),
   ])
   const nomDe = new Map((tousProfils ?? []).map(p => [p.id as string, (p.full_name ?? '') as string]))
   const roleDe = new Map((tousProfils ?? []).map(p => [p.id as string, p.role as string]))
@@ -168,6 +169,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
       provenance={provenance}
       payeIds={payeIds}
       ignorees={(ignorees ?? []).map(i => `${i.cash_entry_id}|${i.type}`)}
+      signalements={(signalementsBruts ?? []).map(x => ({ id: x.id as string, cashId: x.cash_entry_id as string | null, par: nomDe.get(x.user_id as string) ?? '', date: x.entry_date as string, message: x.message as string }))}
       clotures={(clotures ?? []).map(c => ({ mois: c.mois as string, cash: Number(c.cash_portail), depots: c.depots_banque == null ? null : Number(c.depots_banque), le: c.cloture_le as string }))}
       objectifsMois={objectifs}
       objectifsAnnee={annuels}

@@ -123,3 +123,21 @@ export async function enregistrerMaJournee(date: string, champs: Record<string, 
   }
   revalidatePath(setter ? '/setter' : '/closer'); revalidatePath('/objectifs'); revalidatePath('/dashboard')
 }
+
+/** Une fille signale une erreur sur une de ses ventes du jour, ou une vente qui n'est pas arrivée de GHL. */
+export async function signalerVente(date: string, cashEntryId: string | null, message: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date invalide')
+  const texte = message.trim().slice(0, 1000)
+  if (!texte) throw new Error('Écris ce qui ne va pas')
+  const db = createAdminClient()
+  if (cashEntryId) {
+    const { data: v } = await db.from('cash_entries').select('closed_by, set_by').eq('id', cashEntryId).maybeSingle()
+    if (!v || (v.closed_by !== user.id && v.set_by !== user.id)) throw new Error('Cette vente n’est pas à toi')
+  }
+  const { error } = await db.from('signalements_ventes').insert({ cash_entry_id: cashEntryId, user_id: user.id, entry_date: date, message: texte })
+  if (error) throw new Error(error.message)
+  revalidatePath('/cash'); revalidatePath('/closer'); revalidatePath('/setter')
+}

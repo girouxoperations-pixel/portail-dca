@@ -25,7 +25,7 @@ const CHAMPS = {
   ],
 } as const
 
-export default function SaisieJour({ role, date, valeurs, closes, confirme, rappel, base }: {
+export default function SaisieJour({ role, date, valeurs, closes, confirme, rappel, base, ventesDuJour }: {
   role: 'closer' | 'setter'
   date: string
   valeurs: Record<string, number>
@@ -33,6 +33,7 @@ export default function SaisieJour({ role, date, valeurs, closes, confirme, rapp
   confirme?: boolean
   rappel?: { date: string; libelle: string } | null   // dernier jour travaillé pas encore confirmé
   base?: string
+  ventesDuJour?: React.ReactNode   // « Mes ventes du jour », à vérifier
 }) {
   const router = useRouter()
   const [enCours, demarrer] = useTransition()
@@ -52,7 +53,7 @@ export default function SaisieJour({ role, date, valeurs, closes, confirme, rapp
         <div>
           <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Ma journée</h2>
           <p className="text-[13px] text-gray-500 first-letter:uppercase">
-            {titre} · <Zap size={12} className="inline -mt-0.5 text-[#ff9500]" /> se remplit tout seul depuis GHL toutes les 15 minutes. Complète ce qui manque ou corrige au besoin.
+            {titre} · <Zap size={12} className="inline -mt-0.5 text-[#ff9500]" /> se remplit tout seul depuis GHL toutes les 15 minutes. Complète ce qui manque, vérifie tes ventes, puis confirme ta journée.
           </p>
         </div>
         <button onClick={enregistrer} disabled={enCours || (!modifie && (confirme || etat === 'ok'))}
@@ -98,10 +99,11 @@ export default function SaisieJour({ role, date, valeurs, closes, confirme, rapp
               <p className="text-[12px] text-gray-500">Ventes</p>
               <p className="mt-2 text-center text-[26px] font-semibold leading-8 tabular-nums text-gray-900">{closes ?? 0}</p>
             </div>
-            <p className="mt-1 text-[11px] text-gray-400">Viennent de tes deals, rien à entrer</p>
+            <p className="mt-1 text-[11px] text-gray-400">Arrivent de GHL, détail ci-dessous</p>
           </div>
         )}
       </div>
+      {ventesDuJour}
     </section>
   )
 }

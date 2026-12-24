@@ -13,7 +13,7 @@ import { X, Lock, CircleAlert, ChevronDown, ExternalLink, Pencil, Undo2, Trash2 
 import { cn } from '@/lib/utils'
 import type { Sante } from '@/lib/sante'
 import {
-  detailEntree, creerCommissionManquante, ignorerVerification, donneesCloture, cloturerMois, rouvrirMois,
+  detailEntree, creerCommissionManquante, ignorerVerification, reglerSignalement, donneesCloture, cloturerMois, rouvrirMois,
   type DetailEntree, type DonneesCloture,
 } from '@/app/(portal)/cash/transactions'
 
@@ -59,10 +59,11 @@ const PASTILLE: Record<Type, { l: string; c: string }> = {
   remboursee: { l: 'Remboursée', c: 'bg-rose-50 text-rose-700' },
 }
 
-interface Verif { id: string; type: string; titre: string; detail: string; corriger?: 'commission' }
+interface Verif { id: string; type: string; titre: string; detail: string; corriger?: 'commission'; signalement?: string; sansVente?: boolean }
+export interface Signalement { id: string; cashId: string | null; par: string; date: string; message: string }
 
 export default function Transactions({
-  entrees, toutes, recurringIds, profileMap, provenance, payeIds, ignorees, clotures, snapshots, objectifsMois, objectifsAnnee,
+  entrees, toutes, recurringIds, profileMap, provenance, payeIds, ignorees, signalements = [], clotures, snapshots, objectifsMois, objectifsAnnee,
   isAdmin, onEdit, onRefund, onDelete, filtreActif, occurrences, onAnnulerRecu, moisFiges, sante, moisInitial,
 }: {
   entrees: EntreeTx[]                 // entrées filtrées (période, closer, setter, source, recherche)
@@ -72,6 +73,7 @@ export default function Transactions({
   provenance: Record<string, string>
   payeIds: string[]
   ignorees: string[]
+  signalements?: Signalement[]
   clotures: Cloture[]
   snapshots: Map<string, number>
   objectifsMois: Record<string, number>
@@ -149,6 +151,15 @@ export default function Transactions({
   // À vérifier (sur la période affichée)
   const verifs = useMemo(() => {
     const v: Verif[] = []
+    // Signalements des closers et setters : toujours affichés, peu importe la période
+    for (const s of signalements) {
+      const e = s.cashId ? toutes.find(x => x.id === s.cashId) : null
+      v.push({
+        id: s.cashId ?? s.id, type: 'signalement:' + s.id, signalement: s.id, sansVente: !s.cashId,
+        titre: s.cashId ? `${s.par.split(' ')[0]} signale une erreur : ${e?.client_name ?? 'vente'}` : `${s.par.split(' ')[0]} signale une vente manquante`,
+        detail: `« ${s.message} » · journée du ${dateC(s.date)}`,
+      })
+    }
     const vus = new Map<string, EntreeTx>()
     for (const e of vues) {
       const t = typeDe(e)
@@ -171,7 +182,7 @@ export default function Transactions({
     }
     return v
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vues, ign, payes, recurringIds, profileMap])
+  }, [vues, ign, payes, recurringIds, profileMap, signalements, toutes])
 
   const totalVue = lignes.reduce((t, l) => t + l.montant, 0)
   const resumeAlveo = vue === 'alveo' ? {
@@ -243,11 +254,13 @@ export default function Transactions({
               {verifs.map(v => (
                 <div key={v.id + v.type} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <div className="min-w-[220px] flex-1"><p className="text-[14px] font-medium text-gray-900">{v.titre}</p><p className="text-[12.5px] text-gray-500">{v.detail}</p></div>
-                  <button onClick={() => ouvrirId(v.id)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.08] hover:bg-gray-50">Ouvrir</button>
+                  {!v.sansVente && <button onClick={() => ouvrirId(v.id)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.08] hover:bg-gray-50">Ouvrir</button>}
                   {v.corriger === 'commission' && isAdmin && (
                     <button disabled={enCours} onClick={() => demarrer(async () => { await creerCommissionManquante(v.id); router.refresh() })} className="rounded-full bg-gray-900 px-3 py-1.5 text-[13px] font-medium text-white disabled:opacity-50">Créer la commission</button>
                   )}
-                  <button disabled={enCours} onClick={() => demarrer(async () => { await ignorerVerification(v.id, v.type); router.refresh() })} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-gray-500 hover:bg-gray-100">C&apos;est normal</button>
+                  {v.signalement
+                    ? <button disabled={enCours} onClick={() => demarrer(async () => { await reglerSignalement(v.signalement!); router.refresh() })} className="rounded-full bg-gray-900 px-3 py-1.5 text-[13px] font-medium text-white disabled:opacity-50">Réglé</button>
+                    : <button disabled={enCours} onClick={() => demarrer(async () => { await ignorerVerification(v.id, v.type); router.refresh() })} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-gray-500 hover:bg-gray-100">C&apos;est normal</button>}
                 </div>
               ))}
             </div>

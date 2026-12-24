@@ -175,3 +175,11 @@ export async function enregistrerObjectifAnnee(annee: number, cash: number) {
   if (error) throw new Error(error.message)
   revalidatePath('/cash')
 }
+
+/** La gestion règle un signalement envoyé par une closer ou une setter. */
+export async function reglerSignalement(id: string) {
+  const moi = await gestion()
+  const { error } = await createAdminClient().from('signalements_ventes').update({ regle_le: new Date().toISOString(), regle_par: moi.id }).eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/cash'); revalidatePath('/closer'); revalidatePath('/setter')
+}
