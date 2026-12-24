@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { X, Lock, CircleAlert, ChevronDown, ExternalLink, Pencil, Undo2, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { Sante } from '@/lib/sante'
 import {
   detailEntree, creerCommissionManquante, ignorerVerification, donneesCloture, cloturerMois, rouvrirMois,
   type DetailEntree, type DonneesCloture,
@@ -62,7 +63,7 @@ interface Verif { id: string; type: string; titre: string; detail: string; corri
 
 export default function Transactions({
   entrees, toutes, recurringIds, profileMap, provenance, payeIds, ignorees, clotures, snapshots, objectifsMois, objectifsAnnee,
-  isAdmin, onEdit, onRefund, onDelete, filtreActif, occurrences, onAnnulerRecu, moisFiges,
+  isAdmin, onEdit, onRefund, onDelete, filtreActif, occurrences, onAnnulerRecu, moisFiges, sante, moisInitial,
 }: {
   entrees: EntreeTx[]                 // entrées filtrées (période, closer, setter, source, recherche)
   toutes: EntreeTx[]                  // toutes les entrées (pour la clôture et les comparaisons)
@@ -83,11 +84,20 @@ export default function Transactions({
   occurrences: Record<string, string>
   onAnnulerRecu: (occId: string) => void
   moisFiges: { k: string; cash: number }[]
+  sante: Sante
+  moisInitial: string | null
 }) {
   const router = useRouter()
   const [vue, setVue] = useState<Vue>('ventes')
   const [groupe, setGroupe] = useState<Groupe>('mois')
   const [ouverte, setOuverte] = useState<EntreeTx | null>(null)
+  const [mois, setMoisEtat] = useState<string | null>(moisInitial)
+  const setMois = (m: string | null) => {
+    setMoisEtat(m)
+    try { const u = new URL(window.location.href); if (m) u.searchParams.set('mois', m); else u.searchParams.delete('mois'); window.history.replaceState(null, '', u) } catch { /* rien */ }
+  }
+  // Mois choisi : on montre seulement ses transactions (toutes, sans le filtre de dates)
+  const vues = useMemo(() => (mois ? toutes.filter(e => e.entry_date.slice(0, 7) === mois) : entrees), [mois, toutes, entrees])
   const [cloture, setCloture] = useState<string | null>(null)
   const [verifOuvert, setVerifOuvert] = useState(true)
   const [enCours, demarrer] = useTransition()
@@ -106,12 +116,12 @@ export default function Transactions({
 
   // Lignes de la vue
   const lignes = useMemo(() => {
-    const avec = entrees.map(e => ({ e, t: typeDe(e) }))
+    const avec = vues.map(e => ({ e, t: typeDe(e) }))
     if (vue === 'ventes') return avec.filter(x => x.t === 'vente' || x.t === 'remboursee').map(x => ({ ...x, montant: Number(x.e.montant_courant) || 0 }))
     if (vue === 'alveo') return avec.filter(x => x.t === 'financement' || x.t === 'alveo').map(x => ({ ...x, montant: x.t === 'alveo' ? Number(x.e.collected) : Number(x.e.montant_courant) }))
     return avec.filter(x => Number(x.e.collected) > 0 && x.t !== 'remboursee').map(x => ({ ...x, montant: Number(x.e.collected) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entrees, vue, recurringIds])
+  }, [vues, vue, recurringIds])
 
   // Groupes (jour, semaine ou mois)
   const groupes = useMemo(() => {
@@ -123,22 +133,24 @@ export default function Transactions({
 
   // Chiffres d'un mois (toutes les entrées, sans filtre) : nouvelles ventes, cash collecté
   const chiffresMois = (k: string) => {
-    let ventes = 0, nVentes = 0, cashVentes = 0, nRec = 0, cashRec = 0, cash = 0
+    let ventes = 0, nVentes = 0, cashVentes = 0, nRec = 0, cashRec = 0, cash = 0, alveo = 0, nRemb = 0, remb = 0
     for (const e of toutes) {
+      if (e.refunded_at?.slice(0, 7) === k) { nRemb++; remb += Number(e.montant_courant) || 0 }
       if (e.entry_date.slice(0, 7) !== k) continue
+      if (typeDe(e) === 'alveo') alveo += Number(e.collected) || 0
       const t = typeDe(e)
       if (t === 'vente' || t === 'financement') { ventes += Number(e.montant_courant) || 0; nVentes++; cashVentes += Number(e.collected) || 0 }
       if (t === 'recurrent') { nRec++; cashRec += Number(e.collected) || 0 }
       if (!e.is_refunded) cash += Number(e.collected) || 0
     }
-    return { ventes, nVentes, cashVentes, nRec, cashRec, cash: snapshots.get(k) ?? cash, cashDetail: cash }
+    return { ventes, nVentes, cashVentes, nRec, cashRec, alveo, nRemb, remb, cash: snapshots.get(k) ?? cash, cashDetail: cash }
   }
 
   // À vérifier (sur la période affichée)
   const verifs = useMemo(() => {
     const v: Verif[] = []
     const vus = new Map<string, EntreeTx>()
-    for (const e of entrees) {
+    for (const e of vues) {
       const t = typeDe(e)
       const ok = (type: string) => !ign.has(`${e.id}|${type}`)
       if (Number(e.collected) > 0 && !e.is_refunded) {
@@ -159,7 +171,7 @@ export default function Transactions({
     }
     return v
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entrees, ign, payes, recurringIds, profileMap])
+  }, [vues, ign, payes, recurringIds, profileMap])
 
   const totalVue = lignes.reduce((t, l) => t + l.montant, 0)
   const resumeAlveo = vue === 'alveo' ? {
@@ -172,6 +184,11 @@ export default function Transactions({
 
   return (
     <div className="space-y-6">
+      <BandeMois chiffresMois={chiffresMois} mois={mois} setMois={setMois} today={today} />
+      {mois && <ResumeMois k={mois} chiffres={chiffresMois(mois)} prec={chiffresMois(moisPrec(mois))} toutes={toutes} typeDe={typeDe}
+        profileMap={profileMap} sante={sante} objectif={objectifsMois[mois] ?? (objectifsAnnee[mois.slice(0, 4)] ? objectifsAnnee[mois.slice(0, 4)] / 12 : 0)}
+        cloture={clos.get(mois) ?? null} fige={snapshots.has(mois)} nbVerifs={verifs.length} />}
+
       {/* Choix de la vue et du regroupement */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-full bg-gray-100 p-1">
@@ -538,5 +555,142 @@ function FeuilleCloture({ mois, existante, onFermer }: { mois: string; existante
         {erreur && <p className="mt-3 text-[13px] text-rose-600">{erreur}</p>}
       </div>
     </div>
+  )
+}
+
+type Chiffres = { ventes: number; nVentes: number; cashVentes: number; nRec: number; cashRec: number; alveo: number; nRemb: number; remb: number; cash: number; cashDetail: number }
+const COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
+
+/** Bande des 12 derniers mois : une barre par mois (cash collecté), un clic choisit le mois. */
+function BandeMois({ chiffresMois, mois, setMois, today }: { chiffresMois: (k: string) => Chiffres; mois: string | null; setMois: (m: string | null) => void; today: string }) {
+  const liste = useMemo(() => {
+    const l: string[] = []
+    let k = today.slice(0, 7)
+    for (let i = 0; i < 12; i++) { l.unshift(k); k = moisPrec(k) }
+    return l.map(m => ({ k: m, cash: chiffresMois(m).cash }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, chiffresMois])
+  const max = Math.max(1, ...liste.map(m => m.cash))
+  const i = mois ? liste.findIndex(m => m.k === mois) : -1
+  useEffect(() => {
+    const f = (ev: KeyboardEvent) => {
+      const cible = ev.target as HTMLElement
+      if (!mois || ['INPUT', 'TEXTAREA', 'SELECT'].includes(cible?.tagName)) return
+      if (ev.key === 'ArrowLeft' && i > 0) setMois(liste[i - 1].k)
+      if (ev.key === 'ArrowRight' && i >= 0 && i < liste.length - 1) setMois(liste[i + 1].k)
+      if (ev.key === 'Escape') setMois(null)
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [mois, i, liste, setMois])
+  return (
+    <section className={cn(carte, 'p-5 sm:p-6')}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[17px] font-semibold text-gray-900">{mois ? nomMois(mois).replace(/^./, c => c.toUpperCase()) : 'Choisis un mois'}</h2>
+          <p className="text-[12.5px] text-gray-500">{mois ? 'Flèches ← → pour changer de mois, Échap pour revenir à toute la période.' : 'Cash collecté des 12 derniers mois. Clique sur un mois pour voir son résumé.'}</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button disabled={i <= 0} onClick={() => setMois(i > 0 ? liste[i - 1].k : liste[liste.length - 1].k)} className="rounded-full bg-gray-50 p-2 ring-1 ring-black/[0.06] disabled:opacity-30" aria-label="Mois précédent"><ChevronDown className="h-4 w-4 rotate-90" /></button>
+          <button disabled={i < 0 || i >= liste.length - 1} onClick={() => setMois(liste[i + 1].k)} className="rounded-full bg-gray-50 p-2 ring-1 ring-black/[0.06] disabled:opacity-30" aria-label="Mois suivant"><ChevronDown className="h-4 w-4 -rotate-90" /></button>
+          {mois && <button onClick={() => setMois(null)} className="rounded-full bg-gray-900 px-3.5 py-1.5 text-[12.5px] font-medium text-white">Toute la période</button>}
+        </div>
+      </div>
+      <div className="grid h-28 grid-cols-12 items-end gap-1.5 sm:gap-2.5">
+        {liste.map(m => {
+          const actif = m.k === mois
+          return (
+            <button key={m.k} onClick={() => setMois(actif ? null : m.k)} title={`${nomMois(m.k)} : ${argent(m.cash)}`} className="group flex h-full flex-col items-center justify-end gap-1.5">
+              <span className={cn('hidden text-[10.5px] tabular-nums sm:block', actif ? 'font-semibold text-gray-900' : 'text-transparent group-hover:text-gray-500')}>{Math.round(m.cash / 1000)} k</span>
+              <span className={cn('w-full rounded-t-[6px] transition-all', actif ? 'bg-violet-600' : mois ? 'bg-gray-200 group-hover:bg-violet-300' : 'bg-violet-200 group-hover:bg-violet-400')} style={{ height: `${Math.max(4, (m.cash / max) * 100)}%` }} />
+              <span className={cn('text-[11px]', actif ? 'font-semibold text-gray-900' : 'text-gray-500')}>{COURT[Number(m.k.slice(5, 7)) - 1]}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/** Résumé d'un mois : tout sur un seul écran. */
+function ResumeMois({ k, chiffres, prec, toutes, typeDe, profileMap, sante, objectif, cloture, fige, nbVerifs }: {
+  k: string; chiffres: Chiffres; prec: Chiffres; toutes: EntreeTx[]; typeDe: (e: EntreeTx) => Type; profileMap: Map<string, string>
+  sante: Sante; objectif: number; cloture: Cloture | null; fige: boolean; nbVerifs: number
+}) {
+  const ecart = (v: number, p: number) => (p ? (v - p) / p : null)
+  const tuiles = [
+    { l: 'Cash collecté', v: argent(chiffres.cash), d: ecart(chiffres.cash, prec.cash), s: null as string | null },
+    { l: `Nouvelles ventes · ${chiffres.nVentes}`, v: argent(chiffres.ventes), d: ecart(chiffres.ventes, prec.ventes), s: `${argent(chiffres.cashVentes)} encaissés` },
+    { l: `Récurrents · ${chiffres.nRec}`, v: argent(chiffres.cashRec), d: ecart(chiffres.cashRec, prec.cashRec), s: 'encaissés' },
+    { l: 'Dépôts Alveo', v: argent(chiffres.alveo), d: null, s: null },
+    { l: `Remboursements · ${chiffres.nRemb}`, v: argent(chiffres.remb), d: null, s: 'valeur des ventes remboursées', mauvais: true },
+  ]
+  // Classement du mois
+  const top = (role: 'closed_by' | 'set_by') => {
+    const m = new Map<string, number>()
+    for (const e of toutes) if (e.entry_date.slice(0, 7) === k && !e.is_refunded && e[role] && typeDe(e) !== 'alveo') m.set(e[role]!, (m.get(e[role]!) ?? 0) + Number(e.collected))
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+  }
+  // Taux du mois (onglet Santé)
+  const iS = sante.mois.indexOf(k)
+  const indic = new Map(sante.groupes.flatMap(g => g.indicateurs).map(x => [x.cle, x]))
+  const val = (cle: string) => { const x = indic.get(cle); return x && iS >= 0 ? x.serie[iS] : null }
+  const pctF = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)} %`)
+  const taux = [
+    { l: 'Taux de show', v: pctF(val('show')) },
+    { l: 'Taux de closing', v: pctF(val('close')) },
+    { l: 'Cash à la vente', v: pctF(val('avance')) },
+  ]
+  const pub = val('pub')
+  return (
+    <section className={cn(carte, 'space-y-6 p-5 sm:p-6')}>
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        {cloture ? <span className="flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-gray-600"><Lock className="h-3 w-3" /> Clôturé le {dateC(cloture.le)}</span>
+          : fige ? <span className="flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-gray-600"><Lock className="h-3 w-3" /> Montant figé</span>
+          : <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800">Pas encore clôturé</span>}
+        {nbVerifs > 0 && <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800">{nbVerifs} point{nbVerifs > 1 ? 's' : ''} à vérifier</span>}
+      </div>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] bg-gray-100 sm:grid-cols-5">
+        {tuiles.map(t => (
+          <div key={t.l} className="bg-white p-4">
+            <p className="text-[12px] text-gray-500">{t.l}</p>
+            <p className={cn('mt-0.5 text-[20px] font-semibold tabular-nums', t.mauvais && chiffres.nRemb ? 'text-rose-600' : 'text-gray-900')}>{t.v}</p>
+            {t.s && <p className="text-[11.5px] text-gray-400">{t.s}</p>}
+            {t.d !== null && <p className={cn('text-[11.5px] tabular-nums', t.d >= 0 ? 'text-emerald-700' : 'text-rose-600')}>{t.d >= 0 ? '▲' : '▼'} {Math.abs(Math.round(t.d * 100))} % vs {MOIS[Number(moisPrec(k).slice(5, 7)) - 1]}</p>}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div>
+          <p className="mb-2 text-[13px] font-semibold text-gray-900">Objectif du mois</p>
+          {objectif > 0 ? (
+            <>
+              <div className="h-2.5 rounded-full bg-gray-100"><div className={cn('h-2.5 rounded-full', chiffres.cash >= objectif ? 'bg-emerald-500' : 'bg-violet-500')} style={{ width: `${Math.min(100, (chiffres.cash / objectif) * 100)}%` }} /></div>
+              <p className="mt-1.5 text-[12.5px] tabular-nums text-gray-500">{Math.round((chiffres.cash / objectif) * 100)} % de {argent(objectif)}</p>
+            </>
+          ) : <p className="text-[12.5px] text-gray-400">Aucun objectif entré pour ce mois.</p>}
+          <p className="mb-2 mt-5 text-[13px] font-semibold text-gray-900">Taux du mois</p>
+          <div className="space-y-1.5">{taux.map(t => <div key={t.l} className="flex justify-between text-[13px]"><span className="text-gray-500">{t.l}</span><span className="font-medium tabular-nums text-gray-900">{t.v}</span></div>)}</div>
+        </div>
+        {([['Closers', top('closed_by')], ['Setters', top('set_by')]] as [string, [string, number][]][]).map(([titre, l]) => (
+          <div key={titre}>
+            <p className="mb-2 text-[13px] font-semibold text-gray-900">Meilleures {titre.toLowerCase()}</p>
+            {l.length ? l.map(([id, c], n) => (
+              <div key={id} className="flex items-center justify-between py-1.5 text-[13.5px]">
+                <span className="flex items-center gap-2"><span className="w-4 text-[12px] font-semibold text-gray-400">{n + 1}</span>{profileMap.get(id) ?? '—'}</span>
+                <span className="tabular-nums font-medium text-gray-900">{argent(c)}</span>
+              </div>
+            )) : <p className="text-[12.5px] text-gray-400">Pas de détail pour ce mois.</p>}
+          </div>
+        ))}
+      </div>
+      {pub !== null && pub > 0 && (
+        <div className="flex flex-wrap gap-6 border-t border-gray-100 pt-4 text-[13px]">
+          <span><span className="text-gray-500">Dépense pub </span><b className="font-semibold tabular-nums text-gray-900">{argent(pub)}</b></span>
+          <span><span className="text-gray-500">Coût par vente </span><b className="font-semibold tabular-nums text-gray-900">{val('cac') !== null ? argent(val('cac')!) : '—'}</b></span>
+          <span><span className="text-gray-500">Retour sur la pub </span><b className="font-semibold tabular-nums text-gray-900">{val('roas') !== null ? `${val('roas')!.toFixed(1)} x` : '—'}</b></span>
+        </div>
+      )}
+    </section>
   )
 }

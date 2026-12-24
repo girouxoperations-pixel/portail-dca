@@ -50,7 +50,25 @@ export default function Recherche({ roles }: { roles: string[] }) {
   const pages: Ligne[] = q.trim().length >= 2
     ? liensDe(roles).filter(l => norm(l.label).includes(norm(q.trim()))).slice(0, 4).map(l => ({ cle: l.href, titre: l.label, sous: 'Page', href: l.href, type: 'page' as const }))
     : []
+  // « novembre », « sept 2026 », « mars » → le résumé de ce mois dans Cash / Stats (le plus récent s'il n'y a pas d'année)
+  const MOIS_NOMS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre']
+  const moisTrouves: Ligne[] = (() => {
+    const t = norm(q.trim())
+    if (t.length < 3 || !(roles.includes('admin') || roles.includes('csm') || roles.includes('head_csm'))) return []
+    const an = t.match(/\b(20\d{2})\b/)?.[1]
+    const mot = t.replace(/\b20\d{2}\b/, '').trim()
+    if (mot.length < 3) return []
+    const i = MOIS_NOMS.findIndex(m => m.startsWith(mot))
+    if (i < 0) return []
+    const auj = new Date()
+    let annee = an ? Number(an) : auj.getFullYear()
+    if (!an && i > auj.getMonth()) annee--
+    const k = `${annee}-${String(i + 1).padStart(2, '0')}`
+    const nom = `${MOIS_NOMS[i] === 'fevrier' ? 'février' : MOIS_NOMS[i] === 'aout' ? 'août' : MOIS_NOMS[i] === 'decembre' ? 'décembre' : MOIS_NOMS[i]} ${annee}`
+    return [{ cle: 'mois' + k, titre: `Résumé de ${nom}`, sous: 'Cash / Stats', href: `/cash?mois=${k}`, type: 'page' as const }]
+  })()
   const lignes: Ligne[] = [
+    ...moisTrouves,
     ...res.clientes.map(c => ({
       cle: 'c' + c.nom, titre: c.nom, type: 'cliente' as const,
       sous: [c.email, c.sources.map(s => SOURCES[s] ?? s).join(' · ')].filter(Boolean).join(' — '),
