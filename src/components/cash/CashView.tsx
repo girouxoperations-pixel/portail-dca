@@ -23,6 +23,8 @@ import Modal from '@/components/ui/Modal'
 import SanteSection from '@/components/cash/SanteSection'
 import type { Sante } from '@/lib/sante'
 import Transactions, { type Cloture } from '@/components/cash/Transactions'
+import PrevisionView from '@/components/cash/PrevisionView'
+import type { Prevision } from '@/lib/prevision'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -80,6 +82,7 @@ interface Props {
   sante:            Sante
   provenance:       Record<string, string>
   moisInitial:      string | null
+  prevision:        Prevision
   payeIds:          string[]
   ignorees:         string[]
   clotures:         Cloture[]
@@ -1164,14 +1167,14 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, moisInitial, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, moisInitial, prevision, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
   const yearNow   = new Date().getFullYear()
   const monthNow  = new Date().getMonth()
 
-  const [tab, setTab]               = useState<'sante' | 'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total'>('entrees')
+  const [tab, setTab]               = useState<'sante' | 'entrees' | 'stats' | 'semaine' | 'pjour' | 'hebdo' | 'croissance' | 'total' | 'prevision'>('entrees')
   const [filterStart, setFilterStart] = useState(`${yearNow}-01-01`)
   const [filterEnd, setFilterEnd]     = useState(today)
   const [filterCloserId, setFilterCloserId] = useState('')
@@ -1639,13 +1642,13 @@ export default function CashView({
       {/* Onglets : Vue d'ensemble, Transactions, Publicité */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
-          <button className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', ['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour'].includes(tab) ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')} onClick={() => setTab('sante')}>Vue d&apos;ensemble</button>
+          <button className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', ['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour', 'prevision'].includes(tab) ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')} onClick={() => setTab('sante')}>Vue d&apos;ensemble</button>
           <button className={tabCls('entrees')} onClick={() => setTab('entrees')}>Transactions</button>
           <button className={tabCls('hebdo')} onClick={() => setTab('hebdo')}>Publicité</button>
         </div>
-        {['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour'].includes(tab) && (
+        {['sante', 'total', 'croissance', 'stats', 'semaine', 'pjour', 'prevision'].includes(tab) && (
           <div className="flex items-center gap-1 rounded-full bg-gray-100/70 p-1">
-            {([['sante', 'Santé'], ['total', 'Total'], ['croissance', 'Croissance'], ['stats', 'Équipe'], ['semaine', 'Par semaine'], ['pjour', 'Par jour']] as const).map(([t, l]) => (
+            {([['sante', 'Santé'], ['prevision', 'Prévision'], ['total', 'Total'], ['croissance', 'Croissance'], ['stats', 'Équipe'], ['semaine', 'Par semaine'], ['pjour', 'Par jour']] as const).map(([t, l]) => (
               <button key={t} onClick={() => setTab(t)} className={cn('rounded-full px-3 py-1 text-[12.5px] font-medium transition', tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{l}</button>
             ))}
           </div>
@@ -1787,6 +1790,7 @@ export default function CashView({
 
       {/* ── Tab Total (front + backend) ─────────────────────────── */}
       {tab === 'sante' && <SanteSection sante={sante} />}
+      {tab === 'prevision' && <PrevisionView p={prevision} isAdmin={isAdmin} />}
 
       {tab === 'total' && (
         <TotalSection
