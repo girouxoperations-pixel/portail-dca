@@ -114,11 +114,11 @@ export async function enregistrerMaJournee(date: string, champs: Record<string, 
   const { data: lignes } = await db.from(table).select('id, auto, created_by').eq('user_id', user.id).eq('entry_date', date).order('created_at', { ascending: true })
   const cible = (lignes ?? []).find(l => l.auto && !l.created_by) ?? (lignes ?? [])[0]
   if (cible) {
-    const { error } = await db.from(table).update(valeurs).eq('id', cible.id)
+    const { error } = await db.from(table).update({ ...valeurs, confirme_le: new Date().toISOString() }).eq('id', cible.id)
     if (error) throw new Error(error.message)
   } else {
     const base = setter ? {} : { closes: 0, cash_collected: 0, revenue: 0, scheduled_calls: 0, show_calls: 0, pitch_calls: 0 }
-    const { error } = await db.from(table).insert({ ...base, ...valeurs, user_id: user.id, entry_date: date, created_by: user.id })
+    const { error } = await db.from(table).insert({ ...base, ...valeurs, user_id: user.id, entry_date: date, created_by: user.id, confirme_le: new Date().toISOString() })
     if (error) throw new Error(error.message)
   }
   revalidatePath(setter ? '/setter' : '/closer'); revalidatePath('/objectifs'); revalidatePath('/dashboard')

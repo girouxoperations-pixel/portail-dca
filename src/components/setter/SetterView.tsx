@@ -343,7 +343,7 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
         titre="Mon Suivi Setting"
         subtitle={`Bienvenue, ${prenom} — activité et performance`}
         action={
-          tab === 'activite' ? (
+          tab === 'activite' && !tableauDeBord ? (
             <button
               onClick={() => setModalEntry('new')}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
@@ -365,12 +365,14 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
             Tableau de bord
           </button>
         )}
-        <button
-          onClick={() => setTab('activite')}
-          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
-        >
-          {tableauDeBord ? 'Historique' : 'Mon Activité'}
-        </button>
+        {!tableauDeBord && (
+          <button
+            onClick={() => setTab('activite')}
+            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+          >
+            Mon Activité
+          </button>
+        )}
         <button
           onClick={() => setTab('deals')}
           className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'deals' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
@@ -387,10 +389,12 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
         </button>
       </div>
 
-      <PeriodFilter
-        periode={periode} offset={offset} onChange={onPeriodChange}
-        customStart={customStart} customEnd={customEnd} onCustomRange={onCustomRange}
-      />
+      {tab !== 'tableau' && (
+        <PeriodFilter
+          periode={periode} offset={offset} onChange={onPeriodChange}
+          customStart={customStart} customEnd={customEnd} onCustomRange={onCustomRange}
+        />
+      )}
 
       {tab === 'tableau' && tableauDeBord}
 

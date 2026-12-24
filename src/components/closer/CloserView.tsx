@@ -68,7 +68,7 @@ const INPUT_CLS =
   'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
 
 const CHAMPS_APPELS = [
-  { name: 'scheduled_calls', label: 'Schedulés'  },
+  { name: 'scheduled_calls', label: 'RDV prévus'  },
   { name: 'show_calls',      label: 'Shows'      },
   { name: 'pitch_calls',     label: 'Pitches'    },
   { name: 'closes',          label: 'Closes'     },
@@ -851,7 +851,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
   const kpisPrev = useMemo(() => computeKpis(filtreesPrev), [filtreesPrev])
 
   const chartData = useMemo(() => [
-    { name: 'Schedulés', current: kpis.scheduled, prev: kpisPrev.scheduled },
+    { name: 'RDV prévus', current: kpis.scheduled, prev: kpisPrev.scheduled },
     { name: 'Shows',     current: kpis.shows,      prev: kpisPrev.shows      },
     { name: 'Pitches',   current: kpis.pitches,    prev: kpisPrev.pitches    },
     { name: 'Closes',    current: kpis.closes,     prev: kpisPrev.closes     },
@@ -881,7 +881,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
   }, [entrees])
 
   const funnelSteps = [
-    { label: 'Schedulés', value: kpis.scheduled, pct: 100,                                  convRate: 100 },
+    { label: 'RDV prévus', value: kpis.scheduled, pct: 100,                                  convRate: 100 },
     { label: 'Shows',     value: kpis.shows,     pct: pct(kpis.shows,   kpis.scheduled),    convRate: pct(kpis.shows,   kpis.scheduled) },
     { label: 'Pitches',   value: kpis.pitches,   pct: pct(kpis.pitches, kpis.scheduled),    convRate: pct(kpis.pitches, kpis.shows) },
     { label: 'Closes',    value: kpis.closes,    pct: pct(kpis.closes,  kpis.scheduled),    convRate: pct(kpis.closes,  kpis.pitches) },
@@ -934,7 +934,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
       <PageHeader
         titre="Mon Suivi Closing"
         subtitle={`Bienvenue, ${prenom} — activité et performance`}
-        action={tab !== 'followup' && tab !== 'tableau' ? (
+        action={tab !== 'followup' && tab !== 'tableau' && !(tableauDeBord && tab === 'activite') ? (
           <button
             onClick={() => tab === 'deals' ? setModalDeal(true) : setModalEntry('new')}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
@@ -948,7 +948,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
       {/* Tab switcher */}
       <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
         {tableauDeBord && <button className={tabCls('tableau')} onClick={() => setTab('tableau')}>Tableau de bord</button>}
-        <button className={tabCls('activite')}   onClick={() => setTab('activite')}>{tableauDeBord ? 'Historique' : 'Mon Activité'}</button>
+        {!tableauDeBord && <button className={tabCls('activite')}   onClick={() => setTab('activite')}>Mon Activité</button>}
         <button className={tabCls('deals')}      onClick={() => setTab('deals')}>
           Mes Deals
           {deals.length > 0 && <span className="ml-1.5 text-xs bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded-full">{deals.length}</span>}
@@ -970,7 +970,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
         </button>
       </div>
 
-      {tab !== 'followup' && (
+      {tab !== 'followup' && tab !== 'tableau' && (
         <PeriodFilter
           periode={periode} offset={offset} onChange={onPeriodChange}
           customStart={customStart} customEnd={customEnd} onCustomRange={onCustomRange}
@@ -986,15 +986,15 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Activité</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Schedulés"  value={kpis.scheduled}        icon={Phone}        color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} />
+                <MetricCard label="RDV prévus"  value={kpis.scheduled}        icon={Phone}        color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} />
                 <DeltaBadge current={kpis.scheduled} prev={kpisPrev.scheduled} />
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Show rate"  value={`${kpis.showRate} %`}  icon={TrendingUp}   color="blue"   sub={`${kpis.shows} / ${kpis.scheduled}`} />
+                <MetricCard label="Taux de présence"  value={`${kpis.showRate} %`}  icon={TrendingUp}   color="blue"   sub={`${kpis.shows} / ${kpis.scheduled}`} />
                 <DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Pitch rate" value={`${kpis.pitchRate} %`} icon={Target}       color="amber"  sub={`${kpis.pitches} / ${kpis.shows}`} />
+                <MetricCard label="Taux de pitch" value={`${kpis.pitchRate} %`} icon={Target}       color="amber"  sub={`${kpis.pitches} / ${kpis.shows}`} />
                 <DeltaBadge current={kpis.pitchRate} prev={kpisPrev.pitchRate} />
               </div>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">

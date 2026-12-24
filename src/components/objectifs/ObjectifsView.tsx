@@ -58,6 +58,7 @@ interface Props {
   base?:      string            // page où on se trouve (Objectifs, ou Mon suivi des closers et setters)
   integre?:   boolean           // affiché dans Mon suivi : pas de marge ni de grand titre
   saisie?:    React.ReactNode   // carte « Ma journée » (Mon suivi)
+  chiffres?:  React.ReactNode   // « Mes chiffres » : entonnoir, comparaisons, calendrier (Mon suivi)
   planJour?:  React.ReactNode   // « Mon plan » (Mon suivi)
   carriere?:  React.ReactNode   // « Ma carrière » : niveau et Club (Mon suivi)
 }
@@ -524,7 +525,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, planJour, carriere }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, chiffres, planJour, carriere }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -600,8 +601,9 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
         {choisie ? (
           <div className="space-y-10">
             {jeu && <SectionAnneaux blocs={blocs} role={choisie.role} action={jeu.action} />}
-            {planJour}
             {saisie}
+            {chiffres}
+            {planJour}
             {plan && (
               <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
                 <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">{isAdmin ? 'Sa semaine' : 'Ta semaine'}</h2>
