@@ -131,7 +131,7 @@ export async function chargerVueObjectifs({ userId, isAdmin, u, d }: { userId: s
       choisie.role === 'setter'
         ? allRows(db.from('setter_entries').select('entry_date, rdv_booked').eq('user_id', choisie.id))
         : Promise.resolve({ data: [] as { entry_date: string; rdv_booked: number | null }[] }),
-      db.from('plans_investissement').select('initial, mensuel, annees, debut').eq('user_id', choisie.id).maybeSingle(),
+      db.from('plans_investissement').select('initial, mensuel, annees, debut, taux, hausse, age, objectif').eq('user_id', choisie.id).maybeSingle(),
       db.from('investissements_reels').select('id, date, montant, note').eq('user_id', choisie.id).order('date', { ascending: false }),
     ])
     const annee = Number(ref.slice(0, 4))
@@ -151,7 +151,7 @@ export async function chargerVueObjectifs({ userId, isAdmin, u, d }: { userId: s
         })),
         rdvParJour: (tousRdv ?? []).map(r => ({ entry_date: r.entry_date, rdv: r.rdv_booked ?? 0 })),
       }),
-      plan: plan ? { initial: +plan.initial, mensuel: +plan.mensuel, annees: plan.annees, debut: plan.debut } : null,
+      plan: plan ? { initial: +plan.initial, mensuel: +plan.mensuel, annees: plan.annees, debut: plan.debut, taux: +(plan.taux ?? 0.1), hausse: +(plan.hausse ?? 0), age: plan.age ?? null, objectif: plan.objectif != null ? +plan.objectif : null } : null,
       investissements: (investis ?? []).map(x => ({ id: x.id, date: x.date, montant: +x.montant, note: x.note })),
       peutModifierPlan: choisie.id === user.id,
       paieMois: blocs.find(b => b.fenetre.periode === 'mois')?.reel.paie ?? 0,
