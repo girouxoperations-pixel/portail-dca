@@ -114,12 +114,30 @@ export async function enregistrerMaJournee(date: string, champs: Record<string, 
   const { data: lignes } = await db.from(table).select('id, auto, created_by').eq('user_id', user.id).eq('entry_date', date).order('created_at', { ascending: true })
   const cible = (lignes ?? []).find(l => l.auto && !l.created_by) ?? (lignes ?? [])[0]
   if (cible) {
-    const { error } = await db.from(table).update(valeurs).eq('id', cible.id)
+    const { error } = await db.from(table).update({ ...valeurs, confirme_le: new Date().toISOString() }).eq('id', cible.id)
     if (error) throw new Error(error.message)
   } else {
     const base = setter ? {} : { closes: 0, cash_collected: 0, revenue: 0, scheduled_calls: 0, show_calls: 0, pitch_calls: 0 }
-    const { error } = await db.from(table).insert({ ...base, ...valeurs, user_id: user.id, entry_date: date, created_by: user.id })
+    const { error } = await db.from(table).insert({ ...base, ...valeurs, user_id: user.id, entry_date: date, created_by: user.id, confirme_le: new Date().toISOString() })
     if (error) throw new Error(error.message)
   }
   revalidatePath(setter ? '/setter' : '/closer'); revalidatePath('/objectifs'); revalidatePath('/dashboard')
+}
+
+/** Une fille signale une erreur sur une de ses ventes du jour, ou une vente qui n'est pas arrivée de GHL. */
+export async function signalerVente(date: string, cashEntryId: string | null, message: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Non authentifiée')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date invalide')
+  const texte = message.trim().slice(0, 1000)
+  if (!texte) throw new Error('Écris ce qui ne va pas')
+  const db = createAdminClient()
+  if (cashEntryId) {
+    const { data: v } = await db.from('cash_entries').select('closed_by, set_by').eq('id', cashEntryId).maybeSingle()
+    if (!v || (v.closed_by !== user.id && v.set_by !== user.id)) throw new Error('Cette vente n’est pas à toi')
+  }
+  const { error } = await db.from('signalements_ventes').insert({ cash_entry_id: cashEntryId, user_id: user.id, entry_date: date, message: texte })
+  if (error) throw new Error(error.message)
+  revalidatePath('/cash'); revalidatePath('/closer'); revalidatePath('/setter')
 }

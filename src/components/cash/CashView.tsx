@@ -22,7 +22,7 @@ import TotalSection, { type BackendDealLite } from '@/components/cash/TotalSecti
 import Modal from '@/components/ui/Modal'
 import SanteSection from '@/components/cash/SanteSection'
 import type { Sante } from '@/lib/sante'
-import Transactions, { type Cloture } from '@/components/cash/Transactions'
+import Transactions, { type Cloture, type Signalement } from '@/components/cash/Transactions'
 import PrevisionView from '@/components/cash/PrevisionView'
 import type { Prevision } from '@/lib/prevision'
 
@@ -85,6 +85,7 @@ interface Props {
   prevision:        Prevision
   payeIds:          string[]
   ignorees:         string[]
+  signalements:     Signalement[]
   clotures:         Cloture[]
   objectifsMois:    Record<string, number>
   objectifsAnnee:   Record<string, number>
@@ -1167,7 +1168,7 @@ function StatsBlock({
 // ── Composant principal ───────────────────────────────────────────
 
 export default function CashView({
-  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, moisInitial, prevision, provenance, payeIds, ignorees, clotures, objectifsMois, objectifsAnnee,
+  entrees, closers, setters, allProfiles, csmMembers, isAdmin, recurringCashIds, recurringOccMap, perfs, csmClients, closerEntries, snapshots, backendDeals, sante, moisInitial, prevision, provenance, payeIds, ignorees, signalements, clotures, objectifsMois, objectifsAnnee,
 }: Props) {
   const router    = useRouter()
   const today     = new Date().toISOString().slice(0, 10)
@@ -1816,6 +1817,7 @@ export default function CashView({
           provenance={provenance}
           payeIds={payeIds}
           ignorees={ignorees}
+          signalements={signalements}
           clotures={clotures}
           snapshots={snapshotMap}
           objectifsMois={objectifsMois}
