@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { chargerPrevision } from '@/lib/prevision'
 import CashView from '@/components/cash/CashView'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { calculerSante } from '@/lib/sante'
@@ -162,6 +163,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
 
   return (
     <CashView
+      prevision={await chargerPrevision(db, todayQC(), new Map((snapshots ?? []).map(x => [x.month_key as string, Number(x.collected)])))}
       moisInitial={moisParam}
       provenance={provenance}
       payeIds={payeIds}

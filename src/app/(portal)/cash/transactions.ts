@@ -165,3 +165,13 @@ export async function rouvrirMois(mois: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/cash')
 }
+
+/** Objectif de cash collecté de l'entreprise pour une année. */
+export async function enregistrerObjectifAnnee(annee: number, cash: number) {
+  const moi = await gestion()
+  if (!moi.admin) throw new Error('Réservé aux admins')
+  if (!(annee > 2020 && annee < 2100) || !(cash > 0)) throw new Error('Montant invalide')
+  const { error } = await createAdminClient().from('objectifs_entreprise').upsert({ annee, cash, maj: new Date().toISOString() }, { onConflict: 'annee' })
+  if (error) throw new Error(error.message)
+  revalidatePath('/cash')
+}

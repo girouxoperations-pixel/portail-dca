@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { LogOut, Menu, X, Search } from 'lucide-react'
 import { ouvrirRecherche } from '@/components/portal/Recherche'
+import Alertes from '@/components/portal/Alertes'
 import { createClient } from '@/lib/supabase/client'
 import { NAV_SECTIONS, ESPACES, liensDe, estGestion, actif as estActif, type NavItem } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -115,6 +116,7 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
             <Search size={15} /> <span className="flex-1 text-left">Rechercher</span>
             <kbd className="rounded bg-white px-1.5 py-0.5 text-[10.5px] text-gray-400 ring-1 ring-black/[0.06]">⌘K</kbd>
           </button>
+          <div className="mb-3 -mt-1"><Alertes /></div>
           <ul className="space-y-0.5">
             {[...espaces.map(e => ({ cle: e.titre, label: e.titre, href: e.liens[0], icon: e.icon, on: e.liens.some(h => estActif(pathname, h)) })),
               ...horsEspaces.map(n => ({ cle: n.href, label: n.label, href: n.href, icon: n.icon, on: estActif(pathname, n.href) }))].map(x => {
@@ -133,6 +135,7 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
         </nav>
       ) : (
       <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
+        <Alertes />
         {sections.map(s => (
           <div key={s.titre}>
             <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-gray-400">{s.titre}</p>
