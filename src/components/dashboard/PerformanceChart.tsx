@@ -48,7 +48,7 @@ export default function PerformanceChart({
   )
 
   return (
-    <div className={cn('bg-white rounded-xl border border-gray-100 p-5 shadow-sm', className)}>
+    <div className={cn('rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5', className)}>
       {/* En-tête */}
       <div className="mb-5">
         <h3 className="text-sm font-semibold text-gray-900">{title}</h3>

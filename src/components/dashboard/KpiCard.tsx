@@ -37,7 +37,7 @@ export default function KpiCard({ title, value, icon: Icon, color, subtitle, tre
     'bg-gray-100 text-gray-500 ring-1 ring-gray-200'
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl p-5 flex flex-col gap-4 shadow-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className={cn('rounded-xl p-2.5', c.iconBg)}>
           <Icon size={18} className={c.iconText} />

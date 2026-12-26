@@ -43,7 +43,7 @@ function BonusPersonnel({ cashCollected, isMoisMode }: { cashCollected: number; 
   const maxReached = palier && !nextPalier
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-6">
       <div className="flex items-start justify-between gap-4 mb-5">
         <div>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
@@ -119,7 +119,7 @@ export default function CloserView({
       {/* Header */}
       <div className="flex flex-col gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">
             {isCurrentPeriod && isMoisMode ? `Bonjour, ${prenom} 👋` : periodLabel}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -149,8 +149,8 @@ export default function CloserView({
       {chartData.length > 1 && <TrendChart data={chartData} />}
 
       {/* Deals récents */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-900">Mes deals récents</h3>
         </div>
         {recentDeals.length === 0 ? (
@@ -161,7 +161,7 @@ export default function CloserView({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-3 text-left">Date</th>
                   <th className="px-4 py-3 text-left">Client</th>
                   <th className="px-4 py-3 text-right">Deal</th>

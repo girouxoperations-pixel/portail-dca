@@ -72,7 +72,7 @@ interface Props {
 // ── Styles ────────────────────────────────────────────────────────────
 
 const INPUT =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 // ── Modal — Nouveau deal ──────────────────────────────────────────────
 
@@ -188,7 +188,7 @@ function ModalNouveauDeal({ profiles, onClose }: {
             Annuler
           </button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
             {pending ? 'Création…' : 'Créer le deal'}
           </button>
         </div>
@@ -380,7 +380,7 @@ function OccurrenceRow({ occ, deal, profileMap, profiles, isAdmin }: {
   return (
     <>
       <tr className={cn(
-        'border-b border-gray-50 transition-colors',
+        'border-b border-gray-100 transition-colors',
         urgency === 'overdue' ? 'bg-violet-50/40'
         : urgency === 'today'   ? 'bg-violet-50/20'
         : occ.recu              ? 'bg-green-50/40'
@@ -536,7 +536,7 @@ function OccurrenceRow({ occ, deal, profileMap, profiles, isAdmin }: {
                   <button
                     onClick={handleMarquerExact}
                     disabled={pending}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
                   >
                     <CheckCircle2 size={12} />
                     {pending ? 'Enregistrement…' : `Reçu — ${dollar(occ.montant_attendu)}`}
@@ -564,7 +564,7 @@ function OccurrenceRow({ occ, deal, profileMap, profiles, isAdmin }: {
                     onClick={handleMarquerDiff}
                     disabled={pending || !soldeValid}
                     title={!soldeValid ? 'Complétez tous les versements (montant + date)' : undefined}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
                   >
                     <CheckCircle2 size={12} />
                     {pending ? 'Enregistrement…' : isPartial ? `Partiel + ${soldeLines.filter(l => l.date && Number(l.montant) > 0).length} solde${soldeLines.filter(l => l.date && Number(l.montant) > 0).length > 1 ? 's' : ''}` : 'Confirmer'}
@@ -658,7 +658,7 @@ function OccurrenceRow({ occ, deal, profileMap, profiles, isAdmin }: {
               <div className="flex justify-end gap-2 pt-1">
                 <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
                 <button type="submit" disabled={pending}
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
                   {pending ? 'Enregistrement…' : 'Sauvegarder'}
                 </button>
               </div>
@@ -822,7 +822,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
 
   return (
     <div className={cn(
-      'bg-white rounded-xl border shadow-sm overflow-hidden transition-all',
+      'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden transition-all',
       deal.actif ? 'border-gray-100' : 'border-gray-100 opacity-60',
     )}>
       <div className="px-5 py-4 flex items-center gap-4">
@@ -895,7 +895,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
           {deal.actif && hasNextVers && (
             <button
               onClick={() => setEncaisserOpen(v => !v)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors"
             >
               <CheckCircle2 size={11} />
               Versement {nextVersNum}
@@ -948,12 +948,12 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
             type="number" value={encaisserMontant}
             onChange={e => setEncaisserMontant(e.target.value)}
             min="0" step="0.01"
-            className="w-32 px-2.5 py-1.5 rounded-lg border border-violet-200 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+            className="w-32 px-2.5 py-1.5 rounded-[12px] border border-violet-200 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
           />
           <span className="text-sm text-gray-400">$</span>
           <button
             onClick={handleEncaisser} disabled={encaisserPending}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
           >
             <CheckCircle2 size={12} />
             {encaisserPending ? 'Enregistrement…' : 'Encaisser'}
@@ -973,7 +973,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
             onChange={e => setRaison(e.target.value)}
             placeholder="Raison de l'annulation (optionnel mais recommandé pour le track record)…"
             rows={2}
-            className="w-full px-3 py-2 rounded-lg border border-red-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400 resize-none"
+            className="w-full px-3 py-2 rounded-[12px] border border-red-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400 resize-none"
           />
           <div className="flex items-center gap-2">
             <button
@@ -984,7 +984,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
                 })
               }}
               disabled={annulerPending}
-              className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+              className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
             >
               {annulerPending ? 'Annulation…' : 'Confirmer l\'annulation'}
             </button>
@@ -1064,7 +1064,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
             <button type="submit" disabled={pending}
-              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
               {pending ? 'Enregistrement…' : 'Sauvegarder'}
             </button>
           </div>
@@ -1072,7 +1072,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
       )}
 
       {ouvert && (
-        <div className="border-t border-gray-50 overflow-x-auto">
+        <div className="border-t border-gray-100 overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-gray-50/80 text-gray-400 font-medium border-b border-gray-100">
@@ -1107,7 +1107,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
             </tfoot>
           </table>
           {deal.notes && (
-            <p className="px-5 py-2 text-[11px] text-gray-400 italic border-t border-gray-50">{deal.notes}</p>
+            <p className="px-5 py-2 text-[11px] text-gray-400 italic border-t border-gray-100">{deal.notes}</p>
           )}
         </div>
       )}
@@ -1248,14 +1248,14 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
           <div className="flex items-center gap-2">
             <button
               onClick={() => setImportOuvert(true)}
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-full transition-colors"
             >
               <Upload size={14} />
               Importer CSV
             </button>
             <button
               onClick={() => setModalOuvert(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-full transition-colors"
             >
               <Plus size={15} />
               Nouvelle entente
@@ -1272,7 +1272,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Rechercher une cliente…"
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
+          className="w-full pl-9 pr-3 py-2 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white"
         />
         {search && (
           <button
@@ -1300,7 +1300,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       )}
 
       {/* ── Filtres rapides ── */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full w-fit">
         {([
           { key: 'retard',    label: 'En retard',     count: enRetard.length      },
           { key: 'semaine',   label: 'Cette semaine',  count: occsSemaine.length   },
@@ -1337,7 +1337,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
 
       {/* ── Vue filtrée : En retard ── */}
       {filtre === 'retard' && (
-        <div className="bg-white rounded-xl border-2 border-red-200 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-2 border-red-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-red-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
@@ -1380,7 +1380,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
 
       {/* ── Vue filtrée : Cette semaine ── */}
       {filtre === 'semaine' && (
-        <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-amber-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-amber-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-amber-800">
               Cette semaine — {occsSemaine.length} versement{occsSemaine.length !== 1 ? 's' : ''}
@@ -1417,7 +1417,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
 
       {/* ── Vue filtrée : Ce mois ── */}
       {filtre === 'mois' && (
-        <div className="bg-white rounded-xl border border-violet-200 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-violet-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-violet-100 flex items-center justify-between">
             <h3 className="text-sm font-bold text-violet-800">
               À encaisser ce mois — {curMoisFilter.length} versement{curMoisFilter.length !== 1 ? 's' : ''}
@@ -1456,18 +1456,18 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       {filtre === 'par_mois' && (
         <div className="space-y-4">
           {/* Sélecteur de mois */}
-          <div className="bg-white rounded-xl border border-violet-100 shadow-sm p-4 flex items-center justify-between gap-4 flex-wrap">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-violet-100 p-4 flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => navMois(-1)}
-                className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
+                className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
               >
                 <ChevronLeft size={16} />
               </button>
               <span className="text-base font-bold text-gray-900 min-w-[160px] text-center">{moisLabel}</span>
               <button
                 onClick={() => navMois(+1)}
-                className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
+                className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
               >
                 <ChevronRight size={16} />
               </button>
@@ -1493,8 +1493,8 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
           </div>
 
           {/* Liste des clients */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-50">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-3 border-b border-gray-100">
               <h3 className="text-sm font-semibold text-gray-800">
                 Clients récurrents — {moisLabel}
               </h3>
@@ -1536,7 +1536,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
 
       {/* ── Vue complète (filtre = tout) ── */}
       {filtre === 'tout' && enRetard.length > 0 && (
-        <div className="bg-white rounded-xl border-2 border-violet-200 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-2 border-violet-200 overflow-hidden">
           <div className="px-5 py-4 border-b border-violet-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-2 h-2 rounded-full bg-violet-600 animate-pulse" />
@@ -1583,18 +1583,18 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       {/* ── Vue complète : navigation mois + deals ── */}
       {filtre === 'tout' && <>
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center justify-between gap-4 flex-wrap">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navMois(-1)}
-            className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
+            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
           >
             <ChevronLeft size={16} />
           </button>
           <span className="text-base font-bold text-gray-900 min-w-[160px] text-center">{moisLabel}</span>
           <button
             onClick={() => navMois(+1)}
-            className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
+            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors"
           >
             <ChevronRight size={16} />
           </button>
@@ -1613,8 +1613,8 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       </div>
 
       {/* ── À encaisser ce mois ── */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-900">
             À encaisser — {moisLabel}
           </h3>
@@ -1681,11 +1681,11 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
         </div>
 
         {actifsDeals.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-10 text-center">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-5 py-10 text-center">
             <p className="text-sm text-gray-400">Aucun deal actif</p>
           </div>
         ) : tableView ? (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
