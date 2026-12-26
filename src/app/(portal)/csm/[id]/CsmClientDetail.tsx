@@ -170,13 +170,13 @@ function NotesEditor({ value, onSave }: { value: string | null; onSave: (v: stri
         value={val}
         onChange={e => setVal(e.target.value)}
         rows={4}
-        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
+        className="w-full text-sm border border-black/[0.1] rounded-[12px] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
       />
       <div className="flex gap-2">
-        <button onClick={save} disabled={pending} className="text-xs bg-violet-600 text-white px-3 py-1.5 rounded-lg hover:bg-violet-700">
+        <button onClick={save} disabled={pending} className="text-xs bg-violet-600 text-white px-3 py-1.5 rounded-full hover:bg-violet-700">
           Enregistrer
         </button>
-        <button onClick={() => setEditing(false)} className="text-xs text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100">
+        <button onClick={() => setEditing(false)} className="text-xs text-gray-500 px-3 py-1.5 rounded-full hover:bg-gray-100">
           Annuler
         </button>
       </div>
@@ -227,10 +227,10 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
       </Link>
 
       {/* Header */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{c.name}</h1>
+            <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">{c.name}</h1>
             <p className="text-sm text-gray-500 mt-0.5">
               Inscrite le {formatDate(c.enrollment_date)} · <strong>J+{dayN}</strong>
               {c.payment_type && <span className="ml-2 text-xs uppercase bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{c.payment_type}</span>}
@@ -240,7 +240,7 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
           <select
             defaultValue={c.status}
             onChange={e => startTransition(() => { updateStatus(c.id, e.target.value) })}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="text-sm border border-black/[0.1] rounded-[12px] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
           >
             {STATUS_OPTIONS.map(o => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -350,7 +350,7 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
       </div>
 
       {/* Milestones */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 space-y-4">
         <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide flex items-center gap-2">
           <Shield size={14} />
           Certifications &amp; Jalons
@@ -401,7 +401,7 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
 
       {/* Suivi client (client_followups) */}
       {followup && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
           <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide flex items-center gap-2 mb-3">
             <Phone size={14} />
             Suivi closer — 3 textos
@@ -442,7 +442,7 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
       )}
 
       {/* Notes */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
         <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide flex items-center gap-2 mb-3">
           <MessageSquare size={14} />
           Notes générales
@@ -507,7 +507,7 @@ function MeetingNotes({ clientId, num, notes }: { clientId: string; num: 1|2|3|4
         value={val}
         onChange={e => setVal(e.target.value)}
         rows={3}
-        className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-none"
+        className="w-full text-xs border border-black/[0.1] rounded-[12px] px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-none"
       />
       <div className="flex gap-2">
         <button onClick={save} disabled={pending} className="text-xs bg-violet-600 text-white px-2.5 py-1 rounded hover:bg-violet-700">Enregistrer</button>

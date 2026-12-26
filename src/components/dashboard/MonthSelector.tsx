@@ -11,7 +11,7 @@ export default function MonthSelector({ options, selected }: { options: MonthOpt
           key={o.key}
           href={`/dashboard?mois=${o.key}`}
           className={cn(
-            'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
+            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap',
             o.key === selected
               ? 'bg-violet-600 text-white shadow-sm'
               : 'bg-white border border-gray-200 text-gray-600 hover:border-violet-300 hover:text-violet-700',

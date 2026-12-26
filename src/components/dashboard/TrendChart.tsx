@@ -28,7 +28,7 @@ function CustomTooltip({ active, payload, label }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white border border-gray-200 shadow-lg rounded-xl px-4 py-3 text-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-lg px-4 py-3 text-sm">
       <p className="font-semibold text-gray-700 mb-2">{label}</p>
       {payload.map(p => (
         <div key={p.dataKey} className="flex items-center justify-between gap-6">
@@ -52,7 +52,7 @@ export default function TrendChart({ data, weeklyData }: Props) {
   if (active.length === 0) return null
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl overflow-hidden shadow-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
         <div>
           <h3 className="text-sm font-semibold text-gray-900">Tendance</h3>

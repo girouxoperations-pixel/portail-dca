@@ -224,7 +224,7 @@ function OccRow({ occ, onPerdu }: { occ: RecurrentsOcc; onPerdu?: () => void }) 
               <button
                 onClick={handleCancelDeal}
                 disabled={cancelPending}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
               >
                 <XCircle size={11} />
                 {cancelPending ? '…' : 'Confirmer annulation'}
@@ -239,7 +239,7 @@ function OccRow({ occ, onPerdu }: { occ: RecurrentsOcc; onPerdu?: () => void }) 
           <div className="flex flex-col items-end gap-1">
             <button
               disabled={pending} onClick={handleMarquerExact}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-colors disabled:opacity-50"
             >
               {pending ? '…' : <><CheckCircle2 size={11} /> Reçu — {dollar(occ.montant_attendu)}</>}
             </button>
@@ -263,7 +263,7 @@ function OccRow({ occ, onPerdu }: { occ: RecurrentsOcc; onPerdu?: () => void }) 
             <button
               onClick={handleMarquerDiff}
               disabled={pending || !soldeValid}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-violet-600 hover:bg-violet-700 text-white transition-colors disabled:opacity-50"
             >
               <CheckCircle2 size={11} />
               {pending ? '…' : isPartial ? `Partiel + ${soldeLines.filter(l => l.date && Number(l.montant) > 0).length} solde${soldeLines.filter(l => l.date && Number(l.montant) > 0).length > 1 ? 's' : ''}` : 'Confirmer'}
@@ -345,10 +345,10 @@ function PerduRow({ deal }: { deal: PerduDeal }) {
             value={val}
             onChange={e => setVal(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setEditing(false) }}
-            className="flex-1 text-xs px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400"
+            className="flex-1 text-xs px-2 py-1 border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-gray-400"
             placeholder="Ajouter une note…"
           />
-          <button onClick={handleSave} disabled={pending} className="text-xs px-2 py-1 bg-gray-700 text-white rounded-lg disabled:opacity-50">✓</button>
+          <button onClick={handleSave} disabled={pending} className="text-xs px-2 py-1 bg-gray-700 text-white rounded-full disabled:opacity-50">✓</button>
           <button onClick={() => setEditing(false)} className="text-xs px-2 py-1 bg-gray-100 text-gray-500 rounded-lg">✕</button>
         </div>
       ) : (
@@ -463,7 +463,7 @@ export default function RecurrentsHealthSection({ occsAujourdhui, occsRetard, oc
                 </div>
                 <ChevronRight size={12} className={cn('text-gray-400 transition-transform', isOpen && 'rotate-90')} />
               </div>
-              <p className={cn('text-2xl font-bold tabular-nums tracking-tight', card.amtCls)}>
+              <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', card.amtCls)}>
                 {card.count === 0 ? '—' : dollar(card.amount)}
               </p>
               <p className="text-xs text-gray-400 mt-1">{card.sub(card.count)}</p>
@@ -486,7 +486,7 @@ export default function RecurrentsHealthSection({ occsAujourdhui, occsRetard, oc
             </div>
             <ChevronRight size={12} className={cn('text-gray-400 transition-transform', showPerdus && 'rotate-90')} />
           </div>
-          <p className={cn('text-2xl font-bold tabular-nums tracking-tight', perduDeals.length > 0 ? 'text-gray-700' : 'text-gray-300')}>
+          <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', perduDeals.length > 0 ? 'text-gray-700' : 'text-gray-300')}>
             {perduDeals.length === 0 ? '—' : dollar(perduDeals.reduce((s, d) => s + d.montant_mensuel, 0))}
           </p>
           <p className="text-xs text-gray-400 mt-1">{perduDeals.length} récurrent{perduDeals.length !== 1 ? 's' : ''} perdu{perduDeals.length !== 1 ? 's' : ''}</p>

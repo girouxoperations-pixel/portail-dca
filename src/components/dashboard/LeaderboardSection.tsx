@@ -51,9 +51,9 @@ export default function LeaderboardSection({ leaderboard }: { leaderboard: Recor
   }
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl overflow-hidden shadow-sm h-full flex flex-col">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden h-full flex flex-col">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Leaderboard</p>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Classement</p>
         <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
           {TABS.map(t => (
             <button

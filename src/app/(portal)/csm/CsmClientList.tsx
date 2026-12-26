@@ -74,7 +74,7 @@ function EditableOnboardingCell({ clientId, date }: {
         {date ? formatDate(date) : <span className="opacity-50">+ date</span>}
       </button>
       {open && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg p-3 w-48 text-left">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1 shadow-lg p-3 w-48 text-left">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-gray-700">Onboarding</p>
             <button onClick={() => setOpen(false)} className="text-gray-300 hover:text-gray-500"><X size={12} /></button>
@@ -83,12 +83,12 @@ function EditableOnboardingCell({ clientId, date }: {
             type="date"
             value={val}
             onChange={e => setVal(e.target.value)}
-            className="w-full px-2 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 mb-2"
+            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500 mb-2"
           />
           <button
             onClick={handleSave}
             disabled={pending}
-            className="w-full py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+            className="w-full py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
           >
             {pending ? '…' : 'Sauvegarder'}
           </button>
@@ -153,7 +153,7 @@ function EditableMCell({ clientId, num, date, missed, cancelled }: {
       </button>
 
       {open && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg p-3 w-52 text-left">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1 shadow-lg p-3 w-52 text-left">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-gray-700">M{num} — Date</p>
             <button onClick={() => setOpen(false)} className="text-gray-300 hover:text-gray-500"><X size={12} /></button>
@@ -162,13 +162,13 @@ function EditableMCell({ clientId, num, date, missed, cancelled }: {
             type="date"
             value={val}
             onChange={e => setVal(e.target.value)}
-            className="w-full px-2 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 mb-2"
+            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500 mb-2"
           />
           <div className="flex gap-1.5">
             <button
               onClick={handleSave}
               disabled={pendingM}
-              className="flex-1 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+              className="flex-1 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
             >
               {pendingM ? '…' : 'Sauvegarder'}
             </button>
@@ -200,7 +200,7 @@ function TextDoneButton({ clientId, field }: { clientId: string; field: 'j7'|'j2
     <button
       onClick={() => start(async () => toggleText(clientId, field, true))}
       disabled={pending}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-100 text-green-700 hover:bg-green-200 transition-colors disabled:opacity-50"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 hover:bg-green-200 transition-colors disabled:opacity-50"
     >
       <CheckCircle2 size={12} />
       Fait
@@ -293,7 +293,7 @@ function EmailCell({ clientId, avis }: { clientId: string; avis: EmailAvis | nul
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="fixed z-50 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden w-40"
+            className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] fixed z-50 shadow-lg overflow-hidden w-40"
             style={{ top: pos.top, left: pos.left, transform: 'translateX(-50%)' }}
           >
             <button
@@ -392,7 +392,7 @@ function StatusCell({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="fixed z-50 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden w-40 text-left"
+            className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] fixed z-50 shadow-lg overflow-hidden w-40 text-left"
             style={{ top: pos.top, left: pos.left, transform: 'translateX(-50%)' }}
           >
             {(['active', 'paused', 'eval_failed', 'dropped'] as const).map(key => (
@@ -675,7 +675,7 @@ function TasksPanel({
   function Section({ label, items, cls }: { label: string; items: CsmTask[]; cls: string }) {
     if (items.length === 0) return null
     return (
-      <div className={cn('bg-white rounded-xl border shadow-sm overflow-hidden', cls)}>
+      <div className={cn('rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden', cls)}>
         <div className="px-4 py-3 border-b flex items-center gap-2">
           <span className="text-sm font-bold text-gray-900">{label}</span>
           <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">{items.length}</span>
@@ -698,20 +698,20 @@ function TasksPanel({
         <button
           onClick={handleRefresh}
           disabled={refreshing}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-200 rounded-full hover:bg-blue-50 transition-colors disabled:opacity-50"
         >
           <ListTodo size={12} /> {refreshing ? 'Génération…' : 'Tâches virement'}
         </button>
         <button
           onClick={() => onAdd()}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-lg hover:bg-violet-50 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-full hover:bg-violet-50 transition-colors"
         >
           <Plus size={12} /> Nouvelle tâche
         </button>
       </div>
 
       {isEmpty && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm py-12 text-center text-sm text-gray-400">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] py-12 text-center text-sm text-gray-400">
           Aucune tâche pour le moment
         </div>
       )}
@@ -742,7 +742,7 @@ function TasksPanel({
             {showDone ? 'Masquer' : 'Voir'} les tâches complétées ({done.length})
           </button>
           {showDone && (
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
               <div className="divide-y divide-gray-50">
                 {done.map(t => <TaskRow key={t.id} task={t} />)}
               </div>
@@ -777,9 +777,9 @@ function NotesPerduCell({ dealId, initialNotes }: { dealId: string; initialNotes
             value={val}
             onChange={e => setVal(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setEditing(false) }}
-            className="flex-1 text-xs px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400"
+            className="flex-1 text-xs px-2 py-1 border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-red-400"
           />
-          <button onClick={handleSave} disabled={pending} className="text-xs px-2 py-1 bg-red-600 text-white rounded-lg disabled:opacity-50">✓</button>
+          <button onClick={handleSave} disabled={pending} className="text-xs px-2 py-1 bg-red-600 text-white rounded-full disabled:opacity-50">✓</button>
           <button onClick={() => setEditing(false)} className="text-xs px-2 py-1 bg-gray-100 text-gray-500 rounded-lg">✕</button>
         </div>
       </td>
@@ -810,7 +810,7 @@ function PerdusPanel({
 
   if (visible.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 p-10 text-center">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-10 text-center">
         <p className="text-sm text-gray-400">Aucun récurrent perdu pour l&apos;instant.</p>
       </div>
     )
@@ -970,7 +970,7 @@ function CsmDashboard({
   if (csmMembers.length === 0) return null
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-gray-900">Performance CSM</p>
@@ -1059,7 +1059,7 @@ function CsmDashboard({
                         )}
                       </div>
                       <div className="flex items-baseline gap-1.5 mb-1">
-                        <span className={cn('text-2xl font-bold tabular-nums', row.color)}>{count}</span>
+                        <span className={cn('text-[26px] font-semibold tabular-nums tracking-tight', row.color)}>{count}</span>
                         {row.goal > 0 && <span className="text-xs text-gray-400">/ {row.goal}</span>}
                       </div>
                       {row.goal > 0 && (
@@ -1352,7 +1352,7 @@ export default function CsmClientList({
     <div className="p-4 sm:p-6 max-w-full mx-auto space-y-5 min-h-screen bg-gray-50">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Suivi CSM</h1>
+        <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Suivi CSM</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           Progression cliente — 8 touchpoints · 4 post-M3
         </p>
@@ -1371,19 +1371,19 @@ export default function CsmClientList({
 
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
           <div className="flex items-center gap-2 mb-1">
             <Users size={14} className="text-violet-500" />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Actives</p>
           </div>
-          <p className="text-2xl font-bold text-gray-900 tabular-nums">{active}</p>
+          <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{active}</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
           <div className="flex items-center gap-2 mb-1">
             <Shield size={14} className="text-purple-500" />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Cert. Closer</p>
           </div>
-          <p className="text-2xl font-bold text-gray-900 tabular-nums">{certCloser}</p>
+          <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{certCloser}</p>
         </div>
         <div
           className={cn(
@@ -1397,7 +1397,7 @@ export default function CsmClientList({
             <AlertCircle size={14} className={overdue > 0 ? 'text-amber-500' : 'text-gray-300'} />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Textes à faire</p>
           </div>
-          <p className={cn('text-2xl font-bold tabular-nums', overdue > 0 ? 'text-amber-600' : 'text-gray-300')}>
+          <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', overdue > 0 ? 'text-amber-600' : 'text-gray-300')}>
             {overdue > 0 ? overdue : '—'}
           </p>
           {overdue > 0 && <p className="text-[10px] text-amber-400 mt-0.5">textos à envoyer</p>}
@@ -1413,7 +1413,7 @@ export default function CsmClientList({
             <Clock size={14} className={meetingsToday > 0 ? 'text-violet-500' : 'text-gray-300'} />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Meeting du jour</p>
           </div>
-          <p className={cn('text-2xl font-bold tabular-nums', meetingsToday > 0 ? 'text-violet-600' : 'text-gray-300')}>
+          <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', meetingsToday > 0 ? 'text-violet-600' : 'text-gray-300')}>
             {meetingsToday > 0 ? meetingsToday : '—'}
           </p>
           {meetingsToday > 0 && (
@@ -1432,7 +1432,7 @@ export default function CsmClientList({
             <ListTodo size={14} className={tasksDueCount > 0 ? 'text-blue-500' : 'text-gray-300'} />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Tâches</p>
           </div>
-          <p className={cn('text-2xl font-bold tabular-nums', tasksDueCount > 0 ? 'text-blue-600' : 'text-gray-300')}>
+          <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', tasksDueCount > 0 ? 'text-blue-600' : 'text-gray-300')}>
             {tasksDueCount > 0 ? tasksDueCount : '—'}
           </p>
           {tasksDueCount > 0 && <p className="text-[10px] text-blue-400 mt-0.5">à faire aujourd&apos;hui ou en retard</p>}
@@ -1448,14 +1448,14 @@ export default function CsmClientList({
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher une cliente…"
-            className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="w-full pl-9 pr-3 py-1.5 text-sm border border-black/[0.1] rounded-[12px] bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
           />
         </div>
         {canSeeAll && csmMembers.length > 0 && (
           <select
             value={csmFilter}
             onChange={e => setCsmFilter(e.target.value)}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 text-gray-600"
+            className="px-3 py-1.5 text-sm border border-black/[0.1] rounded-[12px] bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 text-gray-600"
           >
             <option value="tous">Toutes les CSM</option>
             {csmMembers.map(m => (
@@ -1487,19 +1487,19 @@ export default function CsmClientList({
           <span className="text-xs text-gray-400">{filtered.length} cliente{filtered.length !== 1 ? 's' : ''}</span>
           <button
             onClick={() => openTaskModal()}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-200 rounded-full hover:bg-blue-50 transition-colors"
           >
             <ListTodo size={12} /> Tâche
           </button>
           <button
             onClick={openAjout}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-lg hover:bg-violet-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-full hover:bg-violet-50 transition-colors"
           >
             <Plus size={12} /> Ajouter
           </button>
           <Link
             href="/csm/import"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-lg hover:bg-violet-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-600 border border-violet-200 rounded-full hover:bg-violet-50 transition-colors"
           >
             <Upload size={12} /> Import CSV
           </Link>
@@ -1509,7 +1509,7 @@ export default function CsmClientList({
         {/* Modal ajout cliente */}
         {ajoutMode !== null && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
+            <div className="bg-white rounded-[22px] shadow-xl w-full max-w-md">
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                 <h2 className="text-sm font-semibold text-gray-900">
                   {ajoutMode === 'choice'   ? 'Ajouter une cliente' :
@@ -1555,7 +1555,7 @@ export default function CsmClientList({
                         value={existingSearch}
                         onChange={e => setExistingSearch(e.target.value)}
                         placeholder="Rechercher une cliente…"
-                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500"
+                        className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500"
                       />
                       <div className="max-h-60 overflow-y-auto divide-y divide-gray-50 border border-gray-100 rounded-lg">
                         {availableClients
@@ -1588,11 +1588,11 @@ export default function CsmClientList({
                         <div className="flex flex-col gap-1.5">
                           <label className="text-xs font-medium text-gray-600">Date d&apos;inscription *</label>
                           <input name="enrollment_date" type="date" required defaultValue={selectedExisting.entryDate}
-                            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                            className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500" />
                         </div>
                         <div className="flex flex-col gap-1.5">
                           <label className="text-xs font-medium text-gray-600">Type de paiement</label>
-                          <select name="payment_type" className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500">
+                          <select name="payment_type" className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500">
                             <option value="pif">PIF</option>
                             <option value="financement">Financement</option>
                             <option value="2-vers">2 versements</option>
@@ -1603,7 +1603,7 @@ export default function CsmClientList({
                       {canSeeAll && csmMembers.length > 0 ? (
                         <div className="flex flex-col gap-1.5">
                           <label className="text-xs font-medium text-gray-600">CSM responsable</label>
-                          <select name="csm_id" className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500">
+                          <select name="csm_id" className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500">
                             <option value="">— Non assignée —</option>
                             {csmMembers.map(m => <option key={m.id} value={m.id}>{m.full_name ?? m.id}</option>)}
                           </select>
@@ -1613,7 +1613,7 @@ export default function CsmClientList({
                       )}
                       <div className="flex justify-end gap-2 pt-2">
                         <button type="button" onClick={closeAjout} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">Annuler</button>
-                        <button type="submit" disabled={ajoutPending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+                        <button type="submit" disabled={ajoutPending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
                           {ajoutPending ? 'Ajout…' : 'Ajouter'}
                         </button>
                       </div>
@@ -1628,17 +1628,17 @@ export default function CsmClientList({
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-medium text-gray-600">Nom de la cliente *</label>
                     <input name="name" required placeholder="Prénom Nom"
-                      className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                      className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-medium text-gray-600">Date d&apos;inscription *</label>
                       <input name="enrollment_date" type="date" required defaultValue={todayStr}
-                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                        className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500" />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-medium text-gray-600">Type de paiement</label>
-                      <select name="payment_type" className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500">
+                      <select name="payment_type" className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500">
                         <option value="pif">PIF</option>
                         <option value="financement">Financement</option>
                         <option value="2-vers">2 versements</option>
@@ -1650,18 +1650,18 @@ export default function CsmClientList({
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-medium text-gray-600">Téléphone</label>
                       <input name="phone" type="tel" placeholder="+1 (514) 000-0000"
-                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                        className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500" />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-medium text-gray-600">Email</label>
                       <input name="email" type="email" placeholder="cliente@exemple.com"
-                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                        className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500" />
                     </div>
                   </div>
                   {canSeeAll && csmMembers.length > 0 ? (
                     <div className="flex flex-col gap-1.5">
                       <label className="text-xs font-medium text-gray-600">CSM responsable</label>
-                      <select name="csm_id" className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500">
+                      <select name="csm_id" className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-violet-500">
                         <option value="">— Non assignée —</option>
                         {csmMembers.map(m => <option key={m.id} value={m.id}>{m.full_name ?? m.id}</option>)}
                       </select>
@@ -1673,7 +1673,7 @@ export default function CsmClientList({
                     <button type="button" onClick={() => setAjoutMode('choice')} className="text-xs text-gray-400 hover:text-gray-600">← Retour</button>
                     <div className="flex gap-2">
                       <button type="button" onClick={closeAjout} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">Annuler</button>
-                      <button type="submit" disabled={ajoutPending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+                      <button type="submit" disabled={ajoutPending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
                         {ajoutPending ? 'Ajout…' : 'Ajouter'}
                       </button>
                     </div>
@@ -1688,7 +1688,7 @@ export default function CsmClientList({
       {/* Modal remboursement */}
       {refundTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm">
+          <div className="bg-white rounded-[22px] shadow-xl w-full max-w-sm">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <h2 className="text-sm font-semibold text-gray-900">Confirmer le remboursement</h2>
               <button onClick={closeRefundModal} className="text-gray-300 hover:text-gray-500"><X size={16} /></button>
@@ -1711,7 +1711,7 @@ export default function CsmClientList({
                   onChange={e => setRefundMontant(e.target.value)}
                   placeholder="ex. 3000"
                   required
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400"
+                  className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-red-400"
                 />
               </div>
               {refundMontant && parseFloat(refundMontant) > 0 && (
@@ -1725,7 +1725,7 @@ export default function CsmClientList({
                 <button
                   type="submit"
                   disabled={refundPending || !refundMontant || parseFloat(refundMontant) <= 0}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
                 >
                   {refundPending ? 'En cours…' : 'Confirmer le remboursement'}
                 </button>
@@ -1768,7 +1768,7 @@ export default function CsmClientList({
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         {filtered.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-12">Aucune cliente trouvée</p>
         ) : (
@@ -1829,7 +1829,7 @@ export default function CsmClientList({
                       )}
                     >
                       {/* Name */}
-                      <td className="px-3 py-2 sticky left-0 bg-white z-10 border-r border-gray-50">
+                      <td className="px-3 py-2 sticky left-0 bg-white z-10 border-r border-gray-100">
                         <div className="flex items-center gap-1.5">
                           <Link href={`/csm/${c.id}`} className="hover:underline min-w-0">
                             <span className={cn('font-semibold text-sm', nameCls)}>{c.name}</span>
@@ -1961,7 +1961,7 @@ export default function CsmClientList({
       {/* Modal ajout tâche */}
       {taskAddModal !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm">
+          <div className="bg-white rounded-[22px] shadow-xl w-full max-w-sm">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
                 <ListTodo size={15} className="text-blue-500" /> Nouvelle tâche
@@ -1980,7 +1980,7 @@ export default function CsmClientList({
                     required
                     value={taskClientId}
                     onChange={e => setTaskClientId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-400"
                   >
                     <option value="">— Choisir une cliente —</option>
                     {clients.filter(c => c.status === 'active').map(c => (
@@ -1997,7 +1997,7 @@ export default function CsmClientList({
                   value={taskTitle}
                   onChange={e => setTaskTitle(e.target.value)}
                   placeholder="Ex. Envoyer le contrat, Appel de suivi…"
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-400"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -2007,7 +2007,7 @@ export default function CsmClientList({
                   required
                   value={taskDate}
                   onChange={e => setTaskDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-400"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-1">
@@ -2015,7 +2015,7 @@ export default function CsmClientList({
                 <button
                   type="submit"
                   disabled={taskPending}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
                 >
                   {taskPending ? 'Ajout…' : 'Ajouter la tâche'}
                 </button>

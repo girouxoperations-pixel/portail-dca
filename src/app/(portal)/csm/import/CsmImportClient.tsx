@@ -155,13 +155,13 @@ export default function CsmImportClient() {
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Import CSV — Clientes CSM</h1>
+          <h1 className="text-[21px] font-semibold text-gray-900 tracking-tight">Import CSV — Clientes CSM</h1>
           <p className="text-sm text-gray-500">Importer vos clientes depuis votre fichier</p>
         </div>
         <button
           onClick={handleDelete}
           disabled={deleting}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-full hover:bg-red-50 transition-colors disabled:opacity-50"
         >
           <Trash2 size={12} />
           {deleting ? 'Suppression…' : 'Vider la table'}
@@ -207,7 +207,7 @@ export default function CsmImportClient() {
       {/* Preview */}
       {rows && rows.length > 0 && preview && (
         <div className="space-y-4">
-          <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
             <p className="text-sm font-semibold text-gray-700 mb-1">
               {rows.length} ligne{rows.length !== 1 ? 's' : ''} détectée{rows.length !== 1 ? 's' : ''}
             </p>
@@ -243,7 +243,7 @@ export default function CsmImportClient() {
               </tbody>
             </table>
             {rows.length > 8 && (
-              <p className="text-xs text-gray-400 text-center py-2 border-t border-gray-50">
+              <p className="text-xs text-gray-400 text-center py-2 border-t border-gray-100">
                 … et {rows.length - 8} autre{rows.length - 8 !== 1 ? 's' : ''} ligne{rows.length - 8 !== 1 ? 's' : ''}
               </p>
             )}

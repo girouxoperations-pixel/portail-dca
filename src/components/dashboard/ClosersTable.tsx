@@ -62,14 +62,14 @@ export default function ClosersTable({ rows, history }: Props) {
 
   if (rows.length === 0) {
     return (
-      <div className="bg-white border border-gray-150 rounded-2xl shadow-sm p-10 text-center">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-10 text-center">
         <p className="text-sm text-gray-400">Aucune stat closer pour cette période</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
         <Users size={15} className="text-violet-600" />
         <h3 className="text-sm font-semibold text-gray-900">Performance closers</h3>
@@ -152,7 +152,7 @@ export default function ClosersTable({ rows, history }: Props) {
             </div>
             <button
               onClick={() => setSelectedId(null)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+              className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
             >
               <X size={14} />
             </button>

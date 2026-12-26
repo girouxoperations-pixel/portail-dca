@@ -234,7 +234,7 @@ function ProjectionCard({
   const onTrack        = targetCash > 0 ? projected >= targetCash : null
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl shadow-xl p-6 flex flex-col gap-4 h-full">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl p-6 flex flex-col gap-4 h-full">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Projection fin de mois</p>
@@ -320,7 +320,7 @@ function RecurrentsHealthRow({ health }: { health: RecurrentsHealth }) {
           <AlertTriangle size={14} className={health.nRetard > 0 ? 'text-red-500' : 'text-gray-300'} />
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">En retard</p>
         </div>
-        <p className={cn('text-2xl font-bold tabular-nums', health.nRetard > 0 ? 'text-red-600' : 'text-gray-300')}>
+        <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', health.nRetard > 0 ? 'text-red-600' : 'text-gray-300')}>
           {health.nRetard > 0 ? dollar(health.montRetard) : '—'}
         </p>
         <p className="text-xs text-gray-400 mt-0.5">
@@ -330,13 +330,13 @@ function RecurrentsHealthRow({ health }: { health: RecurrentsHealth }) {
 
       <Link
         href="/recurrents?filtre=semaine"
-        className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
+        className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
       >
         <div className="flex items-center gap-2 mb-2">
           <Clock size={14} className="text-amber-500" />
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Cette semaine</p>
         </div>
-        <p className="text-2xl font-bold text-gray-900 tabular-nums">
+        <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">
           {health.nSemaine > 0 ? dollar(health.montSemaine) : '—'}
         </p>
         <p className="text-xs text-gray-400 mt-0.5">
@@ -346,13 +346,13 @@ function RecurrentsHealthRow({ health }: { health: RecurrentsHealth }) {
 
       <Link
         href="/recurrents?filtre=mois"
-        className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
+        className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
       >
         <div className="flex items-center gap-2 mb-2">
           <Calendar size={14} className="text-violet-500" />
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ce mois (à venir)</p>
         </div>
-        <p className="text-2xl font-bold text-gray-900 tabular-nums">
+        <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">
           {health.nMois > 0 ? dollar(health.montMois) : '—'}
         </p>
         <p className="text-xs text-gray-400 mt-0.5">
@@ -387,7 +387,7 @@ function TableauSetters({ rows }: { rows: SetterRow[] }) {
   }))
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl shadow-xl overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
         <TrendingUp size={15} className="text-blue-400" />
         <h3 className="text-sm font-semibold text-gray-900">Performance setters</h3>
@@ -458,7 +458,7 @@ function SectionBonus({ closers, setters }: { closers: BonusItem[]; setters: Bon
   }, 0)
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl shadow-xl overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-4">
         <div>
           <h3 className="text-sm font-semibold text-gray-900">Bonus automatiques</h3>
@@ -1078,7 +1078,7 @@ export default async function DashboardPage({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-bold text-gray-100 tracking-tight">
+            <h1 className="text-[26px] font-semibold text-gray-100 tracking-tight">
               {isCurrentPeriod && isMoisMode ? `Bonjour, ${prenom} 👋` : periodLabel}
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
@@ -1095,7 +1095,7 @@ export default async function DashboardPage({
       </div>
 
       {!hasData && (
-        <div className="bg-white border border-gray-150 rounded-2xl shadow-xl px-6 py-16 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl px-6 py-16 text-center">
           <p className="text-4xl mb-4">📊</p>
           <p className="text-base font-semibold text-gray-300">Aucune donnée pour cette période</p>
           <p className="text-sm text-gray-600 mt-1">Importe tes données via Cash / Stats → Importer CSV</p>
@@ -1108,7 +1108,7 @@ export default async function DashboardPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
         {/* Cash collecté — hero card */}
-        <div className="lg:col-span-2 bg-white border border-gray-150 rounded-2xl shadow-xl p-6 flex flex-col gap-5">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] lg:col-span-2 shadow-xl p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Cash collecté</p>
@@ -1160,7 +1160,7 @@ export default async function DashboardPage({
           {/* Bottom stats strip */}
           <div className="flex items-center gap-6 pt-2 border-t border-gray-100">
             <div>
-              <p className="text-xs text-gray-400 mb-0.5">Revenue deals</p>
+              <p className="text-xs text-gray-400 mb-0.5">Valeur des ventes</p>
               <p className="text-sm font-semibold text-gray-700 tabular-nums">{dollar(cashRevenu)}</p>
             </div>
             <div className="w-px h-8 bg-gray-100" />
@@ -1186,9 +1186,9 @@ export default async function DashboardPage({
             isCurrentMonth={isCurrentMonthSel}
           />
         ) : (
-          <div className="bg-white border border-gray-150 rounded-2xl shadow-xl p-6 flex flex-col items-center justify-center text-center">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl p-6 flex flex-col items-center justify-center text-center">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Période</p>
-            <p className="text-xl font-bold text-gray-900">{periodLabel}</p>
+            <p className="text-[21px] font-semibold text-gray-900 tracking-tight">{periodLabel}</p>
             <p className="text-xs text-gray-500 mt-2">
               vs préc. : {cashTrend !== null ? `${cashTrend > 0 ? '+' : ''}${cashTrend} %` : '—'}
             </p>
@@ -1200,14 +1200,14 @@ export default async function DashboardPage({
       {onboardingStats.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Onboardings par CSM</p>
-          <div className="bg-white border border-gray-150 rounded-2xl shadow-xl overflow-hidden">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl overflow-hidden">
             <div className="grid grid-cols-3 bg-gray-50 border-b border-gray-100 px-5 py-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
               <span>CSM</span>
               <span className="text-center">Cette semaine</span>
               <span className="text-center">Ce mois</span>
             </div>
             {onboardingStats.map(row => (
-              <div key={row.id} className="grid grid-cols-3 px-5 py-3 border-b border-gray-50 last:border-0 items-center">
+              <div key={row.id} className="grid grid-cols-3 px-5 py-3 border-b border-gray-100 last:border-0 items-center">
                 <span className="text-sm font-semibold text-gray-800">{row.prenom}</span>
                 <span className="text-center text-sm font-bold tabular-nums text-violet-700">{row.semaine}</span>
                 <span className="text-center text-sm font-bold tabular-nums text-gray-900">{row.mois}</span>
@@ -1288,7 +1288,7 @@ export default async function DashboardPage({
 
       {/* ── Funnel + Tendance ─────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white border border-gray-150 rounded-2xl shadow-xl overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] shadow-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
             <Target size={15} className="text-violet-400" />
             <h3 className="text-sm font-semibold text-gray-900">Funnel de conversion</h3>

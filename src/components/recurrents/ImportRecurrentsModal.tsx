@@ -167,7 +167,7 @@ export default function ImportRecurrentsModal({ onClose }: { onClose: () => void
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-[22px] shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
 
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
@@ -212,7 +212,7 @@ export default function ImportRecurrentsModal({ onClose }: { onClose: () => void
             </ul>
             <button
               onClick={() => downloadCsv(TEMPLATE, 'gabarit_recurrents.csv')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
             >
               <Download size={13} />
               Télécharger le gabarit
@@ -244,7 +244,7 @@ export default function ImportRecurrentsModal({ onClose }: { onClose: () => void
                 <button
                   onClick={() => handleUndo(lastImportAt)}
                   disabled={undoPending}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 transition-colors disabled:opacity-40"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 transition-colors disabled:opacity-40"
                 >
                   {undoPending ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                   Annuler cet import
@@ -302,13 +302,13 @@ export default function ImportRecurrentsModal({ onClose }: { onClose: () => void
         </div>
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+          <button onClick={onClose} className="px-4 py-2 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
             Fermer
           </button>
           <button
             onClick={handleImport}
             disabled={rows.length === 0 || pending}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {pending ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
             {pending ? 'Import en cours…' : `Importer ${rows.length > 0 ? `${rows.length} entente${rows.length > 1 ? 's' : ''}` : ''}`}

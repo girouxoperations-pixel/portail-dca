@@ -18,7 +18,7 @@ export interface GoalData {
 }
 
 const INPUT_CLS =
-  'w-full px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums placeholder-gray-400'
+  'w-full px-2.5 py-1.5 rounded-[12px] bg-gray-50 border border-black/[0.1] text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums placeholder-gray-400'
 
 function ProgressBar({ value, goal }: { value: number; goal: number; color: string }) {
   const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0
@@ -75,7 +75,7 @@ export default function GoalSection({
   const hasGoals = targetCash > 0 || targetCloses > 0 || targetRevenue > 0
 
   return (
-    <div className="bg-white border border-gray-150 rounded-2xl overflow-hidden shadow-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Target size={15} className="text-violet-600" />
@@ -86,14 +86,14 @@ export default function GoalSection({
             <div className="flex items-center gap-2">
               <button
                 onClick={handleCancel}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-500 hover:text-gray-700 border border-gray-200 rounded-full transition-colors"
               >
                 <X size={12} /> Annuler
               </button>
               <button
                 onClick={handleSave}
                 disabled={pending}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors disabled:opacity-60"
+                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-violet-600 hover:bg-violet-700 rounded-full transition-colors disabled:opacity-60"
               >
                 <Check size={12} /> {pending ? 'Sauvegarde…' : 'Sauvegarder'}
               </button>
@@ -101,7 +101,7 @@ export default function GoalSection({
           ) : (
             <button
               onClick={() => setEditing(true)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-500 hover:text-violet-600 border border-gray-200 hover:border-violet-400 rounded-lg transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-500 hover:text-violet-600 border border-gray-200 hover:border-violet-400 rounded-full transition-colors"
             >
               <Pencil size={12} /> Modifier
             </button>

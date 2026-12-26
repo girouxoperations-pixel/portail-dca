@@ -51,7 +51,7 @@ interface Profile {
   roles:     string[]
 }
 
-const INPUT = 'w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
+const INPUT = 'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 // ── Ligne occurrence ──────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ function OccurrenceRow({ occ, isAdmin, methode }: { occ: Occurrence; isAdmin: bo
 
   return (
     <tr className={cn(
-      'border-b border-gray-50 text-sm',
+      'border-b border-gray-100 text-sm',
       occ.recu ? 'bg-green-50/30' : urgency === 'overdue' ? 'bg-red-50/20' : '',
     )}>
       <td className="px-5 py-3">
@@ -189,7 +189,7 @@ function OccurrenceRow({ occ, isAdmin, methode }: { occ: Occurrence; isAdmin: bo
               <button
                 onClick={handleMarquer}
                 disabled={pending}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
               >
                 <CheckCircle2 size={12} />
                 {pending ? '…' : 'Marquer reçu'}
@@ -247,7 +247,7 @@ function OccurrenceRow({ occ, isAdmin, methode }: { occ: Occurrence; isAdmin: bo
 
       {showModal && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 space-y-4">
+          <div className="bg-white rounded-[22px] shadow-2xl w-full max-w-sm mx-4 p-6 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold text-gray-900">Annuler ce paiement reçu</p>
@@ -367,7 +367,7 @@ export default function RecurringClientDetail({
       </Link>
 
       {/* En-tête client */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-6">
         <div className="flex items-start gap-4">
           <div className={cn(
             'w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shrink-0',
@@ -378,7 +378,7 @@ export default function RecurringClientDetail({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-gray-900">{deal.client_name}</h1>
+              <h1 className="text-[21px] font-semibold text-gray-900 tracking-tight">{deal.client_name}</h1>
               {!deal.actif && (
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-400 uppercase">Inactif</span>
               )}
@@ -463,7 +463,7 @@ export default function RecurringClientDetail({
 
       {/* Formulaire d'édition */}
       {editOpen && (
-        <form onSubmit={handleSaveEdit} className="bg-white rounded-xl border border-blue-100 shadow-sm p-5 space-y-4">
+        <form onSubmit={handleSaveEdit} className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-blue-100 p-5 space-y-4">
           <div className="flex items-center justify-between mb-1">
             <p className="text-sm font-semibold text-blue-700">Modifier l&apos;entente</p>
             <button type="button" onClick={() => setEditOpen(false)} className="text-gray-300 hover:text-gray-500"><X size={15} /></button>
@@ -514,7 +514,7 @@ export default function RecurringClientDetail({
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setEditOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
             <button type="submit" disabled={pending}
-              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
               {pending ? 'Enregistrement…' : 'Sauvegarder'}
             </button>
           </div>
@@ -537,7 +537,7 @@ export default function RecurringClientDetail({
               setAddOccsOpen(false)
             })
           }}
-          className="bg-white rounded-xl border border-violet-100 shadow-sm p-5 space-y-4"
+          className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-violet-100 p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
             <div>
@@ -570,7 +570,7 @@ export default function RecurringClientDetail({
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setAddOccsOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
             <button type="submit" disabled={addPending}
-              className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+              className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
               {addPending ? 'Ajout…' : 'Ajouter au planning'}
             </button>
           </div>
@@ -578,8 +578,8 @@ export default function RecurringClientDetail({
       )}
 
       {/* Historique des paiements */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between gap-3">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-gray-900">Historique des paiements</h2>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -588,7 +588,7 @@ export default function RecurringClientDetail({
           </div>
           <button
             onClick={() => setPayOpen(v => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors shrink-0"
           >
             <Plus size={12} />
             Ajouter un paiement
@@ -659,7 +659,7 @@ export default function RecurringClientDetail({
                 <div className="col-span-3 flex justify-end gap-2 pt-1">
                   <button type="button" onClick={() => setPayOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
                   <button type="submit" disabled={payPending}
-                    className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+                    className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
                     {payPending ? 'Enregistrement…' : 'Enregistrer le paiement'}
                   </button>
                 </div>
@@ -694,7 +694,7 @@ export default function RecurringClientDetail({
                 <div className="col-span-2 flex justify-end gap-2 pt-1">
                   <button type="button" onClick={() => setPayOpen(false)} className="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
                   <button type="submit" disabled={planPending}
-                    className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50">
+                    className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-full transition-colors disabled:opacity-50">
                     {planPending ? 'Planification…' : 'Ajouter au planning'}
                   </button>
                 </div>
