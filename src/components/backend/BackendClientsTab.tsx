@@ -139,13 +139,13 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher par nom ou courriel…"
-            className="bg-white border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 w-60"
+            className="bg-white border border-black/[0.1] rounded-[12px] pl-8 pr-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 w-60"
           />
         </div>
         <select
           value={statut}
           onChange={e => setStatut(e.target.value as StatutFilter)}
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tous">Tous statuts</option>
           <option value="payee">Payée au complet</option>
@@ -156,7 +156,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
         <select
           value={closer}
           onChange={e => setCloser(e.target.value)}
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="">Tous les closers</option>
           {closers.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}
@@ -164,7 +164,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
         <select
           value={smsFilter}
           onChange={e => setSmsFilter(e.target.value as SmsFilter)}
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tous">Tous les suivis</option>
           <option value="sms1">SMS 1 à faire</option>
@@ -176,7 +176,7 @@ export default function BackendClientsTab({ clients, people, suivis, notes, user
       </div>
 
       {/* Tableau */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-sm">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50 text-xs text-gray-500">
@@ -341,12 +341,12 @@ function NotesCliente({ dealId, notes, nameOf, userId, isAdmin }: {
           onChange={e => setTexte(e.target.value)}
           placeholder="Ajouter une note de suivi…"
           rows={2}
-          className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="flex-1 bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
         />
         <button
           onClick={ajouter}
           disabled={pending || !texte.trim()}
-          className="px-3 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-40"
+          className="px-3 py-2 rounded-full bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-40"
         >
           Ajouter
         </button>
@@ -386,7 +386,7 @@ function Stat({ label, value, sub, tone = 'default' }: { label: string; value: s
   return (
     <div className={`rounded-xl border p-4 shadow-sm ${s}`}>
       <p className="text-xs font-medium opacity-80">{label}</p>
-      <p className="text-xl font-bold mt-1">{value}</p>
+      <p className="text-[21px] font-semibold mt-1 tracking-tight">{value}</p>
       {sub && <p className="text-xs mt-0.5 opacity-60">{sub}</p>}
     </div>
   )

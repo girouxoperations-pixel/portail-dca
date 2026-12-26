@@ -39,7 +39,7 @@ export default function Standings({ groupe, rows, showCash, month }: StandingsPr
   const emoji  = isCombined ? '🏆' : groupe === 'closer' ? '🏹' : '📞'
 
   return (
-    <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-stone-200 overflow-hidden">
       <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-sm">{emoji}</span>

@@ -195,7 +195,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <div className="col-span-2">
           <label className="block text-xs text-gray-500 mb-1">Client *</label>
           <input
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="Prénom Nom"
             value={form.client_name}
             onChange={e => set('client_name', e.target.value)}
@@ -206,7 +206,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
           <label className="block text-xs text-gray-500 mb-1">Date du deal</label>
           <input
             type="date"
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-violet-500"
             value={form.deal_date}
             onChange={e => set('deal_date', e.target.value)}
           />
@@ -215,7 +215,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <div>
           <label className="block text-xs text-gray-500 mb-1">Méthode</label>
           <select
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-violet-500"
             value={form.methode}
             onChange={e => set('methode', e.target.value)}
           >
@@ -229,7 +229,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
           <input
             type="number"
             step="0.01"
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="4000"
             value={form.montant}
             onChange={e => set('montant', e.target.value)}
@@ -241,7 +241,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
           <input
             type="number"
             step="0.01"
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="0"
             value={form.collected}
             onChange={e => set('collected', e.target.value)}
@@ -251,7 +251,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <div>
           <label className="block text-xs text-gray-500 mb-1">Setter</label>
           <input
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="Prénom"
             value={form.setter_name}
             onChange={e => set('setter_name', e.target.value)}
@@ -261,7 +261,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <div>
           <label className="block text-xs text-gray-500 mb-1">Closer</label>
           <input
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="Prénom"
             value={form.closer_name}
             onChange={e => set('closer_name', e.target.value)}
@@ -271,7 +271,7 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <div className="col-span-2 md:col-span-4">
           <label className="block text-xs text-gray-500 mb-1">Notes</label>
           <input
-            className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
+            className="w-full bg-white border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-violet-500"
             placeholder="Optionnel"
             value={form.notes}
             onChange={e => set('notes', e.target.value)}
@@ -311,14 +311,14 @@ function AddDealForm({ onClose }: { onClose: () => void }) {
         <button
           onClick={submit}
           disabled={pending}
-          className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-full transition-colors disabled:opacity-50"
         >
           <Plus size={14} />
           {pending ? 'Ajout…' : 'Ajouter'}
         </button>
         <button
           onClick={onClose}
-          className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+          className="px-4 py-2 rounded-full text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
         >
           Annuler
         </button>
@@ -780,7 +780,7 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
       .sort()
   }, [deals])
 
-  const INPUT = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white'
+  const INPUT = 'w-full px-3 py-2 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white'
 
   return (
     <div className="space-y-4">
@@ -797,7 +797,7 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
         </div>
         {isAdmin && (
           <button onClick={openAdd}
-            className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+            className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-full transition-colors">
             <Plus size={15} />
             Ajouter une créance
           </button>
@@ -824,7 +824,7 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
 
       {/* Add/Edit form */}
       {showForm && (
-        <div className="bg-white rounded-xl border border-violet-200 p-5 shadow-sm">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-violet-200 p-5">
           <h3 className="text-sm font-semibold text-gray-900 mb-4">
             {editing ? 'Modifier la créance' : 'Nouvelle créance'}
           </h3>
@@ -884,7 +884,7 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
                 Annuler
               </button>
               <button type="submit" disabled={pending}
-                className="flex-1 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors disabled:opacity-50">
+                className="flex-1 py-2 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors disabled:opacity-50">
                 {editing ? 'Sauvegarder' : 'Ajouter'}
               </button>
             </div>
@@ -894,15 +894,15 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
 
       {/* Table */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 px-5 py-12 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-5 py-12 text-center">
           <p className="text-sm text-gray-400">Aucune créance pour ce statut</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left">Cliente</th>
                   <th className="px-4 py-2.5 text-right">Contenu consommé</th>
                   <th className="px-4 py-2.5 text-right">Capital payé</th>
@@ -1067,13 +1067,13 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Tracker Alveo</h1>
+            <h1 className="text-[21px] font-semibold text-gray-900 tracking-tight">Tracker Alveo</h1>
             <p className="text-sm text-gray-500 mt-0.5">Suivi des financements et commissions</p>
           </div>
           {isAdmin && mainTab === 'deals' && (
             <button
               onClick={() => setShowForm(v => !v)}
-              className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium px-4 py-2 rounded-full transition-colors"
             >
               <Plus size={15} />
               Nouveau deal
@@ -1175,7 +1175,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Rechercher client, setter, closer…"
-              className="pl-7 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg w-56 focus:outline-none focus:border-violet-500 bg-white"
+              className="pl-7 pr-3 py-1.5 text-xs border border-black/[0.1] rounded-[12px] w-56 focus:outline-none focus:border-violet-500 bg-white"
             />
           </div>
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
@@ -1198,7 +1198,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
           <select
             value={filterPerson}
             onChange={e => setFilterPerson(e.target.value)}
-            className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-violet-500"
+            className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-violet-500"
           >
             <option value="tous">Toutes les personnes</option>
             {allPersons.map(p => (
@@ -1271,7 +1271,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
       {/* ── Modal remboursement ──────────────────────────────────── */}
       {refundTarget && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-5">
+          <div className="bg-white rounded-[22px] shadow-xl w-full max-w-sm p-6 space-y-5">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-red-100"><RotateCcw size={16} className="text-red-600" /></div>
               <div>
@@ -1289,7 +1289,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
                 value={refundMontant}
                 onChange={e => setRefundMontant(e.target.value)}
                 placeholder="0.00"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-400"
+                className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:border-red-400"
                 autoFocus
               />
             </div>
@@ -1300,7 +1300,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
                 <select
                   value={refundCloserId}
                   onChange={e => setRefundCloserId(e.target.value)}
-                  className="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-900 focus:outline-none focus:border-violet-400"
+                  className="w-full border border-black/[0.1] rounded-[12px] px-2 py-2 text-xs text-gray-900 focus:outline-none focus:border-violet-400"
                 >
                   <option value="">— Aucun —</option>
                   {closers.map(p => (
@@ -1313,7 +1313,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
                 <select
                   value={refundSetterId}
                   onChange={e => setRefundSetterId(e.target.value)}
-                  className="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-900 focus:outline-none focus:border-blue-400"
+                  className="w-full border border-black/[0.1] rounded-[12px] px-2 py-2 text-xs text-gray-900 focus:outline-none focus:border-blue-400"
                 >
                   <option value="">— Aucun —</option>
                   {setters.map(p => (
@@ -1372,7 +1372,7 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
                   setRefundTarget(null)
                   startRefundTrans(() => rembourserDeal(refundTarget.id, montant, cid, sid))
                 }}
-                className="flex-1 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 py-2 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Confirmer
               </button>

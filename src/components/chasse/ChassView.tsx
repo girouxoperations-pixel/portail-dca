@@ -233,7 +233,7 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xl">🏹</span>
-                <h1 className="text-xl font-bold text-amber-100 tracking-tight">Hunting Season</h1>
+                <h1 className="text-[21px] font-semibold text-amber-100 tracking-tight">Hunting Season</h1>
                 <span className="text-xl">🦌</span>
               </div>
               <p className="text-sm text-amber-300">
@@ -250,7 +250,7 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
               <button
                 onClick={refresh}
                 disabled={refreshing}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-700/50 hover:bg-amber-600/60 text-amber-200 text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-700/50 hover:bg-amber-600/60 text-amber-200 text-xs font-semibold rounded-full transition-colors disabled:opacity-50"
               >
                 <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
                 {refreshing ? 'Mise à jour…' : `Actualiser`}
@@ -274,7 +274,7 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
                 { label: 'Duels cette semaine', value: currentDuels.filter(d => !d.is_cerf).length },
               ]).map(kpi => (
                 <div key={kpi.label} className="bg-black/20 rounded-xl px-3 py-3 text-center">
-                  <p className="text-2xl font-bold text-amber-100">{kpi.value}</p>
+                  <p className="text-[26px] font-semibold text-amber-100 tracking-tight">{kpi.value}</p>
                   <p className="text-[10px] text-amber-400 mt-0.5 uppercase tracking-wide">{kpi.label}</p>
                 </div>
               ))}
@@ -363,11 +363,11 @@ export default function ChassView({ config, players, weeks, duels, monthlyResult
                           className="px-4 py-6 text-center hover:bg-amber-900/20 transition-colors"
                         >
                           <p className="text-3xl">{r.groupe === 'closer' ? '🏹' : '📞'}</p>
-                          <p className="text-xl font-bold text-amber-100 mt-2">{r.nom}</p>
+                          <p className="text-[21px] font-semibold text-amber-100 mt-2 tracking-tight">{r.nom}</p>
                           <p className="text-[10px] uppercase tracking-wider text-amber-500">{r.groupe === 'closer' ? 'Closer' : 'Setter'}</p>
                           {voirCash && (
                             <>
-                              <p className="text-2xl font-mono font-bold text-amber-200 mt-3">{dollar(r.total)}</p>
+                              <p className="text-[26px] font-mono font-semibold text-amber-200 mt-3 tracking-tight">{dollar(r.total)}</p>
                               <p className="text-[11px] text-stone-400">cette semaine : {dollar(r.semaine)}</p>
                             </>
                           )}

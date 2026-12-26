@@ -94,7 +94,7 @@ export default function BackendView({ entries, deals, people, formationClients, 
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl bg-gray-100 border border-gray-200 w-fit">
+      <div className="flex gap-1 p-1 rounded-full bg-black/[0.05] border border-gray-200 w-fit">
         <TabBtn id="succession" active={activeTab === 'succession'} onClick={() => setActiveTab('succession')} icon={<BarChart2 size={14} />}   label="Succession" />
         <TabBtn id="formation"  active={activeTab === 'formation'}  onClick={() => setActiveTab('formation')}  icon={<GraduationCap size={14} />} label="Formation" />
         <TabBtn id="backend"    active={activeTab === 'backend'}    onClick={() => setActiveTab('backend')}    icon={<TrendingUp size={14} />}    label="Produit backend" />
@@ -204,7 +204,7 @@ function FormationTab({ clients }: { clients: FormationClient[] }) {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher par nom…"
-            className="bg-white border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 w-52"
+            className="bg-white border border-black/[0.1] rounded-[12px] pl-8 pr-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 w-52"
           />
         </div>
 
@@ -214,14 +214,14 @@ function FormationTab({ clients }: { clients: FormationClient[] }) {
           value={dateFilter}
           onChange={e => setDateFilter(e.target.value)}
           title="Filtrer par date d'entrée"
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         />
 
         {/* Statut paiement */}
         <select
           value={paiementFilter}
           onChange={e => setPaiementFilter(e.target.value as PaiementFilter)}
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tous">Tous statuts</option>
           <option value="pif">PIF seulement</option>
@@ -233,7 +233,7 @@ function FormationTab({ clients }: { clients: FormationClient[] }) {
         <select
           value={methFilter}
           onChange={e => setMethFilter(e.target.value as MethFilter)}
-          className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="bg-white border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="toutes">Toutes méthodes</option>
           <option value="financement">Financement</option>
@@ -251,7 +251,7 @@ function FormationTab({ clients }: { clients: FormationClient[] }) {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
