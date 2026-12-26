@@ -259,10 +259,10 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
       {/* Header + main tabs */}
       <div className="flex flex-col sm:flex-row sm:items-end gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Suivi client</h1>
+          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Suivi client</h1>
           <p className="text-sm text-gray-500 mt-0.5">Vue équipe — tous les closers</p>
         </div>
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-xl ml-auto">
+        <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full ml-auto">
           <button
             onClick={() => setMainTab('suivi')}
             className={cn(
@@ -299,7 +299,7 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
             <select
               value={fuCloserFilter}
               onChange={e => setFuCloserFilter(e.target.value)}
-              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="text-sm border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
             >
               <option value="tous">Tous les closers</option>
               {profiles.map(p => <option key={p.id} value={p.id}>{p.full_name ?? 'Inconnu'}</option>)}
@@ -309,14 +309,14 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             {filteredProspects.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-12">Aucun follow up</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-3 w-8" />
                       <th className="px-4 py-3 text-left">Prospect</th>
                       <th className="px-4 py-3 text-left">Closer</th>
@@ -343,14 +343,14 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
 
       {/* KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
           <div className="flex items-center gap-2 mb-2">
             <Users size={15} className="text-violet-500" />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Clients ce mois</p>
           </div>
           <p className="text-3xl font-bold text-gray-900 tabular-nums">{thisMon.length}</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={15} className="text-green-500" />
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Messages complétés</p>
@@ -378,7 +378,7 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
         <select
           value={closerFilter}
           onChange={e => setCloserFilter(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="text-sm border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tous">Tous les closers</option>
           {profiles.map(p => (
@@ -410,14 +410,14 @@ export default function AdminFollowupView({ followups, profiles, prospects }: Pr
       </div>
 
       {/* Tableau */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         {filtered.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-12">Aucun suivi dans cette catégorie</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-3 text-left">Client</th>
                   <th className="px-4 py-3 text-left">Closer</th>
                   <th className="px-4 py-3 text-left">Date close</th>

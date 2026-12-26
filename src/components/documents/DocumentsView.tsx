@@ -80,7 +80,7 @@ function DocCard({
             onClick={onDelete}
             disabled={deleting}
             title="Supprimer"
-            className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
+            className="p-1.5 rounded-full text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors shrink-0"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -107,7 +107,7 @@ function DocCard({
         href={doc.file_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-1.5 px-3 py-2 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs font-medium rounded-lg transition-colors"
+        className="flex items-center justify-center gap-1.5 px-3 py-2 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs font-medium rounded-full transition-colors"
       >
         <ExternalLink className="w-3.5 h-3.5" />
         Ouvrir / Télécharger
@@ -172,7 +172,7 @@ function ModalUpload({
               name="name"
               required
               placeholder="ex. Grille de commissions 2025"
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 transition-colors"
+              className="w-full bg-white/5 border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 transition-colors"
             />
           </div>
 
@@ -183,7 +183,7 @@ function ModalUpload({
               name="description"
               rows={2}
               placeholder="Description courte (optionnel)"
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 resize-none transition-colors"
+              className="w-full bg-white/5 border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 resize-none transition-colors"
             />
           </div>
 
@@ -194,7 +194,7 @@ function ModalUpload({
               name="section"
               required
               defaultValue={defaultSection}
-              className="w-full bg-[#1a1d2e] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
+              className="w-full bg-[#1a1d2e] border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
             >
               {SECTIONS.map(s => (
                 <option key={s.key} value={s.key}>{s.label}</option>
@@ -239,14 +239,14 @@ function ModalUpload({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-white/10 rounded-lg text-sm text-gray-300 hover:border-white/20 transition-colors"
+              className="flex-1 px-4 py-2 border border-white/10 rounded-full text-sm text-gray-300 hover:border-white/20 transition-colors"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-medium rounded-full transition-colors"
             >
               {isPending ? 'Envoi en cours…' : 'Ajouter'}
             </button>
@@ -295,12 +295,12 @@ export default function DocumentsView({
       {/* En-tête */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Documents</h1>
+          <h1 className="text-[26px] font-semibold text-white tracking-tight">Documents</h1>
           <p className="text-sm text-gray-400 mt-1">Ressources partagées de l'équipe</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
         >
           <Plus className="w-4 h-4" />
           Ajouter un document

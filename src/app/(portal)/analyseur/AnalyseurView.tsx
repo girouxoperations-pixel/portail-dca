@@ -125,7 +125,7 @@ export default function AnalyseurView() {
           <div className="w-9 h-9 rounded-xl bg-violet-600 flex items-center justify-center shadow-md shadow-violet-200">
             <Mic size={18} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Analyseur d&apos;appels</h1>
+          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Analyseur d&apos;appels</h1>
         </div>
         <p className="text-sm text-gray-500 ml-12">
           Colle une transcription et obtiens du feedback coaching précis en quelques secondes.
@@ -136,7 +136,7 @@ export default function AnalyseurView() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Call type */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 space-y-4">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Type d&apos;appel</p>
             <div className="grid grid-cols-2 gap-3">
               {([
@@ -173,13 +173,13 @@ export default function AnalyseurView() {
                 value={personName}
                 onChange={e => setPersonName(e.target.value)}
                 placeholder="Emma Tardif"
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all"
+                className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all"
               />
             </div>
           </div>
 
           {/* Transcript */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Transcription</p>
               <span className="text-[10px] text-gray-300 tabular-nums">{wordCount} mots · {charCount} car.</span>
@@ -189,7 +189,7 @@ export default function AnalyseurView() {
               onChange={e => setTranscript(e.target.value)}
               placeholder={`Colle ici la transcription de l'appel…\n\nEx:\nCloser: Bonjour Marie, comment tu vas aujourd'hui ?\nProspect: Très bien merci, et toi ?\n...`}
               rows={14}
-              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all resize-none font-mono leading-relaxed"
+              className="w-full px-3 py-2.5 text-sm border border-black/[0.1] rounded-[12px] bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all resize-none font-mono leading-relaxed"
             />
             {transcript.length > 0 && transcript.length < 200 && (
               <p className="text-[11px] text-amber-500">Transcription trop courte — minimum ~200 caractères pour une analyse utile.</p>
@@ -223,7 +223,7 @@ export default function AnalyseurView() {
         {(feedback || error || pending) && (
           <div ref={resultRef} className="lg:col-span-1">
             {pending && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 flex flex-col items-center justify-center gap-4 min-h-64">
+              <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-8 flex flex-col items-center justify-center gap-4 min-h-64">
                 <div className="relative">
                   <div className="w-14 h-14 rounded-full bg-violet-50 flex items-center justify-center">
                     <Mic size={22} className="text-violet-400" />
@@ -245,7 +245,7 @@ export default function AnalyseurView() {
             )}
 
             {feedback && !pending && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
                 {/* Result header */}
                 <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
@@ -263,14 +263,14 @@ export default function AnalyseurView() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleCopy}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-500 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
                     >
                       {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
                       {copied ? 'Copié !' : 'Copier'}
                     </button>
                     <button
                       onClick={handleReset}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-500 border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
                     >
                       <RotateCcw size={12} />
                       Nouvel appel

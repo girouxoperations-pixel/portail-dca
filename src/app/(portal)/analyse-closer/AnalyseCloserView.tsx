@@ -167,7 +167,7 @@ function Feedback({ a }: { a: AnalyseRow }) {
             <button disabled={pending} onClick={() => setMode('desaccord')} className="flex-1 py-1.5 text-xs rounded-lg bg-red-50 text-red-700 inline-flex items-center justify-center gap-1"><ThumbsDown size={12} /> Pas d’accord</button>
           </>
         ) : (
-          <button disabled={pending} onClick={() => envoyer(false)} className="flex-1 py-1.5 text-xs rounded-lg bg-violet-600 text-white inline-flex items-center justify-center gap-1">
+          <button disabled={pending} onClick={() => envoyer(false)} className="flex-1 py-1.5 text-xs rounded-full bg-violet-600 text-white inline-flex items-center justify-center gap-1">
             {pending && <Loader2 size={12} className="animate-spin" />} Enregistrer ma correction
           </button>
         )}
@@ -185,7 +185,7 @@ function CarteAppel({ a }: { a: AnalyseRow }) {
   const cl = an.closable
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <button onClick={() => setOuvert(o => !o)} className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-gray-50">
         {ouvert ? <ChevronDown size={16} className="text-gray-400" /> : <ChevronRight size={16} className="text-gray-400" />}
         <div className="flex-1 min-w-0">
@@ -205,7 +205,7 @@ function CarteAppel({ a }: { a: AnalyseRow }) {
       </button>
 
       {ouvert && (
-        <div className="px-5 pb-5 pt-3 space-y-4 text-sm border-t border-gray-50">
+        <div className="px-5 pb-5 pt-3 space-y-4 text-sm border-t border-gray-100">
           {a.fathom_url && (
             <a href={a.fathom_url} target="_blank" rel="noreferrer" className="text-xs px-2 py-0.5 rounded bg-violet-50 text-violet-700 inline-flex items-center gap-1">
               Fathom <ExternalLink size={11} />
@@ -353,7 +353,7 @@ function TableauClosers({ analyses }: { analyses: AnalyseRow[] }) {
   }, [analyses, jours])
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-900">Performance par closer</p>
         <select value={jours} onChange={e => setJours(Number(e.target.value))} className="px-2 py-1 text-xs border border-gray-200 rounded-lg">
@@ -379,7 +379,7 @@ function TableauClosers({ analyses }: { analyses: AnalyseRow[] }) {
             </thead>
             <tbody>
               {lignes.map(l => (
-                <tr key={l.closer} className="border-b border-gray-50">
+                <tr key={l.closer} className="border-b border-gray-100">
                   <td className="py-2 pr-3 font-semibold text-gray-900">{l.closer}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{l.appels}</td>
                   <td className="py-2 px-2 text-right tabular-nums">{l.closees}</td>
@@ -460,7 +460,7 @@ export default function AnalyseCloserView({ analyses, rapports, closers }: {
     })
   }
 
-  const champ = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500'
+  const champ = 'w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500'
 
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
@@ -469,7 +469,7 @@ export default function AnalyseCloserView({ analyses, rapports, closers }: {
           <Brain size={18} className="text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Analyse-closer</h1>
+          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Analyse-closer</h1>
           <p className="text-sm text-gray-500">Était-ce notre avatar ? La vente était-elle closable ? Visible seulement par toi.</p>
         </div>
       </div>
@@ -478,7 +478,7 @@ export default function AnalyseCloserView({ analyses, rapports, closers }: {
 
       <div className="grid lg:grid-cols-[360px_1fr] gap-6 items-start">
         {/* Formulaire */}
-        <form onSubmit={soumettre} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3 lg:sticky lg:top-20">
+        <form onSubmit={soumettre} className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 space-y-3 lg:sticky lg:top-20">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5"><Plus size={13} /> Ajouter un appel</p>
           <div className="grid grid-cols-2 gap-2">
             <input list="closers-liste" value={closer} onChange={e => setCloser(e.target.value)} placeholder="Closer" className={champ} required />
@@ -510,7 +510,7 @@ export default function AnalyseCloserView({ analyses, rapports, closers }: {
         </form>
 
         <div className="space-y-4">
-          <div className="flex gap-1 bg-white border border-gray-100 rounded-xl p-1 w-fit">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] flex gap-1 p-1 w-fit">
             {([['jour', 'Rapport du jour', CalendarDays], ['closers', 'Par closer', BarChart3]] as const).map(([k, label, Icon]) => (
               <button key={k} onClick={() => setOnglet(k)}
                 className={cn('px-3 py-1.5 text-xs font-medium rounded-lg inline-flex items-center gap-1.5', onglet === k ? 'bg-violet-600 text-white' : 'text-gray-500 hover:bg-gray-50')}>
@@ -532,12 +532,12 @@ export default function AnalyseCloserView({ analyses, rapports, closers }: {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+              <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <p className="text-sm font-semibold text-gray-900 flex items-center gap-2"><FileText size={15} className="text-violet-600" /> Rapport du jour</p>
                   <button
                     onClick={rapportJour} disabled={reporting || !duJour.length}
-                    className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:bg-gray-50 inline-flex items-center gap-1.5 disabled:opacity-40"
                   >
                     {reporting ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                     {rapport ? 'Regénérer' : 'Générer le rapport'}

@@ -115,16 +115,16 @@ export default function CoachView({ moi, conversations, messages }: {
           <GraduationCap size={18} className="text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Coach</h1>
+          <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Coach</h1>
           <p className="text-sm text-gray-500">Pose ta question sur une situation d’appel : le Coach te donne quoi dire, selon la méthode She Closes.</p>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-[260px_1fr] gap-5 items-start">
         {/* Historique */}
-        <aside className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 space-y-2 lg:sticky lg:top-20">
+        <aside className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-3 space-y-2 lg:sticky lg:top-20">
           <button onClick={() => { setActif(null); setVue('moi') }}
-            className="w-full py-2 rounded-lg text-xs font-semibold bg-violet-600 text-white inline-flex items-center justify-center gap-1.5 hover:bg-violet-700">
+            className="w-full py-2 rounded-full text-xs font-semibold bg-violet-600 text-white inline-flex items-center justify-center gap-1.5 hover:bg-violet-700">
             <Plus size={13} /> Nouvelle question
           </button>
           {moi.estSamuel && (
@@ -151,9 +151,9 @@ export default function CoachView({ moi, conversations, messages }: {
         </aside>
 
         {/* Conversation */}
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col min-h-[60vh]">
+        <section className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] flex flex-col min-h-[60vh]">
           {conv && lectureSeule && (
-            <div className="px-5 py-2 border-b border-gray-50 text-xs text-gray-500">Question de <strong>{conv.user_name}</strong> · lecture seule</div>
+            <div className="px-5 py-2 border-b border-gray-100 text-xs text-gray-500">Question de <strong>{conv.user_name}</strong> · lecture seule</div>
           )}
           <div className="flex-1 p-5 space-y-4 overflow-y-auto">
             {!actif && !enAttente && (
@@ -189,7 +189,7 @@ export default function CoachView({ moi, conversations, messages }: {
               {montrerExtrait && (
                 <textarea value={extrait} onChange={e => setExtrait(e.target.value)} rows={4}
                   placeholder="Colle ici le bout de transcription Fathom concerné (optionnel)…"
-                  className="w-full px-3 py-2 text-xs font-mono border border-gray-200 rounded-lg bg-gray-50 resize-none focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                  className="w-full px-3 py-2 text-xs font-mono border border-black/[0.1] rounded-[12px] bg-gray-50 resize-none focus:outline-none focus:ring-2 focus:ring-violet-500" />
               )}
               <div className="flex gap-2 items-end">
                 <button type="button" onClick={() => setMontrerExtrait(v => !v)} title="Ajouter un extrait d’appel"
@@ -199,9 +199,9 @@ export default function CoachView({ moi, conversations, messages }: {
                 <textarea value={question} onChange={e => setQuestion(e.target.value)} rows={2}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() } }}
                   placeholder={actif ? 'Pose une question de suivi…' : 'Décris la situation : ce que la prospect a dit, à quelle étape de l’appel…'}
-                  className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:bg-white resize-none focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                  className="flex-1 px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] bg-gray-50 focus:bg-white resize-none focus:outline-none focus:ring-2 focus:ring-violet-500" />
                 <button type="submit" disabled={enCours || !question.trim()}
-                  className="p-2.5 rounded-lg bg-violet-600 text-white disabled:bg-gray-100 disabled:text-gray-300">
+                  className="p-2.5 rounded-full bg-violet-600 text-white disabled:bg-gray-100 disabled:text-gray-300">
                   {enCours ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                 </button>
               </div>

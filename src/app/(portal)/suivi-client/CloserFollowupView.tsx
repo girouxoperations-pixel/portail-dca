@@ -129,7 +129,7 @@ function ProspectRow({ p }: { p: ProspectItem }) {
   const isToday = !isDone && p.followupDate === t
 
   return (
-    <div className={cn('px-4 py-3 border-b border-gray-50 last:border-0', isDone && 'opacity-60')}>
+    <div className={cn('px-4 py-3 border-b border-gray-100 last:border-0', isDone && 'opacity-60')}>
       <div className="flex items-center gap-3">
         <div className="shrink-0">
           {isDone
@@ -201,21 +201,21 @@ function AddProspectForm({ onDone }: { onDone: () => void }) {
         <input
           name="prospect_name" required
           placeholder="Nom du prospect"
-          className="flex-1 px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="flex-1 px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
         />
         <input
           name="followup_date" type="date" required defaultValue={t}
-          className="px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
         />
       </div>
       <input
         name="notes"
         placeholder="Notes (optionnel)"
-        className="w-full px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+        className="w-full px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
       />
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onDone} className="px-3 py-1 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
-        <button type="submit" className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-lg">Ajouter</button>
+        <button type="submit" className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-full">Ajouter</button>
       </div>
     </form>
   )
@@ -253,7 +253,7 @@ function SuiviTab({ followups }: { followups: Followup[] }) {
       <div className="flex items-center gap-1.5 flex-wrap">
         {FILTERS.map(f => (
           <button key={f.key} onClick={() => setFilter(f.key)} className={cn(
-            'px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
             filter === f.key ? 'bg-violet-600 text-white' : 'bg-white text-gray-500 border border-gray-200 hover:border-gray-300',
           )}>
             {f.label}
@@ -262,7 +262,7 @@ function SuiviTab({ followups }: { followups: Followup[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-10 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-10 text-center">
           <Users size={32} className="mx-auto text-gray-200 mb-3" />
           <p className="text-sm text-gray-400">Aucun suivi dans cette catégorie</p>
         </div>
@@ -272,7 +272,7 @@ function SuiviTab({ followups }: { followups: Followup[] }) {
             const status = getFollowupStatus(f)
             return (
               <div key={f.id} className={cn(
-                'bg-white rounded-xl border shadow-sm p-4',
+                'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4',
                 status === 'en-retard' ? 'border-red-100' : 'border-gray-100',
               )}>
                 <div className="flex items-start justify-between gap-3 mb-4">
@@ -294,7 +294,7 @@ function SuiviTab({ followups }: { followups: Followup[] }) {
                   <MsgCheckbox followupId={f.id} num={2} done={f.message2_done} dueDate={f.due_message2} doneDate={f.message2_date} />
                   <MsgCheckbox followupId={f.id} num={3} done={f.message3_done} dueDate={f.due_message3} doneDate={f.message3_date} />
                 </div>
-                {f.notes && <p className="mt-3 text-xs text-gray-400 border-t border-gray-50 pt-3">{f.notes}</p>}
+                {f.notes && <p className="mt-3 text-xs text-gray-400 border-t border-gray-100 pt-3">{f.notes}</p>}
               </div>
             )
           })}
@@ -323,14 +323,14 @@ function FollowUpTab({ prospects }: { prospects: ProspectItem[] }) {
         </p>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium rounded-full transition-colors"
         >
           <Plus size={13} />
           Ajouter
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         {showForm && <AddProspectForm onDone={() => setShowForm(false)} />}
 
         {active.length === 0 && !showForm ? (
@@ -355,7 +355,7 @@ function FollowUpTab({ prospects }: { prospects: ProspectItem[] }) {
             {showDone ? '▲' : '▼'} Complétés ({done.length})
           </button>
           {showDone && (
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
               {done.map(p => <ProspectRow key={p.id} p={p} />)}
             </div>
           )}
@@ -385,10 +385,10 @@ export default function CloserFollowupView({
   return (
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
 
-      <h1 className="text-2xl font-bold text-gray-900">Suivi client</h1>
+      <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Suivi client</h1>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+      <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full">
         <button
           onClick={() => setTab('suivi')}
           className={cn(

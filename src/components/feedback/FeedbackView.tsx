@@ -42,7 +42,7 @@ const STATUT_STYLE: Record<StatutType, { bg: string; text: string; icon: React.C
 }
 
 const INPUT_CLS =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
@@ -72,7 +72,7 @@ function FeedbackCard({ entry, closerName, canDelete, onDelete, isPending }: {
   isPending:   boolean
 }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col gap-4">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <BadgeStatut statut={entry.statut} />
         {canDelete && (
@@ -210,7 +210,7 @@ function ModalAjout({ closers, userId, role, onClose }: {
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">Annuler</button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -300,7 +300,7 @@ export default function FeedbackView({ feedbacks, closers, userId, role }: {
         action={canAdd ? (
           <button
             onClick={() => setModalOuverte(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
           >
             <Plus size={15} />
             Ajouter
@@ -343,7 +343,7 @@ export default function FeedbackView({ feedbacks, closers, userId, role }: {
       />
 
       {filtrees.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-16 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-5 py-16 text-center">
           <p className="text-sm text-gray-400">Aucun feedback pour cette période</p>
           {canAdd && (
             <p className="text-xs text-gray-300 mt-1">

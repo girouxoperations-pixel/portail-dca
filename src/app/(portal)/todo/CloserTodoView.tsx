@@ -88,7 +88,7 @@ export default function CloserTodoView({ suiviTasks, versementTasks, prospectTas
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 capitalize">
+        <h1 className="text-[26px] font-semibold text-gray-900 capitalize tracking-tight">
           {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </h1>
         <p className="text-sm text-gray-500 mt-0.5">Bonjour {closerName} — voici tes tâches</p>
@@ -104,7 +104,7 @@ export default function CloserTodoView({ suiviTasks, versementTasks, prospectTas
 
       {/* Inline expand panel */}
       {expandedCard && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           {expandedCard === 'suivis' && (
             overdueSuivis.length === 0
               ? <p className="text-sm text-gray-400 text-center py-5">Aucun suivi en retard</p>
@@ -179,7 +179,7 @@ export default function CloserTodoView({ suiviTasks, versementTasks, prospectTas
       )}
 
       {/* Period tabs */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+      <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full">
         {TABS.map(t => (
           <button
             key={t.key}
@@ -207,7 +207,7 @@ export default function CloserTodoView({ suiviTasks, versementTasks, prospectTas
       </div>
 
       {empty ? (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm py-12 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] py-12 text-center">
           <CheckCircle2 size={32} className="mx-auto text-green-300 mb-3" />
           <p className="text-sm font-medium text-gray-400">Rien à faire ici</p>
           <p className="text-xs text-gray-300 mt-1">Tu es à jour pour cette période.</p>
@@ -292,7 +292,7 @@ function KpiCard({ icon: Icon, label, value, danger, active, onClick }: {
         <Icon size={13} className={danger && value > 0 ? 'text-red-500' : 'text-gray-300'} />
         <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
       </div>
-      <p className={cn('text-2xl font-bold tabular-nums', danger && value > 0 ? 'text-red-600' : 'text-gray-900')}>
+      <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', danger && value > 0 ? 'text-red-600' : 'text-gray-900')}>
         {value > 0 ? value : '—'}
       </p>
     </button>
@@ -322,7 +322,7 @@ function AddProspectForm() {
   )
 
   return (
-    <form action={submit} className="bg-white rounded-xl border border-violet-200 shadow-sm p-4 space-y-3">
+    <form action={submit} className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-violet-200 p-4 space-y-3">
       <div className="flex items-center justify-between mb-1">
         <p className="text-sm font-semibold text-gray-700 flex items-center gap-2">
           <UserSearch size={14} className="text-violet-500" />
@@ -333,14 +333,14 @@ function AddProspectForm() {
         </button>
       </div>
       <input name="prospect_name" required placeholder="Nom du prospect"
-        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        className="w-full text-sm border border-black/[0.1] rounded-[12px] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
       <input name="followup_date" type="date" required defaultValue={new Date().toISOString().split('T')[0]}
-        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        className="w-full text-sm border border-black/[0.1] rounded-[12px] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
       <input name="notes" placeholder="Notes (optionnel)"
-        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+        className="w-full text-sm border border-black/[0.1] rounded-[12px] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
       <div className="flex gap-2">
         <button type="submit" disabled={pending}
-          className="flex-1 bg-violet-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-violet-700 disabled:opacity-50">
+          className="flex-1 bg-violet-600 text-white text-sm font-medium py-2 rounded-full hover:bg-violet-700 disabled:opacity-50">
           {pending ? 'Ajout…' : 'Ajouter'}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="px-4 text-sm text-gray-500 hover:bg-gray-50 rounded-lg">
@@ -415,7 +415,7 @@ function ProspectRow({ task: t, today }: { task: ProspectTask; today: string }) 
         <button
           onClick={() => setShowInfo(v => !v)}
           className={cn(
-            'shrink-0 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors',
+            'shrink-0 px-2 py-1 rounded-full text-[11px] font-medium transition-colors',
             showInfo
               ? 'bg-violet-100 text-violet-700'
               : notesVal
@@ -438,13 +438,13 @@ function ProspectRow({ task: t, today }: { task: ProspectTask; today: string }) 
             onChange={e => setNotesVal(e.target.value)}
             rows={3}
             placeholder="Informations sur le prospect (situation, objections, contexte…)"
-            className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none bg-white"
+            className="w-full text-sm border border-black/[0.1] rounded-[12px] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none bg-white"
           />
           <div className="flex gap-2 mt-1.5">
             <button
               onClick={saveNotes}
               disabled={saving}
-              className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-lg hover:bg-violet-700 disabled:opacity-50"
+              className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-full hover:bg-violet-700 disabled:opacity-50"
             >
               {saving ? 'Sauvegarde…' : 'Sauvegarder'}
             </button>

@@ -129,7 +129,7 @@ function AnnualSummary({ months, currentId, onSelect }: {
   if (months.length === 0) return null
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       {byYear.map(([year, rows], yi) => {
         const sorted = [...rows].sort((a, b) => a.month - b.month)
         const totals = {
@@ -266,27 +266,27 @@ function MonthDetail({ data, onChange }: {
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Revenu signé</p>
-            <p className="text-2xl font-bold tabular-nums text-gray-900 leading-none">{fmt(data.revenu)}</p>
+            <p className="text-[26px] font-semibold tabular-nums text-gray-900 leading-none tracking-tight">{fmt(data.revenu)}</p>
           </div>
           <Num value={data.revenu} onChange={v => onChange({ revenu: v })} className="text-xs py-1" />
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Cash collecté</p>
-            <p className="text-2xl font-bold tabular-nums text-blue-600 leading-none">{fmt(data.cashCollect)}</p>
+            <p className="text-[26px] font-semibold tabular-nums text-blue-600 leading-none tracking-tight">{fmt(data.cashCollect)}</p>
           </div>
           <Num value={data.cashCollect} onChange={v => onChange({ cashCollect: v })} className="text-xs py-1" />
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Net Profit</p>
             <p className={cn(
-              'text-2xl font-bold tabular-nums leading-none',
+              'text-[26px] font-semibold tabular-nums leading-none tracking-tight',
               c.net >= 0 ? 'text-green-600' : 'text-red-600',
             )}>{fmt(c.net)}</p>
           </div>
@@ -300,15 +300,15 @@ function MonthDetail({ data, onChange }: {
                 onChange({ netProfitOverride: v === '' ? undefined : parseFloat(v) || 0 })
               }}
               placeholder="auto"
-              className="flex-1 bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs text-gray-800 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-400 transition-colors"
+              className="flex-1 bg-white border border-black/[0.1] rounded-[12px] px-2 py-1 text-xs text-gray-800 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-400 transition-colors"
             />
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-3">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Marge sur cash</p>
-            <p className="text-2xl font-bold tabular-nums text-violet-600 leading-none">{pct(c.pctNet)}</p>
+            <p className="text-[26px] font-semibold tabular-nums text-violet-600 leading-none tracking-tight">{pct(c.pctNet)}</p>
           </div>
           <p className="text-xs text-gray-400">{fmt(c.charges)} en charges</p>
         </div>
@@ -327,7 +327,7 @@ function MonthDetail({ data, onChange }: {
           onChange({ refundsFromPrevMonths: entries.filter(r => r.id !== id) })
         }
         return (
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-red-50/40">
               <div className="flex items-center gap-2">
                 <RotateCcw size={13} className="text-red-400" />
@@ -340,7 +340,7 @@ function MonthDetail({ data, onChange }: {
               </div>
               <button
                 onClick={addRefund}
-                className="flex items-center gap-1 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium"
+                className="flex items-center gap-1 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 rounded-full transition-colors font-medium"
               >
                 <Plus size={11} /> Ajouter
               </button>
@@ -398,12 +398,12 @@ function MonthDetail({ data, onChange }: {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_300px] gap-4 items-start">
 
         {/* Dépenses */}
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50/60">
             <h3 className="text-sm font-semibold text-gray-800">Dépenses opérationnelles</h3>
             <button
               onClick={() => onChange({ depenses: [...data.depenses, { id: uid(), label: '', ht: 0, ttc: 0 }] })}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs text-violet-600 hover:bg-violet-50 rounded-lg transition-colors font-medium"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs text-violet-600 hover:bg-violet-50 rounded-full transition-colors font-medium"
             >
               <Plus size={11} /> Ajouter
             </button>
@@ -463,12 +463,12 @@ function MonthDetail({ data, onChange }: {
         </div>
 
         {/* Paye équipe */}
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50/60">
             <h3 className="text-sm font-semibold text-gray-800">Paye équipe</h3>
             <button
               onClick={() => onChange({ payeEquipe: [...data.payeEquipe, { id: uid(), name: '', amount: 0 }] })}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs text-violet-600 hover:bg-violet-50 rounded-lg transition-colors font-medium"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs text-violet-600 hover:bg-violet-50 rounded-full transition-colors font-medium"
             >
               <Plus size={11} /> Ajouter
             </button>
@@ -524,7 +524,7 @@ function MonthDetail({ data, onChange }: {
         <div className="space-y-4">
 
           {/* P&L statement */}
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/60">
               <h3 className="text-sm font-semibold text-gray-800">Résultat du mois</h3>
             </div>
@@ -571,7 +571,7 @@ function MonthDetail({ data, onChange }: {
                       value={parseFloat(((data.impotPercent || 0) * 100).toFixed(4))}
                       onChange={e => onChange({ impotPercent: (parseFloat(e.target.value) || 0) / 100 })}
                       placeholder="0"
-                      className="w-12 bg-gray-50 border border-gray-200 rounded-lg px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
+                      className="w-12 bg-gray-50 border border-black/[0.1] rounded-[12px] px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
                     />
                     <span className="text-gray-400">%</span>
                     <span className="tabular-nums text-gray-700 font-medium w-24 text-right">{fmt(c.impotTotal)}</span>
@@ -582,7 +582,7 @@ function MonthDetail({ data, onChange }: {
           </div>
 
           {/* Partners */}
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/60">
               <h3 className="text-sm font-semibold text-gray-800">Distribution</h3>
             </div>
@@ -597,7 +597,7 @@ function MonthDetail({ data, onChange }: {
                     step="0.1"
                     value={parseFloat(((data.rosaPercent || 0.60) * 100).toFixed(4))}
                     onChange={e => onChange({ rosaPercent: (parseFloat(e.target.value) || 0) / 100 })}
-                    className="w-14 bg-gray-50 border border-gray-200 rounded-lg px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
+                    className="w-14 bg-gray-50 border border-black/[0.1] rounded-[12px] px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
                   />
                   <span className="text-xs text-gray-400">%</span>
                 </div>
@@ -636,7 +636,7 @@ function MonthDetail({ data, onChange }: {
                     step="0.1"
                     value={parseFloat(((data.samPercent || 0.40) * 100).toFixed(4))}
                     onChange={e => onChange({ samPercent: (parseFloat(e.target.value) || 0) / 100 })}
-                    className="w-14 bg-gray-50 border border-gray-200 rounded-lg px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
+                    className="w-14 bg-gray-50 border border-black/[0.1] rounded-[12px] px-1 py-0.5 text-xs text-gray-800 text-center focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400"
                   />
                   <span className="text-xs text-gray-400">%</span>
                 </div>
@@ -667,7 +667,7 @@ function MonthDetail({ data, onChange }: {
           </div>
 
           {/* Notes */}
-          <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-2">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-2">
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Notes</p>
             <textarea
               value={data.notes || ''}
@@ -739,17 +739,17 @@ export default function PLView({ initialMonths }: { initialMonths: PLMonthRecord
           <button
             disabled={!prevId}
             onClick={() => prevId && setCurrentId(prevId)}
-            className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-sm"
+            className="p-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-sm"
           >
             <ChevronLeft size={16} className="text-gray-500" />
           </button>
-          <h2 className="text-xl font-bold text-gray-900 min-w-[240px] text-center">
+          <h2 className="text-[21px] font-semibold text-gray-900 min-w-[240px] text-center tracking-tight">
             {current ? `${MOIS[current.month - 1]} ${current.year}` : '—'}
           </h2>
           <button
             disabled={!nextId}
             onClick={() => nextId && setCurrentId(nextId)}
-            className="p-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-sm"
+            className="p-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors shadow-sm"
           >
             <ChevronRight size={16} className="text-gray-500" />
           </button>
@@ -758,7 +758,7 @@ export default function PLView({ initialMonths }: { initialMonths: PLMonthRecord
         <div className="flex items-center gap-2">
           <button
             onClick={addMonth}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-600 border border-gray-200 bg-white rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-600 border border-gray-200 bg-white rounded-full hover:bg-gray-50 transition-colors shadow-sm"
           >
             <Plus size={12} /> Nouveau mois
           </button>
@@ -785,7 +785,7 @@ export default function PLView({ initialMonths }: { initialMonths: PLMonthRecord
             <p className="text-gray-400">Aucun mois P&L disponible.</p>
             <button
               onClick={addMonth}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-lg text-sm font-medium hover:bg-violet-700 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-full text-sm font-medium hover:bg-violet-700 transition-colors"
             >
               <Plus size={14} /> Ajouter le premier mois
             </button>

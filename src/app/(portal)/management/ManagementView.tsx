@@ -109,7 +109,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+      <div className="bg-white rounded-[22px] shadow-2xl w-full max-w-md">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 className="text-base font-semibold text-gray-900">
@@ -130,7 +130,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
               value={form.title}
               onChange={e => set('title', e.target.value)}
               placeholder="Ex: Rembourser Julie Martin"
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
             />
           </div>
 
@@ -140,7 +140,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
             <select
               value={form.category}
               onChange={e => set('category', e.target.value as TaskCategory)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               {CATEGORIES.map(c => (
                 <option key={c.value} value={c.value}>{c.label}</option>
@@ -154,7 +154,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
             <select
               value={form.assigned_to ?? ''}
               onChange={e => set('assigned_to', e.target.value || null)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               <option value="">— Non assigné —</option>
               {members.map(m => (
@@ -170,7 +170,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
               type="date"
               value={form.due_date ?? ''}
               onChange={e => set('due_date', e.target.value || null)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
             />
           </div>
 
@@ -182,7 +182,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
               onChange={e => set('notes', e.target.value || null)}
               rows={3}
               placeholder="Détails supplémentaires..."
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"
+              className="w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"
             />
           </div>
         </div>
@@ -198,7 +198,7 @@ function TaskModal({ task, members, onClose }: ModalProps) {
           <button
             onClick={submit}
             disabled={pending || !form.title.trim()}
-            className="px-4 py-2 text-sm bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors font-medium"
+            className="px-4 py-2 text-sm bg-violet-600 text-white rounded-full hover:bg-violet-700 disabled:opacity-50 transition-colors font-medium"
           >
             {pending ? 'Sauvegarde...' : task ? 'Enregistrer' : 'Créer'}
           </button>
@@ -248,7 +248,7 @@ function TaskRow({ task, isAdmin, onEdit }: RowProps) {
 
   return (
     <tr className={cn(
-      'border-b border-gray-50 hover:bg-gray-50/50 transition-colors group',
+      'border-b border-gray-100 hover:bg-gray-50/50 transition-colors group',
       task.status === 'complete' && 'opacity-60',
     )}>
       {/* Statut toggle */}
@@ -353,7 +353,7 @@ export default function ManagementView({ tasks, members, currentUserId, isAdmin 
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Tâches management</h1>
+            <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Tâches management</h1>
             <p className="text-sm text-gray-500 mt-1">
               {pending} tâche{pending !== 1 ? 's' : ''} active{pending !== 1 ? 's' : ''}
               {overdueCount > 0 && (
@@ -367,7 +367,7 @@ export default function ManagementView({ tasks, members, currentUserId, isAdmin 
           {isAdmin && (
             <button
               onClick={() => setModal('new')}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors shadow-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-full hover:bg-violet-700 transition-colors shadow-sm"
             >
               <Plus size={16} />
               Nouvelle tâche
@@ -405,7 +405,7 @@ export default function ManagementView({ tasks, members, currentUserId, isAdmin 
             <select
               value={filterAssignee}
               onChange={e => setFilterAssignee(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-600 bg-white focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="border border-black/[0.1] rounded-[12px] px-3 py-1.5 text-xs text-gray-600 bg-white focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               <option value="all">Toute l'équipe</option>
               {members.map(m => (
@@ -416,7 +416,7 @@ export default function ManagementView({ tasks, members, currentUserId, isAdmin 
         </div>
 
         {/* Table */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-gray-400">
               <CheckCircle2 size={40} className="mb-3 text-gray-200" />

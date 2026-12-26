@@ -108,7 +108,7 @@ export default function AdminTodoView({ suiviTasks, versementTasks, prospectTask
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Todo — Vue équipe</h1>
+        <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight">Todo — Vue équipe</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
@@ -124,7 +124,7 @@ export default function AdminTodoView({ suiviTasks, versementTasks, prospectTask
 
       {/* Inline expand panel */}
       {expandedCard && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           {expandedCard === 'suivis' && (
             overdueSuivis.length === 0
               ? <p className="text-sm text-gray-400 text-center py-5">Aucun suivi en retard</p>
@@ -206,7 +206,7 @@ export default function AdminTodoView({ suiviTasks, versementTasks, prospectTask
 
       {/* Controls */}
       <div className="flex flex-wrap gap-3 items-center">
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
+        <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full">
           {TABS.map(t => (
             <button
               key={t.key}
@@ -236,7 +236,7 @@ export default function AdminTodoView({ suiviTasks, versementTasks, prospectTask
         <select
           value={closer}
           onChange={e => setCloser(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="text-sm border border-black/[0.1] rounded-[12px] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tous">Tous les closers</option>
           {closers.map(c => <option key={c.id} value={c.id}>{c.full_name ?? 'Inconnu'}</option>)}
@@ -247,7 +247,7 @@ export default function AdminTodoView({ suiviTasks, versementTasks, prospectTask
 
       {/* Content */}
       {totalFiltered === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm py-14 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] py-14 text-center">
           <CheckCircle2 size={32} className="mx-auto text-green-300 mb-3" />
           <p className="text-sm font-medium text-gray-400">Rien à signaler pour cette période</p>
         </div>
@@ -289,7 +289,7 @@ function KpiCard({ icon: Icon, label, value, danger, active, onClick }: {
         <Icon size={13} className={danger && value > 0 ? 'text-red-500' : 'text-gray-300'} />
         <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{label}</p>
       </div>
-      <p className={cn('text-2xl font-bold tabular-nums', danger && value > 0 ? 'text-red-600' : 'text-gray-900')}>
+      <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', danger && value > 0 ? 'text-red-600' : 'text-gray-900')}>
         {value > 0 ? value : '—'}
       </p>
     </button>
