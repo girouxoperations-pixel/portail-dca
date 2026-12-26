@@ -16,9 +16,10 @@ interface Props {
   sub?:   string
   color:  Color
   icon?:  React.ComponentType<{ size?: number; className?: string }>
+  footer?: React.ReactNode   // petite ligne sous la carte (ex. variation vs période précédente)
 }
 
-export default function MetricCard({ label, value, sub, color, icon: Icon }: Props) {
+export default function MetricCard({ label, value, sub, color, icon: Icon, footer }: Props) {
   const c = COLOR[color]
   return (
     <div className="bg-white rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
@@ -30,8 +31,9 @@ export default function MetricCard({ label, value, sub, color, icon: Icon }: Pro
       <p className="text-[26px] font-semibold tracking-tight tabular-nums text-gray-900">{value}</p>
       <p className="text-xs font-medium text-gray-500 mt-0.5">{label}</p>
       {sub && (
-        <p className="text-xs text-gray-400 border-t border-gray-50 pt-2.5 mt-3 truncate">{sub}</p>
+        <p className="text-xs text-gray-400 border-t border-gray-100 pt-2.5 mt-3 truncate">{sub}</p>
       )}
+      {footer && <div className="mt-2">{footer}</div>}
     </div>
   )
 }

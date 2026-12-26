@@ -178,13 +178,13 @@ export default function PeriodFilter({
   return (
     <div className="flex items-center gap-3 flex-wrap">
       {/* Segmented control */}
-      <div className="flex items-center bg-gray-100 rounded-lg p-0.5 gap-0.5">
+      <div className="flex items-center bg-black/[0.05] rounded-full p-1 gap-0.5">
         {PERIODES.map(p => (
           <button
             key={p.value}
             onClick={() => onChange(p.value, 0)}
             className={cn(
-              'px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
+              'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
               periode === p.value
                 ? 'bg-white text-violet-700 shadow-sm font-semibold'
                 : 'text-gray-500 hover:text-gray-700',
@@ -197,7 +197,7 @@ export default function PeriodFilter({
 
       {/* Custom date range inputs */}
       {isCustom && (
-        <div className="flex items-center gap-2 bg-white border border-violet-200 rounded-lg px-3 py-1.5">
+        <div className="flex items-center gap-2 bg-white border border-violet-200 rounded-full px-3 py-1.5">
           <Calendar size={13} className="text-violet-500 shrink-0" />
           <input
             type="date"
@@ -221,7 +221,7 @@ export default function PeriodFilter({
         <div className="flex items-center gap-1">
           <button
             onClick={() => onChange(periode, offset - 1)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
             aria-label="Période précédente"
           >
             <ChevronLeft size={15} />
@@ -231,7 +231,7 @@ export default function PeriodFilter({
           </span>
           <button
             onClick={() => onChange(periode, offset + 1)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
             aria-label="Période suivante"
           >
             <ChevronRight size={15} />

@@ -55,7 +55,7 @@ interface CashEntry {
 // ── Helpers ───────────────────────────────────────────────────────────
 
 const INPUT_CLS =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
 
 function pct(a: number, b: number) {
   return b > 0 ? Math.round((a / b) * 100) : 0
@@ -67,7 +67,7 @@ function PctBadge({ value, bold = false }: { value: number; bold?: boolean }) {
     value >= 30 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' :
                   'bg-red-50 text-red-600 ring-1 ring-red-200'
   return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
+    <span className={cn('inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
       {value} %
     </span>
   )
@@ -162,7 +162,7 @@ function ModalAjout({ setters, onClose }: { setters: Profil[]; onClose: () => vo
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Pertes</p>
           <div className="grid grid-cols-3 gap-3">
             {[
-              { name: 'no_show',      label: 'No Show'      },
+              { name: 'no_show',      label: 'Absents'      },
               { name: 'rebook',       label: 'Rebook'       },
               { name: 'disqualified', label: 'Disqualifiés' },
               { name: 'cancelled',    label: 'Annulés'      },
@@ -183,7 +183,7 @@ function ModalAjout({ setters, onClose }: { setters: Profil[]; onClose: () => vo
             Annuler
           </button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -245,7 +245,7 @@ function ModalModifier({ entry, setterName, onClose }: {
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Pertes</p>
           <div className="grid grid-cols-3 gap-3">
             {([
-              { name: 'no_show',      label: 'No Show',      value: entry.no_show         },
+              { name: 'no_show',      label: 'Absents',      value: entry.no_show         },
               { name: 'rebook',       label: 'Rebook',       value: entry.rebook ?? 0     },
               { name: 'disqualified', label: 'Disqualifiés', value: entry.disqualified    },
               { name: 'cancelled',    label: 'Annulés',      value: entry.cancelled       },
@@ -266,7 +266,7 @@ function ModalModifier({ entry, setterName, onClose }: {
             Annuler
           </button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -297,14 +297,14 @@ function GoalRdvCard({
     :                   'bg-red-500'
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className="flex items-start justify-between mb-3">
         <div>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
             {label ?? 'RDV bookés'}
           </p>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-gray-900 tabular-nums">{rdv}</span>
+            <span className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{rdv}</span>
             <DeltaBadge current={rdv} prev={prevRdv} />
           </div>
         </div>
@@ -335,7 +335,7 @@ function GoalRdvCard({
         </>
       )}
 
-      <div className="mt-3 pt-3 border-t border-gray-50 flex items-center justify-between text-xs text-gray-500">
+      <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
         <span><span className="font-semibold text-gray-700">{deals}</span> deal{deals !== 1 ? 's' : ''} closés</span>
       </div>
     </div>
@@ -496,7 +496,7 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
         action={
           <button
             onClick={() => setModalOuverte(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
           >
             <Plus size={15} />
             Ajouter
@@ -505,11 +505,11 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
       />
 
       {/* Content tabs */}
-      <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+      <div className="flex items-center gap-1 bg-black/[0.05] rounded-full p-1 w-fit">
         {ensemble && (
           <button
             onClick={() => setContentTab('ensemble')}
-            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+            className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors',
               contentTab === 'ensemble' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
           >
             Vue d&apos;ensemble
@@ -517,14 +517,14 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
         )}
         <button
           onClick={() => setContentTab('activite')}
-          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+          className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors',
             contentTab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
         >
           Activité
         </button>
         <button
           onClick={() => setContentTab('semaine')}
-          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+          className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors',
             contentTab === 'semaine' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
         >
           Par semaine
@@ -541,7 +541,7 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
         <select
           value={setterFilter}
           onChange={e => setSetterFilter(e.target.value)}
-          className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="px-3 py-1.5 rounded-[12px] border border-black/[0.1] text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <option value="tout">Tous les setters</option>
           {setters.map(s => (
@@ -566,22 +566,10 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
           Activité{nomSetter ? ` — ${nomSetter}` : ' équipe'}
         </p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Tentatives"      value={kpis.attempts}           icon={Phone}        color="violet" sub={`${kpis.contacts} contacts`} />
-            <DeltaBadge current={kpis.attempts} prev={kpisPrev.attempts} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Taux de contact" value={`${kpis.contactRate} %`} icon={TrendingUp}   color="blue"   sub={`${kpis.contacts} / ${kpis.attempts}`} />
-            <DeltaBadge current={kpis.contactRate} prev={kpisPrev.contactRate} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="RDV Bookés"      value={kpis.rdv}                icon={CalendarCheck} color="green"  sub={`Taux book : ${kpis.bookRate} %`} />
-            <DeltaBadge current={kpis.rdv} prev={kpisPrev.rdv} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Taux de show"    value={`${kpis.showRate} %`}    icon={TrendingUp}   color="amber"  sub={`${kpis.showed} / ${kpis.rdv_agenda} à l'agenda`} />
-            <DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />
-          </div>
+          <MetricCard label="Tentatives"      value={kpis.attempts}           icon={Phone}        color="violet" sub={`${kpis.contacts} contacts`} footer={<DeltaBadge current={kpis.attempts} prev={kpisPrev.attempts} />} />
+          <MetricCard label="Taux de contact" value={`${kpis.contactRate} %`} icon={TrendingUp}   color="blue"   sub={`${kpis.contacts} / ${kpis.attempts}`} footer={<DeltaBadge current={kpis.contactRate} prev={kpisPrev.contactRate} />} />
+          <MetricCard label="RDV Bookés"      value={kpis.rdv}                icon={CalendarCheck} color="green"  sub={`Taux book : ${kpis.bookRate} %`} footer={<DeltaBadge current={kpis.rdv} prev={kpisPrev.rdv} />} />
+          <MetricCard label="Taux de présence"    value={`${kpis.showRate} %`}    icon={TrendingUp}   color="amber"  sub={`${kpis.showed} / ${kpis.rdv_agenda} à l'agenda`} footer={<DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />} />
         </div>
       </div>
 
@@ -589,22 +577,10 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
       <div>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Pertes équipe</p>
         <div className="grid grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="No Show"      value={kpis.no_show}      icon={XCircle} color="violet" sub="RDV non honorés" />
-            <DeltaBadge current={kpis.no_show} prev={kpisPrev.no_show} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Rebook"       value={kpis.rebook}       icon={XCircle} color="amber"  sub="RDV reprogrammés" />
-            <DeltaBadge current={kpis.rebook} prev={kpisPrev.rebook} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Disqualifiés" value={kpis.disqualified} icon={UserX}   color="amber"  sub="Prospects écartés" />
-            <DeltaBadge current={kpis.disqualified} prev={kpisPrev.disqualified} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Annulés"      value={kpis.cancelled}    icon={Ban}     color="violet" sub="RDV annulés" />
-            <DeltaBadge current={kpis.cancelled} prev={kpisPrev.cancelled} />
-          </div>
+          <MetricCard label="Absents"      value={kpis.no_show}      icon={XCircle} color="violet" sub="RDV non honorés" footer={<DeltaBadge current={kpis.no_show} prev={kpisPrev.no_show} />} />
+          <MetricCard label="Rebook"       value={kpis.rebook}       icon={XCircle} color="amber"  sub="RDV reprogrammés" footer={<DeltaBadge current={kpis.rebook} prev={kpisPrev.rebook} />} />
+          <MetricCard label="Disqualifiés" value={kpis.disqualified} icon={UserX}   color="amber"  sub="Prospects écartés" footer={<DeltaBadge current={kpis.disqualified} prev={kpisPrev.disqualified} />} />
+          <MetricCard label="Annulés"      value={kpis.cancelled}    icon={Ban}     color="violet" sub="RDV annulés" footer={<DeltaBadge current={kpis.cancelled} prev={kpisPrev.cancelled} />} />
         </div>
       </div>
 
@@ -631,8 +607,8 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
       </div>
 
       {/* Graphique comparatif */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold text-gray-900">Comparatif période précédente</h3>
             <p className="text-xs text-gray-400 mt-0.5">{range.label} vs {prevRange.label}</p>
@@ -661,14 +637,14 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
 
       {/* Stats par setter */}
       {setterFilter === 'tout' && statsParSetter.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-50">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100">
             <h3 className="text-sm font-semibold text-gray-900">Performance par setter</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:whitespace-nowrap">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left">Setter</th>
                   <th className="px-4 py-2.5 text-right">Tent.</th>
                   <th className="px-4 py-2.5 text-right">Contacts</th>
@@ -678,9 +654,9 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
                   <th className="px-4 py-2.5 text-right">Agenda</th>
                   <th className="px-4 py-2.5 text-right">Book %</th>
                   <th className="px-4 py-2.5 text-right">Présentés</th>
-                  <th className="px-4 py-2.5 text-right">Show %</th>
+                  <th className="px-4 py-2.5 text-right">Présence</th>
                   <th className="px-4 py-2.5 text-right">Deals</th>
-                  <th className="px-4 py-2.5 text-right">No Show</th>
+                  <th className="px-4 py-2.5 text-right">Absents</th>
                   <th className="px-4 py-2.5 text-right">Rebook</th>
                   <th className="px-4 py-2.5 text-right">Disq.</th>
                   <th className="px-4 py-2.5 text-right">Annulés</th>
@@ -756,15 +732,15 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
 
       {/* Stats par semaine */}
       {contentTab === 'semaine' && weeklyStats.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-50">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100">
             <h3 className="text-sm font-semibold text-gray-900">Par semaine{nomSetter ? ` — ${nomSetter}` : ''}</h3>
             <p className="text-xs text-gray-400 mt-0.5">Agrégé par semaine ISO (lundi–dimanche)</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:whitespace-nowrap">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide bg-gray-50">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide bg-gray-50">
                   <th className="px-4 py-2.5 text-left">Semaine</th>
                   <th className="px-4 py-2.5 text-right">Tent.</th>
                   <th className="px-4 py-2.5 text-right">Contacts</th>
@@ -772,12 +748,12 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
                   <th className="px-4 py-2.5 text-right">RDV</th>
                   <th className="px-4 py-2.5 text-right">Book %</th>
                   <th className="px-4 py-2.5 text-right">Présentés</th>
-                  <th className="px-4 py-2.5 text-right">Show %</th>
+                  <th className="px-4 py-2.5 text-right">Présence</th>
                   <th className="px-4 py-2.5 text-right">Deals</th>
-                  <th className="px-4 py-2.5 text-right">Cash Deals</th>
+                  <th className="px-4 py-2.5 text-right">Cash des ventes</th>
                   <th className="px-4 py-2.5 text-right">Cash Récurrents</th>
                   <th className="px-4 py-2.5 text-right">Total Cash</th>
-                  <th className="px-4 py-2.5 text-right">No Show</th>
+                  <th className="px-4 py-2.5 text-right">Absents</th>
                   <th className="px-4 py-2.5 text-right">Rebook</th>
                 </tr>
               </thead>
@@ -845,8 +821,8 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
       {contentTab === 'activite' && (<>
 
       {/* Entrées détaillées */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <h3 className="text-sm font-semibold text-gray-900">Entrées détaillées</h3>
           <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">
             {filtrees.length} entrée{filtrees.length !== 1 ? 's' : ''}
@@ -859,9 +835,9 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:whitespace-nowrap">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left">Date</th>
                   <th className="px-4 py-2.5 text-left">Setter</th>
                   <th className="px-4 py-2.5 text-right">Tent.</th>
@@ -871,9 +847,9 @@ export default function AdminSetterView({ entrees, setters, cashEntries, isAdmin
                   <th className="px-4 py-2.5 text-right">Agenda</th>
                   <th className="px-4 py-2.5 text-right">Book %</th>
                   <th className="px-4 py-2.5 text-right">Présentés</th>
-                  <th className="px-4 py-2.5 text-right">Show %</th>
+                  <th className="px-4 py-2.5 text-right">Présence</th>
                   <th className="px-4 py-2.5 text-right">Deals</th>
-                  <th className="px-4 py-2.5 text-right">No Show</th>
+                  <th className="px-4 py-2.5 text-right">Absents</th>
                   <th className="px-4 py-2.5 text-right">Rebook</th>
                   <th className="px-4 py-2.5 text-right">Annulés</th>
                   <th className="px-4 py-2.5 text-right">Disqualif.</th>

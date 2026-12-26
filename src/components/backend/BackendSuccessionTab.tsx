@@ -403,7 +403,7 @@ export default function BackendSuccessionTab({
               <tr className="border-b border-gray-100 bg-gray-50">
                 <th className="text-left px-4 py-3 text-xs text-gray-500 font-semibold">Date</th>
                 <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold">Sch.</th>
-                <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold">Shows</th>
+                <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold">Présents</th>
                 <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold">Pitch</th>
                 <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold">Close</th>
                 <th className="text-right px-3 py-3 text-xs text-gray-500 font-semibold hidden md:table-cell">Show %</th>

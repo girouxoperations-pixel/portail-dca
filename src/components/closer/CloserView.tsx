@@ -65,13 +65,13 @@ interface RecurringDeal {
 // ── Helpers ───────────────────────────────────────────────────────────
 
 const INPUT_CLS =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
 
 const CHAMPS_APPELS = [
   { name: 'scheduled_calls', label: 'RDV prévus'  },
-  { name: 'show_calls',      label: 'Shows'      },
-  { name: 'pitch_calls',     label: 'Pitches'    },
-  { name: 'closes',          label: 'Closes'     },
+  { name: 'show_calls',      label: 'Présents'      },
+  { name: 'pitch_calls',     label: 'Pitchés'    },
+  { name: 'closes',          label: 'Ventes'     },
 ] as const
 
 function pct(a: number, b: number) {
@@ -97,7 +97,7 @@ function PctBadge({ value, bold = false }: { value: number; bold?: boolean }) {
     value >= 20 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' :
                   'bg-red-50 text-red-600 ring-1 ring-red-200'
   return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
+    <span className={cn('inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
       {value} %
     </span>
   )
@@ -244,19 +244,19 @@ function ModalEntree({
               onChange={e => setNewFuName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddFu(e as unknown as React.FormEvent) } }}
               placeholder="Nom du prospect"
-              className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
             />
             <input
               type="date"
               value={newFuDate}
               onChange={e => setNewFuDate(e.target.value)}
-              className="w-32 shrink-0 px-2 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
+              className="w-32 shrink-0 px-2 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
             />
             <button
               type="button"
               onClick={handleAddFu}
               disabled={!newFuName.trim() || !newFuDate}
-              className="shrink-0 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+              className="shrink-0 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-50"
             >
               <Plus size={14} />
             </button>
@@ -272,7 +272,7 @@ function ModalEntree({
           </button>
           <button
             type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -485,7 +485,7 @@ function ModalDeal({
         {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
             Annuler
           </button>
           <button type="submit" disabled={pending} className={cn('px-5 py-2 text-sm font-semibold rounded-lg text-white transition-colors', pending ? 'bg-violet-400 cursor-not-allowed' : 'bg-violet-600 hover:bg-violet-700')}>
@@ -566,7 +566,7 @@ function FuRow({ p }: { p: ProspectFollowup }) {
   const isToday = !isDone && p.followup_date === todayStr
 
   return (
-    <div className={cn('px-4 py-3 border-b border-gray-50 last:border-0', isDone && 'opacity-60')}>
+    <div className={cn('px-4 py-3 border-b border-gray-100 last:border-0', isDone && 'opacity-60')}>
       <div className="flex items-center gap-3">
         <div className="shrink-0">
           {isDone
@@ -636,21 +636,21 @@ function FuAddForm({ onDone }: { onDone: () => void }) {
         <input
           name="prospect_name" required
           placeholder="Nom du prospect"
-          className="flex-1 px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="flex-1 px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
         />
         <input
           name="followup_date" type="date" required defaultValue={today}
-          className="px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+          className="px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
         />
       </div>
       <input
         name="notes"
         placeholder="Notes (optionnel)"
-        className="w-full px-3 py-1.5 rounded-lg border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+        className="w-full px-3 py-1.5 rounded-[12px] border border-violet-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
       />
       <div className="flex gap-2 justify-end">
         <button type="button" onClick={onDone} className="px-3 py-1 text-xs text-gray-500 hover:text-gray-700">Annuler</button>
-        <button type="submit" className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-lg">Ajouter</button>
+        <button type="submit" className="px-3 py-1 bg-violet-600 text-white text-xs font-medium rounded-full">Ajouter</button>
       </div>
     </form>
   )
@@ -670,7 +670,7 @@ function GoalProgressCard({ cashCollected, prevCashCollected, targetCash, closes
   const achieved  = hasGoal && cashCollected >= targetCash
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Cash collecté</p>
@@ -743,11 +743,11 @@ function ProjectionCard({ cashCollected, targetCash, dayOfMonth, daysInMonth }: 
   const onTrack       = targetCash > 0 ? projected >= targetCash : null
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Projection fin de mois</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1 tabular-nums">{dollar(projected)}</p>
+          <p className="text-[26px] font-semibold text-gray-900 mt-1 tabular-nums tracking-tight">{dollar(projected)}</p>
           <p className="text-xs text-gray-400 mt-0.5">
             {dollar(Math.round(dailyRate))}/jour · {daysRemaining} jour{daysRemaining !== 1 ? 's' : ''} restant{daysRemaining !== 1 ? 's' : ''}
           </p>
@@ -852,9 +852,9 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
 
   const chartData = useMemo(() => [
     { name: 'RDV prévus', current: kpis.scheduled, prev: kpisPrev.scheduled },
-    { name: 'Shows',     current: kpis.shows,      prev: kpisPrev.shows      },
-    { name: 'Pitches',   current: kpis.pitches,    prev: kpisPrev.pitches    },
-    { name: 'Closes',    current: kpis.closes,     prev: kpisPrev.closes     },
+    { name: 'Présents',     current: kpis.shows,      prev: kpisPrev.shows      },
+    { name: 'Pitchés',   current: kpis.pitches,    prev: kpisPrev.pitches    },
+    { name: 'Ventes',    current: kpis.closes,     prev: kpisPrev.closes     },
   ], [kpis, kpisPrev])
 
   // ── Projection / Funnel / Tendance ────────────────────────────────
@@ -882,9 +882,9 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
 
   const funnelSteps = [
     { label: 'RDV prévus', value: kpis.scheduled, pct: 100,                                  convRate: 100 },
-    { label: 'Shows',     value: kpis.shows,     pct: pct(kpis.shows,   kpis.scheduled),    convRate: pct(kpis.shows,   kpis.scheduled) },
-    { label: 'Pitches',   value: kpis.pitches,   pct: pct(kpis.pitches, kpis.scheduled),    convRate: pct(kpis.pitches, kpis.shows) },
-    { label: 'Closes',    value: kpis.closes,    pct: pct(kpis.closes,  kpis.scheduled),    convRate: pct(kpis.closes,  kpis.pitches) },
+    { label: 'Présents',     value: kpis.shows,     pct: pct(kpis.shows,   kpis.scheduled),    convRate: pct(kpis.shows,   kpis.scheduled) },
+    { label: 'Pitchés',   value: kpis.pitches,   pct: pct(kpis.pitches, kpis.scheduled),    convRate: pct(kpis.pitches, kpis.shows) },
+    { label: 'Ventes',    value: kpis.closes,    pct: pct(kpis.closes,  kpis.scheduled),    convRate: pct(kpis.closes,  kpis.pitches) },
   ]
 
   // ── Deals ─────────────────────────────────────────────────────────
@@ -924,7 +924,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
   }, [recurrents, filteredOccs])
 
   const tabCls = (t: typeof tab) => cn(
-    'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+    'px-4 py-2 text-sm font-medium rounded-full transition-colors',
     tab === t ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700',
   )
 
@@ -937,7 +937,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
         action={tab !== 'followup' && tab !== 'tableau' && !(tableauDeBord && tab === 'activite') ? (
           <button
             onClick={() => tab === 'deals' ? setModalDeal(true) : setModalEntry('new')}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
           >
             <Plus size={15} />
             {tab === 'deals' ? 'Nouveau deal' : 'Saisir ma journée'}
@@ -946,7 +946,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
       />
 
       {/* Tab switcher */}
-      <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+      <div className="flex items-center gap-1 bg-black/[0.05] rounded-full p-1 w-fit">
         {tableauDeBord && <button className={tabCls('tableau')} onClick={() => setTab('tableau')}>Tableau de bord</button>}
         {!tableauDeBord && <button className={tabCls('activite')}   onClick={() => setTab('activite')}>Mon Activité</button>}
         <button className={tabCls('deals')}      onClick={() => setTab('deals')}>
@@ -985,22 +985,10 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
           <div>
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Activité</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="RDV prévus"  value={kpis.scheduled}        icon={Phone}        color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} />
-                <DeltaBadge current={kpis.scheduled} prev={kpisPrev.scheduled} />
-              </div>
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Taux de présence"  value={`${kpis.showRate} %`}  icon={TrendingUp}   color="blue"   sub={`${kpis.shows} / ${kpis.scheduled}`} />
-                <DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />
-              </div>
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Taux de pitch" value={`${kpis.pitchRate} %`} icon={Target}       color="amber"  sub={`${kpis.pitches} / ${kpis.shows}`} />
-                <DeltaBadge current={kpis.pitchRate} prev={kpisPrev.pitchRate} />
-              </div>
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-                <MetricCard label="Close rate" value={`${kpis.closeRate} %`} icon={CheckCircle2} color="green"  sub={`${kpis.closes} / ${kpis.pitches} pitches`} />
-                <DeltaBadge current={kpis.closeRate} prev={kpisPrev.closeRate} />
-              </div>
+              <MetricCard label="RDV prévus"  value={kpis.scheduled}        icon={Phone}        color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} footer={<DeltaBadge current={kpis.scheduled} prev={kpisPrev.scheduled} />} />
+              <MetricCard label="Taux de présence"  value={`${kpis.showRate} %`}  icon={TrendingUp}   color="blue"   sub={`${kpis.shows} / ${kpis.scheduled}`} footer={<DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />} />
+              <MetricCard label="Taux de pitch" value={`${kpis.pitchRate} %`} icon={Target}       color="amber"  sub={`${kpis.pitches} / ${kpis.shows}`} footer={<DeltaBadge current={kpis.pitchRate} prev={kpisPrev.pitchRate} />} />
+              <MetricCard label="Taux de closing" value={`${kpis.closeRate} %`} icon={CheckCircle2} color="green"  sub={`${kpis.closes} / ${kpis.pitches} pitches`} footer={<DeltaBadge current={kpis.closeRate} prev={kpisPrev.closeRate} />} />
             </div>
           </div>
 
@@ -1026,15 +1014,15 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
 
           {/* ── Funnel + Tendance ── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Funnel de conversion</p>
               <FunnelCard steps={funnelSteps} />
             </div>
             {trendData.length > 0 && <TrendChart data={trendData} />}
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-gray-900">Comparatif période précédente</h3>
                 <p className="text-xs text-gray-400 mt-0.5">{range.label} vs {prevRange.label}</p>
@@ -1058,8 +1046,8 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
               <h3 className="text-sm font-semibold text-gray-900">Mon historique</h3>
               <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">
                 {filtrees.length} jour{filtrees.length !== 1 ? 's' : ''}
@@ -1073,19 +1061,19 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Date</th>
-                      <th className="px-4 py-2.5 text-right">Sched.</th>
-                      <th className="px-4 py-2.5 text-right">Shows</th>
-                      <th className="px-4 py-2.5 text-right">Show %</th>
-                      <th className="px-4 py-2.5 text-right">Pitches</th>
-                      <th className="px-4 py-2.5 text-right">Pitch %</th>
-                      <th className="px-4 py-2.5 text-right">Closes</th>
-                      <th className="px-4 py-2.5 text-right">Close %</th>
+                      <th className="px-4 py-2.5 text-right">Prévus</th>
+                      <th className="px-4 py-2.5 text-right">Présents</th>
+                      <th className="px-4 py-2.5 text-right">Présence</th>
+                      <th className="px-4 py-2.5 text-right">Pitchés</th>
+                      <th className="px-4 py-2.5 text-right">Pitch</th>
+                      <th className="px-4 py-2.5 text-right">Ventes</th>
+                      <th className="px-4 py-2.5 text-right">Closing</th>
                       <th className="px-4 py-2.5 text-right">Cash</th>
-                      <th className="px-4 py-2.5 text-right">Revenue</th>
+                      <th className="px-4 py-2.5 text-right">Valeur</th>
                       <th className="px-4 py-2.5 text-left">Notes</th>
                       <th className="px-4 py-2.5" />
                     </tr>
@@ -1143,26 +1131,26 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
         <>
           {/* KPI summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Deals signés</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dealKpis.count}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dealKpis.count}</p>
               <p className="text-xs text-gray-400 mt-0.5">
                 <span className="text-amber-600">⚡ {dealKpis.spot}</span> · <span className="text-blue-600">🔄 {dealKpis.fu}</span>
               </p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Valeur totale</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dollar(dealKpis.total)}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dollar(dealKpis.total)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Montant des deals</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Cash collecté</p>
-              <p className="text-2xl font-bold text-blue-700 tabular-nums">{dollar(dealKpis.collected)}</p>
+              <p className="text-[26px] font-semibold text-blue-700 tabular-nums tracking-tight">{dollar(dealKpis.collected)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Reçu en caisse</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">À collecter</p>
-              <p className={cn('text-2xl font-bold tabular-nums', dealKpis.total - dealKpis.collected > 0 ? 'text-amber-600' : 'text-gray-300')}>
+              <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', dealKpis.total - dealKpis.collected > 0 ? 'text-amber-600' : 'text-gray-300')}>
                 {dollar(Math.max(0, dealKpis.total - dealKpis.collected))}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">Reste à encaisser</p>
@@ -1170,8 +1158,8 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
           </div>
 
           {/* Deals table */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
               <h3 className="text-sm font-semibold text-gray-900">Mes deals</h3>
               <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{filteredDeals.length} deal{filteredDeals.length !== 1 ? 's' : ''}</span>
             </div>
@@ -1185,9 +1173,9 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Date</th>
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">Montant</th>
@@ -1238,24 +1226,24 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
         <>
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Deals actifs</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{recurKpis.activeCount}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{recurKpis.activeCount}</p>
               <p className="text-xs text-gray-400 mt-0.5">{recurrents.length} au total</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Mensuel total</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dollar(recurKpis.mensuelTotal)}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dollar(recurKpis.mensuelTotal)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Deals actifs</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Reçu</p>
-              <p className="text-2xl font-bold text-green-700 tabular-nums">{dollar(recurKpis.totalReceived)}</p>
+              <p className="text-[26px] font-semibold text-green-700 tabular-nums tracking-tight">{dollar(recurKpis.totalReceived)}</p>
               <p className="text-xs text-gray-400 mt-0.5">{recurKpis.receivedCount} versement{recurKpis.receivedCount !== 1 ? 's' : ''}</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">En attente</p>
-              <p className={cn('text-2xl font-bold tabular-nums', recurKpis.totalPending > 0 ? 'text-amber-600' : 'text-gray-300')}>
+              <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', recurKpis.totalPending > 0 ? 'text-amber-600' : 'text-gray-300')}>
                 {dollar(recurKpis.totalPending)}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">{recurKpis.pendingCount} versement{recurKpis.pendingCount !== 1 ? 's' : ''}</p>
@@ -1263,8 +1251,8 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
           </div>
 
           {/* Occurrences table */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
               <h3 className="text-sm font-semibold text-gray-900">Versements sur la période</h3>
               <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{filteredOccs.length} versement{filteredOccs.length !== 1 ? 's' : ''}</span>
             </div>
@@ -1275,9 +1263,9 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Date attendue</th>
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">Montant</th>
@@ -1304,17 +1292,17 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
           </div>
 
           {/* Deals summary */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100">
               <h3 className="text-sm font-semibold text-gray-900">Mes deals récurrents</h3>
             </div>
             {recurrents.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-gray-400">Aucun deal récurrent</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">$/mois</th>
                       <th className="px-4 py-2.5 text-right">Début</th>
@@ -1367,14 +1355,14 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
             </p>
             <button
               onClick={() => setFuShowForm(v => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium rounded-full transition-colors"
             >
               <Plus size={13} />
               Ajouter
             </button>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
             {fuShowForm && <FuAddForm onDone={() => setFuShowForm(false)} />}
 
             {fuActif.length === 0 && !fuShowForm ? (
@@ -1399,7 +1387,7 @@ export default function CloserView({ entrees, deals, setters, recurrents, userId
                 {fuShowDone ? '▲' : '▼'} Complétés ({fuDone.length})
               </button>
               {fuShowDone && (
-                <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
                   {fuDone.map(p => <FuRow key={p.id} p={p} />)}
                 </div>
               )}

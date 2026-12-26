@@ -75,7 +75,7 @@ export default function BonusCard({ nom, collected, palier, type, onClick, isSel
       <button
         onClick={onClick}
         className={cn(
-          'w-full flex items-center gap-3 py-2.5 border-b border-gray-50 last:border-0 text-left rounded-lg px-2 -mx-2 transition-colors',
+          'w-full flex items-center gap-3 py-2.5 border-b border-gray-100 last:border-0 text-left rounded-lg px-2 -mx-2 transition-colors',
           isSelected ? 'bg-violet-50' : 'hover:bg-gray-50',
         )}
       >
@@ -85,7 +85,7 @@ export default function BonusCard({ nom, collected, palier, type, onClick, isSel
   }
 
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-gray-50 last:border-0">
+    <div className="flex items-center gap-3 py-2.5 border-b border-gray-100 last:border-0">
       {inner}
     </div>
   )

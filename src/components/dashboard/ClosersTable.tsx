@@ -33,7 +33,7 @@ function PctBadge({ value }: { value: number }) {
     ? 'bg-amber-100 text-amber-700 ring-1 ring-amber-200'
     : 'bg-red-100 text-red-700 ring-1 ring-red-200'
   return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls)}>
+    <span className={cn('inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls)}>
       {value} %
     </span>
   )
@@ -82,15 +82,15 @@ export default function ClosersTable({ rows, history }: Props) {
             <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wider">
               <th className="px-3 py-3 w-4" />
               <th className="px-4 py-3 text-left">Closer</th>
-              <th className="px-4 py-3 text-right">Schedulés</th>
-              <th className="px-4 py-3 text-right">Shows</th>
-              <th className="px-4 py-3 text-right">Show %</th>
+              <th className="px-4 py-3 text-right">RDV prévus</th>
+              <th className="px-4 py-3 text-right">Présents</th>
+              <th className="px-4 py-3 text-right">Présence</th>
               <th className="px-4 py-3 text-right">Pitch</th>
-              <th className="px-4 py-3 text-right">Pitch %</th>
-              <th className="px-4 py-3 text-right">Closes</th>
-              <th className="px-4 py-3 text-right">Close %</th>
+              <th className="px-4 py-3 text-right">Pitch</th>
+              <th className="px-4 py-3 text-right">Ventes</th>
+              <th className="px-4 py-3 text-right">Closing</th>
               <th className="px-4 py-3 text-right">Cash collecté</th>
-              <th className="px-4 py-3 text-right">Revenue</th>
+              <th className="px-4 py-3 text-right">Valeur</th>
               <th className="px-3 py-3 w-6" />
             </tr>
           </thead>

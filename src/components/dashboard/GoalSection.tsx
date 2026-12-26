@@ -139,7 +139,7 @@ export default function GoalSection({
 
           <div className="px-5 py-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Closes</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Ventes</p>
               <span className="text-sm font-bold text-gray-900 tabular-nums">{actualCloses}</span>
             </div>
             {editing ? (
@@ -155,7 +155,7 @@ export default function GoalSection({
 
           <div className="px-5 py-4 space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Revenue</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Valeur</p>
               <span className="text-sm font-bold text-gray-900 tabular-nums">{fmt$(actualRevenue)}</span>
             </div>
             {editing ? (
