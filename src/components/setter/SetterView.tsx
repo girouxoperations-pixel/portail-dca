@@ -67,7 +67,7 @@ interface SetterEntry {
 // ── Helpers ───────────────────────────────────────────────────────────
 
 const INPUT_CLS =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
 
 const CHAMPS_ACTIVITE = [
   { name: 'attempts',   label: 'Tentatives'        },
@@ -80,7 +80,7 @@ const CHAMPS_ACTIVITE = [
 ] as const
 
 const CHAMPS_PERTES = [
-  { name: 'no_show',      label: 'No Show'       },
+  { name: 'no_show',      label: 'Absents'       },
   { name: 'disqualified', label: 'Disqualifiés'  },
   { name: 'cancelled',    label: 'Annulés'       },
 ] as const
@@ -115,7 +115,7 @@ function PctBadge({ value, bold = false }: { value: number; bold?: boolean }) {
     value >= 30 ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' :
                   'bg-red-50 text-red-600 ring-1 ring-red-200'
   return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
+    <span className={cn('inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums', cls, bold && 'font-bold')}>
       {value} %
     </span>
   )
@@ -209,7 +209,7 @@ function ModalEntree({ entry, userId, onClose }: {
             Annuler
           </button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -346,7 +346,7 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
           tab === 'activite' && !tableauDeBord ? (
             <button
               onClick={() => setModalEntry('new')}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
             >
               <Plus size={15} />
               Saisir ma journée
@@ -356,11 +356,11 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
       />
 
       {/* Tab switcher */}
-      <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+      <div className="flex items-center gap-1 bg-black/[0.05] rounded-full p-1 w-fit">
         {tableauDeBord && (
           <button
             onClick={() => setTab('tableau')}
-            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'tableau' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+            className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors', tab === 'tableau' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
           >
             Tableau de bord
           </button>
@@ -368,21 +368,21 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
         {!tableauDeBord && (
           <button
             onClick={() => setTab('activite')}
-            className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+            className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors', tab === 'activite' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
           >
             Mon Activité
           </button>
         )}
         <button
           onClick={() => setTab('deals')}
-          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'deals' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+          className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors', tab === 'deals' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
         >
           Mes Deals
           {deals.length > 0 && <span className="ml-1.5 text-xs bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded-full">{deals.length}</span>}
         </button>
         <button
           onClick={() => setTab('recurrents')}
-          className={cn('px-4 py-2 text-sm font-medium rounded-lg transition-colors', tab === 'recurrents' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
+          className={cn('px-4 py-2 text-sm font-medium rounded-full transition-colors', tab === 'recurrents' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700')}
         >
           Récurrents
           {recurrents.length > 0 && <span className="ml-1.5 text-xs bg-violet-100 text-violet-700 px-1.5 py-0.5 rounded-full">{recurrents.length}</span>}
@@ -404,30 +404,12 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
       <div>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Activité</p>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Tentatives"         value={kpis.attempts}            icon={Phone}         color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} />
-            <DeltaBadge current={kpis.attempts} prev={kpisPrev.attempts} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Taux de contact"    value={`${kpis.contactRate} %`}  icon={TrendingUp}    color="blue"   sub={`${kpis.contacts} / ${kpis.attempts}`} />
-            <DeltaBadge current={kpis.contactRate} prev={kpisPrev.contactRate} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="RDV Bookés"         value={kpis.rdv}                  icon={CalendarCheck} color="green"  sub={`Taux book : ${kpis.bookRate} %`} />
-            <DeltaBadge current={kpis.rdv} prev={kpisPrev.rdv} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="RDV/DAY à l'agenda" value={kpis.rdv_agenda}           icon={CalendarCheck} color="blue"   sub="Slots planifiés dans le calendrier" />
-            <DeltaBadge current={kpis.rdv_agenda} prev={kpisPrev.rdv_agenda} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Taux de show"       value={`${kpis.showRate} %`}      icon={TrendingUp}    color="amber"  sub={`${kpis.showed} / ${kpis.rdv} RDV`} />
-            <DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Deals"              value={kpis.deals}                icon={DollarSign}    color="green"  sub={`Taux deal : ${kpis.dealRate} %`} />
-            <DeltaBadge current={kpis.deals} prev={kpisPrev.deals} />
-          </div>
+          <MetricCard label="Tentatives"         value={kpis.attempts}            icon={Phone}         color="violet" sub={`${filtrees.length} jour${filtrees.length !== 1 ? 's' : ''} saisi${filtrees.length !== 1 ? 's' : ''}`} footer={<DeltaBadge current={kpis.attempts} prev={kpisPrev.attempts} />} />
+          <MetricCard label="Taux de contact"    value={`${kpis.contactRate} %`}  icon={TrendingUp}    color="blue"   sub={`${kpis.contacts} / ${kpis.attempts}`} footer={<DeltaBadge current={kpis.contactRate} prev={kpisPrev.contactRate} />} />
+          <MetricCard label="RDV Bookés"         value={kpis.rdv}                  icon={CalendarCheck} color="green"  sub={`Taux book : ${kpis.bookRate} %`} footer={<DeltaBadge current={kpis.rdv} prev={kpisPrev.rdv} />} />
+          <MetricCard label="RDV/DAY à l'agenda" value={kpis.rdv_agenda}           icon={CalendarCheck} color="blue"   sub="Slots planifiés dans le calendrier" footer={<DeltaBadge current={kpis.rdv_agenda} prev={kpisPrev.rdv_agenda} />} />
+          <MetricCard label="Taux de présence"       value={`${kpis.showRate} %`}      icon={TrendingUp}    color="amber"  sub={`${kpis.showed} / ${kpis.rdv} RDV`} footer={<DeltaBadge current={kpis.showRate} prev={kpisPrev.showRate} />} />
+          <MetricCard label="Deals"              value={kpis.deals}                icon={DollarSign}    color="green"  sub={`Taux deal : ${kpis.dealRate} %`} footer={<DeltaBadge current={kpis.deals} prev={kpisPrev.deals} />} />
         </div>
       </div>
 
@@ -435,30 +417,21 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
       <div>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Pertes</p>
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="No Show"      value={kpis.no_show}      icon={XCircle} color="violet" sub="RDV non honorés" />
-            <DeltaBadge current={kpis.no_show} prev={kpisPrev.no_show} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Disqualifiés" value={kpis.disqualified} icon={UserX}   color="amber"  sub="Prospects écartés" />
-            <DeltaBadge current={kpis.disqualified} prev={kpisPrev.disqualified} />
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-1">
-            <MetricCard label="Annulés"      value={kpis.cancelled}    icon={Ban}     color="violet" sub="RDV annulés" />
-            <DeltaBadge current={kpis.cancelled} prev={kpisPrev.cancelled} />
-          </div>
+          <MetricCard label="Absents"      value={kpis.no_show}      icon={XCircle} color="violet" sub="RDV non honorés" footer={<DeltaBadge current={kpis.no_show} prev={kpisPrev.no_show} />} />
+          <MetricCard label="Disqualifiés" value={kpis.disqualified} icon={UserX}   color="amber"  sub="Prospects écartés" footer={<DeltaBadge current={kpis.disqualified} prev={kpisPrev.disqualified} />} />
+          <MetricCard label="Annulés"      value={kpis.cancelled}    icon={Ban}     color="violet" sub="RDV annulés" footer={<DeltaBadge current={kpis.cancelled} prev={kpisPrev.cancelled} />} />
         </div>
       </div>
 
       {/* ── Funnel + Tendance ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-4">Funnel de conversion</p>
           <FunnelCard steps={funnelSteps} />
         </div>
         {trendData.length > 0 && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100">
               <h3 className="text-sm font-semibold text-gray-900">Tendance</h3>
               <p className="text-xs text-gray-400 mt-0.5">Contacts, RDV et présentés par mois</p>
             </div>
@@ -481,8 +454,8 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
       </div>
 
       {/* Graphique comparatif */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold text-gray-900">Comparatif période précédente</h3>
             <p className="text-xs text-gray-400 mt-0.5">{range.label} vs {prevRange.label}</p>
@@ -507,8 +480,8 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
       </div>
 
       {/* Historique */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <h3 className="text-sm font-semibold text-gray-900">Mon historique</h3>
           <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">
             {filtrees.length} jour{filtrees.length !== 1 ? 's' : ''}
@@ -524,9 +497,9 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:whitespace-nowrap">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left">Date</th>
                   <th className="px-4 py-2.5 text-right">Tent.</th>
                   <th className="px-4 py-2.5 text-right">Contacts</th>
@@ -535,9 +508,9 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
                   <th className="px-4 py-2.5 text-right">Agenda</th>
                   <th className="px-4 py-2.5 text-right">Book %</th>
                   <th className="px-4 py-2.5 text-right">Présentés</th>
-                  <th className="px-4 py-2.5 text-right">Show %</th>
+                  <th className="px-4 py-2.5 text-right">Présence</th>
                   <th className="px-4 py-2.5 text-right">Deals</th>
-                  <th className="px-4 py-2.5 text-right">No Show</th>
+                  <th className="px-4 py-2.5 text-right">Absents</th>
                   <th className="px-4 py-2.5 text-right">Disq.</th>
                   <th className="px-4 py-2.5 text-right">Annulés</th>
                   <th className="px-4 py-2.5 text-left">Notes</th>
@@ -619,26 +592,26 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
         <>
           {/* KPI summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Deals settés</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dealKpis.count}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dealKpis.count}</p>
               <p className="text-xs text-gray-400 mt-0.5">
                 <span className="text-amber-600">⚡ {dealKpis.spot}</span> · <span className="text-blue-600">🔄 {dealKpis.fu}</span>
               </p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Valeur totale</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dollar(dealKpis.total)}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dollar(dealKpis.total)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Montant des deals</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Cash collecté</p>
-              <p className="text-2xl font-bold text-blue-700 tabular-nums">{dollar(dealKpis.collected)}</p>
+              <p className="text-[26px] font-semibold text-blue-700 tabular-nums tracking-tight">{dollar(dealKpis.collected)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Reçu en caisse</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">À collecter</p>
-              <p className={cn('text-2xl font-bold tabular-nums', dealKpis.total - dealKpis.collected > 0 ? 'text-amber-600' : 'text-gray-300')}>
+              <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', dealKpis.total - dealKpis.collected > 0 ? 'text-amber-600' : 'text-gray-300')}>
                 {dollar(Math.max(0, dealKpis.total - dealKpis.collected))}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">Reste à encaisser</p>
@@ -646,8 +619,8 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
           </div>
 
           {/* Deals table */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
               <h3 className="text-sm font-semibold text-gray-900">Mes deals settés</h3>
               <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">
                 {filteredDeals.length} deal{filteredDeals.length !== 1 ? 's' : ''}
@@ -661,9 +634,9 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Date</th>
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">Montant</th>
@@ -714,24 +687,24 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
         <>
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Deals actifs</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{recurKpis.activeCount}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{recurKpis.activeCount}</p>
               <p className="text-xs text-gray-400 mt-0.5">{recurrents.length} au total</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Mensuel total</p>
-              <p className="text-2xl font-bold text-gray-900 tabular-nums">{dollar(recurKpis.mensuelTotal)}</p>
+              <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dollar(recurKpis.mensuelTotal)}</p>
               <p className="text-xs text-gray-400 mt-0.5">Deals actifs</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">Reçu</p>
-              <p className="text-2xl font-bold text-green-700 tabular-nums">{dollar(recurKpis.totalReceived)}</p>
+              <p className="text-[26px] font-semibold text-green-700 tabular-nums tracking-tight">{dollar(recurKpis.totalReceived)}</p>
               <p className="text-xs text-gray-400 mt-0.5">{recurKpis.receivedCount} versement{recurKpis.receivedCount !== 1 ? 's' : ''}</p>
             </div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <p className="text-xs text-gray-400 mb-1">En attente</p>
-              <p className={cn('text-2xl font-bold tabular-nums', recurKpis.totalPending > 0 ? 'text-amber-600' : 'text-gray-300')}>
+              <p className={cn('text-[26px] font-semibold tabular-nums tracking-tight', recurKpis.totalPending > 0 ? 'text-amber-600' : 'text-gray-300')}>
                 {dollar(recurKpis.totalPending)}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">{recurKpis.pendingCount} versement{recurKpis.pendingCount !== 1 ? 's' : ''}</p>
@@ -739,8 +712,8 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
           </div>
 
           {/* Versements sur la période */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
               <h3 className="text-sm font-semibold text-gray-900">Versements sur la période</h3>
               <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">
                 {filteredOccs.length} versement{filteredOccs.length !== 1 ? 's' : ''}
@@ -752,9 +725,9 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Date attendue</th>
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">Montant</th>
@@ -802,17 +775,17 @@ export default function SetterView({ entrees, deals, recurrents, userId, prenom,
           </div>
 
           {/* Deals récurrents summary */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100">
               <h3 className="text-sm font-semibold text-gray-900">Mes deals récurrents</h3>
             </div>
             {recurrents.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-gray-400">Aucun deal récurrent</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
                       <th className="px-4 py-2.5 text-left">Client</th>
                       <th className="px-4 py-2.5 text-right">$/mois</th>
                       <th className="px-4 py-2.5 text-right">Début</th>

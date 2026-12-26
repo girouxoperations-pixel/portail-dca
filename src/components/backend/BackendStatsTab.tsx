@@ -375,8 +375,8 @@ export default function BackendStatsTab({
                       <th className="px-4 py-3 text-right text-red-400">Rembours.</th>
                       <th className="px-4 py-3 text-right font-bold text-gray-500">Cash net</th>
                       <th className="px-4 py-3 text-right">Cash moy./vente</th>
-                      <th className="px-4 py-3 text-right">Shows</th>
-                      <th className="px-4 py-3 text-right">Pitches</th>
+                      <th className="px-4 py-3 text-right">Présents</th>
+                      <th className="px-4 py-3 text-right">Pitchés</th>
                       <th className="px-4 py-3 text-right text-emerald-500">% closing</th>
                     </tr>
                   </thead>
