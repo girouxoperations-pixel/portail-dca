@@ -485,10 +485,9 @@ function ToggleCell({ clientId, field, done, green }: {
 // Profils retirés de la section « Performance CSM » (demande du 27 déc. 2026) :
 // on n'y garde que le compte de Jacinthe Giard qui porte les certifications.
 // - Charlie Favreau
-// - Jacinthe Giard, 2e compte (aucune cliente assignée)
+// (Le 2e compte de Jacinthe a été supprimé le 27 déc. 2026.)
 const PERF_CSM_MASQUES = [
   '96c39c42-bdc5-41c4-9449-f40b80e5fd8c',
-  '37a0f25a-bf8e-49ef-a3f1-6419f4cc999e',
 ]
 
 function CsmCell({ clientId, csmId, csmMembers }: {
