@@ -176,7 +176,7 @@ function CarteMobile({ followup, isPrivileged }: { followup: CmFollowup; isPrivi
         </div>
         {isPrivileged && (
           <button onClick={() => s.handleDelete(s.local.client_name)} disabled={s.pending}
-            className="p-1.5 shrink-0 text-gray-600 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors">
+            className="p-1.5 shrink-0 text-gray-600 hover:text-red-400 hover:bg-red-500/10 rounded-full transition-colors">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         )}
@@ -274,7 +274,7 @@ function LigneDesktop({ followup, isPrivileged }: { followup: CmFollowup; isPriv
       <td className="px-4 py-3">
         {isPrivileged && (
           <button onClick={() => s.handleDelete(s.local.client_name)} disabled={s.pending}
-            className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+            className="p-1.5 rounded-full text-gray-600 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         )}
@@ -317,7 +317,7 @@ function ModalAjout({ onClose }: { onClose: () => void }) {
             <button type="button" onClick={onClose}
               className="flex-1 px-4 py-2 border border-white/10 rounded-lg text-sm text-gray-300">Annuler</button>
             <button type="submit" disabled={pending}
-              className="flex-1 px-4 py-2 bg-violet-600 disabled:opacity-50 text-white text-sm font-medium rounded-lg">
+              className="flex-1 px-4 py-2 bg-violet-600 disabled:opacity-50 text-white text-sm font-medium rounded-full">
               {pending ? 'Ajout…' : 'Ajouter'}
             </button>
           </div>

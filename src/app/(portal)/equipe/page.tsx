@@ -177,7 +177,7 @@ export default async function EquipePage({
     <div className="space-y-8">
 
       {/* Page header */}
-      <div className="bg-white border border-gray-150 rounded-2xl shadow-sm px-6 py-5 flex items-center gap-4">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-6 py-5 flex items-center gap-4">
         <div className="p-2.5 rounded-xl bg-violet-100 shrink-0">
           <Trophy size={20} className="text-violet-600" />
         </div>
@@ -192,7 +192,7 @@ export default async function EquipePage({
         <div className="flex items-center gap-1 shrink-0">
           <Link
             href={prevHref}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
+            className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
           >
             <ChevronLeft size={16} />
           </Link>
@@ -204,7 +204,7 @@ export default async function EquipePage({
             aria-disabled={isCurrentMonth}
             className={isCurrentMonth
               ? 'p-1.5 rounded-lg text-gray-200 cursor-not-allowed'
-              : 'p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors'
+              : 'p-1.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors'
             }
           >
             <ChevronRight size={16} />
@@ -246,7 +246,7 @@ export default async function EquipePage({
           <span className="text-xs bg-amber-50 text-amber-600 ring-1 ring-amber-100 px-2 py-0.5 rounded-full font-medium">Oct – Déc</span>
         </div>
 
-        <div className="bg-white border border-gray-150 rounded-2xl shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           {/* Paliers legend */}
           <div className="px-6 py-3 border-b border-gray-100 flex items-center gap-6 flex-wrap bg-gray-50/60">
             <div className="flex items-center gap-3">
@@ -395,7 +395,7 @@ export default async function EquipePage({
       )}
 
       {closerCards.length === 0 && setterCards.length === 0 && (
-        <div className="bg-white border border-gray-150 rounded-2xl shadow-sm p-10 text-center">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-10 text-center">
           <p className="text-sm text-gray-400">Aucun closer ou setter trouvé.</p>
         </div>
       )}

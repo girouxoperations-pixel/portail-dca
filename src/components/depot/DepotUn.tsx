@@ -25,13 +25,13 @@ export default function DepotUn({ v }: { v: Virement }) {
 
   return (
     <div className="p-6 max-w-md mx-auto">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-center">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-6 space-y-4 text-center">
         <div className="w-12 h-12 mx-auto rounded-xl bg-emerald-100 flex items-center justify-center">
           {fait ? <CheckCircle2 size={22} className="text-green-600" /> : <Landmark size={22} className="text-emerald-600" />}
         </div>
         <div>
           <p className="text-gray-900 font-semibold text-lg">{nom}</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{dollar(v.montant_ttc)}</p>
+          <p className="text-[26px] font-semibold text-gray-900 mt-1 tracking-tight">{dollar(v.montant_ttc)}</p>
           <p className="text-xs text-gray-400 mt-1">Virement Interac reçu le {dateFr(v.date_recue)} · {v.facture?.item_description}</p>
           <div className="mt-2"><Destination v={v} /></div>
         </div>

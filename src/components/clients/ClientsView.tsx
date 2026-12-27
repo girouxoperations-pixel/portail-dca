@@ -101,7 +101,7 @@ function MethBadge({ m }: { m: string | null }) {
 
 // ── Modal édition contact (2026) ───────────────────────────────────
 
-const INPUT = 'w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
+const INPUT = 'w-full px-3 py-2 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
 const METHODES = ['Interac', 'Crédit', 'Financement'] as const
 
 function ModalEditContact({ client, onClose }: { client: LiveClient; onClose: () => void }) {
@@ -159,7 +159,7 @@ function ModalEditContact({ client, onClose }: { client: LiveClient; onClose: ()
               Annuler
             </button>
             <button type="submit" disabled={pending}
-              className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+              className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
               {pending ? 'Enregistrement…' : 'Enregistrer'}
             </button>
           </div>
@@ -255,7 +255,7 @@ export default function ClientsView({
         action={
           <button
             onClick={() => exportCSV(filtered, typeof year === 'number' ? year : currentYear)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-full transition-colors"
           >
             <Download size={14} />
             Exporter CSV
@@ -310,7 +310,7 @@ export default function ClientsView({
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher par nom, téléphone, email…"
-            className="pl-7 pr-7 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500 w-72"
+            className="pl-7 pr-7 py-2 text-xs rounded-[12px] border border-black/[0.1] focus:outline-none focus:ring-2 focus:ring-violet-500 w-72"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
@@ -328,7 +328,7 @@ export default function ClientsView({
           { label: 'Balance restante', value: stats.avecDette, icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
           { label: 'Sorties / Refund', value: stats.sortie, icon: XCircle, color: 'text-gray-500', bg: 'bg-gray-50' },
         ].map(({ label, value, icon: Icon, color, bg }) => (
-          <div key={label} className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3 flex items-center gap-3">
+          <div key={label} className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-4 py-3 flex items-center gap-3">
             <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', bg)}>
               <Icon size={15} className={color} />
             </span>
@@ -348,8 +348,8 @@ export default function ClientsView({
       )}
 
       {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-gray-50 flex items-center gap-2">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-gray-100 flex items-center gap-2">
           <span className="text-sm font-semibold text-gray-900">
             {year === 'sorties' ? 'Sortie / Refund' : year}
           </span>
@@ -372,7 +372,7 @@ export default function ClientsView({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400 bg-gray-50/40">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400 bg-gray-50/40">
                   <th className="px-4 py-3 text-left whitespace-nowrap">#</th>
                   <th className="px-4 py-3 text-left">Nom</th>
                   {year === 'sorties' && <th className="px-4 py-3 text-left whitespace-nowrap">Année</th>}

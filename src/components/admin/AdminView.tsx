@@ -62,11 +62,11 @@ const ROLES: { key: RoleKey; label: string }[] = [
 
 const ROLE_STYLE: Record<string, { badge: string; dot: string; initials: string }> = {
   admin:          { badge: 'bg-violet-500/20 text-violet-300 border-violet-500/20',  dot: 'bg-violet-400',  initials: 'bg-violet-600' },
-  csm:            { badge: 'bg-blue-500/20   text-blue-300   border-blue-500/20',    dot: 'bg-blue-400',    initials: 'bg-blue-600'   },
-  closer:         { badge: 'bg-green-500/20  text-green-300  border-green-500/20',   dot: 'bg-green-400',   initials: 'bg-green-700'  },
-  closer_backend: { badge: 'bg-teal-500/20   text-teal-300   border-teal-500/20',    dot: 'bg-teal-400',    initials: 'bg-teal-700'   },
-  setter:         { badge: 'bg-amber-500/20  text-amber-300  border-amber-500/20',   dot: 'bg-amber-400',   initials: 'bg-amber-600'  },
-  cm:             { badge: 'bg-pink-500/20   text-pink-300   border-pink-500/20',    dot: 'bg-pink-400',    initials: 'bg-pink-600'   },
+  csm:            { badge: 'bg-blue-500/20 text-blue-300 border-blue-500/20',    dot: 'bg-blue-400',    initials: 'bg-blue-600'   },
+  closer:         { badge: 'bg-green-500/20 text-green-300 border-green-500/20',   dot: 'bg-green-400',   initials: 'bg-green-700'  },
+  closer_backend: { badge: 'bg-teal-500/20 text-teal-300 border-teal-500/20',    dot: 'bg-teal-400',    initials: 'bg-teal-700'   },
+  setter:         { badge: 'bg-amber-500/20 text-amber-300 border-amber-500/20',   dot: 'bg-amber-400',   initials: 'bg-amber-600'  },
+  cm:             { badge: 'bg-pink-500/20 text-pink-300 border-pink-500/20',    dot: 'bg-pink-400',    initials: 'bg-pink-600'   },
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -234,7 +234,7 @@ function ModalMVP({ membres, onClose }: { membres: Membre[]; onClose: () => void
             name="member_id"
             required
             defaultValue=""
-            className="w-full bg-[#1a1d2e] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
+            className="w-full bg-[#1a1d2e] border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
           >
             <option value="" disabled>Choisir un membre</option>
             {membres.map(m => (
@@ -266,7 +266,7 @@ function Field({
       <input
         name={name} type={type} required={required}
         placeholder={placeholder} defaultValue={defaultValue}
-        className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 transition-colors"
+        className="w-full bg-white/5 border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500 transition-colors"
       />
     </div>
   )
@@ -278,7 +278,7 @@ function SelectRole({ name, defaultValue = '' }: { name: string; defaultValue?: 
       name={name}
       required
       defaultValue={defaultValue || ''}
-      className="w-full bg-[#1a1d2e] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
+      className="w-full bg-[#1a1d2e] border border-white/10 rounded-[12px] px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors"
     >
       {!defaultValue && <option value="" disabled>Choisir un rôle</option>}
       {ROLES.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
@@ -317,10 +317,10 @@ function Boutons({
 }) {
   return (
     <div className="flex gap-3 pt-1">
-      <button type="button" onClick={onClose} className="flex-1 px-4 py-2 border border-white/10 rounded-lg text-sm text-gray-300 hover:border-white/20 transition-colors">
+      <button type="button" onClick={onClose} className="flex-1 px-4 py-2 border border-white/10 rounded-full text-sm text-gray-300 hover:border-white/20 transition-colors">
         Annuler
       </button>
-      <button type="submit" disabled={pending} className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
+      <button type="submit" disabled={pending} className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-medium rounded-full transition-colors">
         {pending ? pendingLabel : labelSubmit}
       </button>
     </div>
@@ -360,11 +360,11 @@ function LigneMembre({
       <td className="px-5 py-3.5">
         {isAdmin && (
           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button onClick={onEdit} title="Modifier" className="p-1.5 rounded-lg text-gray-500 hover:text-violet-300 hover:bg-violet-500/10 transition-colors">
+            <button onClick={onEdit} title="Modifier" className="p-1.5 rounded-full text-gray-500 hover:text-violet-300 hover:bg-violet-500/10 transition-colors">
               <Pencil className="w-3.5 h-3.5" />
             </button>
             {!isSelf && (
-              <button onClick={onDelete} disabled={deleting} title="Supprimer" className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors">
+              <button onClick={onDelete} disabled={deleting} title="Supprimer" className="p-1.5 rounded-full text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
@@ -493,13 +493,13 @@ export default function AdminView({
       {/* En-tête */}
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Administration</h1>
+          <h1 className="text-[26px] font-semibold text-white tracking-tight">Administration</h1>
           <p className="text-sm text-gray-400 mt-1">Gérez les membres et suivez les performances</p>
         </div>
         {isAdmin && activeTab === 'membres' && (
           <button
             onClick={() => setModalInviter(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors shrink-0"
+            className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" />
             Inviter un membre

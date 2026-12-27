@@ -26,7 +26,7 @@ export interface PersonGoal {
 }
 
 const INPUT_CLS =
-  'w-full px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums'
+  'w-full px-2.5 py-1.5 rounded-[12px] bg-gray-50 border border-black/[0.1] text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums'
 
 const RANK_STRIP: Record<number, string> = {
   1: 'bg-gradient-to-r from-yellow-400 to-amber-300',
@@ -310,7 +310,7 @@ export default function PersonCard({
 
   return (
     <div className={cn(
-      'bg-white border border-gray-150 rounded-2xl shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md',
+      'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden transition-all duration-200 hover:shadow-md',
       rank === 1 && 'shadow-yellow-100',
     )}>
       {/* Rank accent strip */}
@@ -343,7 +343,7 @@ export default function PersonCard({
           {isAdmin && !editing && (
             <button
               onClick={() => setEditing(true)}
-              className="p-1.5 text-gray-300 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors"
+              className="p-1.5 text-gray-300 hover:text-violet-600 hover:bg-violet-50 rounded-full transition-colors"
               title="Définir les objectifs"
             >
               <Pencil size={11} />
@@ -351,10 +351,10 @@ export default function PersonCard({
           )}
           {isAdmin && editing && (
             <div className="flex items-center gap-1">
-              <button onClick={handleCancel} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+              <button onClick={handleCancel} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors">
                 <X size={11} />
               </button>
-              <button onClick={handleSave} disabled={pending} className="p-1.5 text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors disabled:opacity-60">
+              <button onClick={handleSave} disabled={pending} className="p-1.5 text-white bg-violet-600 hover:bg-violet-700 rounded-full transition-colors disabled:opacity-60">
                 <Check size={11} />
               </button>
             </div>

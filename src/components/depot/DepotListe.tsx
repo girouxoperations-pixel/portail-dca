@@ -82,7 +82,7 @@ export default function DepotListe({ attente, recents }: { attente: Virement[]; 
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50">
           <span className="text-sm font-semibold text-gray-800">À déposer ({aDeposer.length}) · {dollar(total)}</span>
           {aDeposer.length > 0 && (
@@ -93,7 +93,7 @@ export default function DepotListe({ attente, recents }: { attente: Virement[]; 
           <button
             onClick={() => confirmer([...choisis])}
             disabled={pending || choisis.size === 0}
-            className="ml-auto px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-40"
+            className="ml-auto px-3 py-1.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-40"
           >
             {pending ? 'Envoi…' : `✅ Confirmer reçus${choisis.size ? ` (${choisis.size} · ${dollar(totalChoisi)})` : ''}`}
           </button>
@@ -113,7 +113,7 @@ export default function DepotListe({ attente, recents }: { attente: Virement[]; 
                     <Destination v={v} />
                   </div>
                 </div>
-                <button onClick={() => confirmer([v.id])} disabled={pending} className="text-xs font-medium px-2.5 py-1 rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40">
+                <button onClick={() => confirmer([v.id])} disabled={pending} className="text-xs font-medium px-2.5 py-1 rounded-full border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40">
                   Confirmer reçu
                 </button>
               </li>
@@ -123,13 +123,13 @@ export default function DepotListe({ attente, recents }: { attente: Virement[]; 
       </div>
 
       {enCours.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-1">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4 space-y-1">
           <p className="text-sm font-semibold text-gray-800 flex items-center gap-1.5"><Clock size={14} />En cours d’envoi</p>
           {enCours.map(v => <p key={v.id} className="text-xs text-gray-500">{v.facture?.nom_facture ?? v.payeur} — {dollar(v.montant_ttc)} · confirmé par {v.confirme_par ?? '—'}</p>)}
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 text-sm font-semibold text-gray-800">Confirmés (7 derniers jours)</div>
         {recents.length === 0 ? (
           <p className="text-center py-6 text-gray-400 text-sm">Rien encore.</p>
