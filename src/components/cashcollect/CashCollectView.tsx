@@ -49,7 +49,7 @@ interface Profil {
 const METHODES = ['Interac', 'Crédit', 'Financement']
 
 const INPUT_CLS =
-  'w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
+  'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 // ── Section bonus ──────────────────────────────────────────────────────
 
@@ -110,8 +110,8 @@ function SectionBonus({
   }, [selectedId, selectedRole, closers, setters])
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-50">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+      <div className="px-5 py-4 border-b border-gray-100">
         <h3 className="text-sm font-semibold text-gray-900">Bonus automatiques — ce mois</h3>
         <p className="text-xs text-gray-400 mt-0.5">
           Paliers : 50 k$ → 700$/350$ · 70 k$ → 1 000$/500$ · 85 k$ → 1 200$/600$ ·
@@ -523,7 +523,7 @@ function ModalAjout({ closers, setters, csmMembers, onClose }: { closers: Profil
           <textarea name="notes" rows={2} placeholder="Remarques..." className={`${INPUT_CLS} resize-none`} />
         </div>
 
-        <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-lg border border-gray-200 px-3 py-2.5 hover:bg-gray-50 transition-colors">
+        <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-full border border-gray-200 px-3 py-2.5 hover:bg-gray-50 transition-colors">
           <input
             type="hidden" name="is_financement" value={isFinancement ? 'true' : ''}
           />
@@ -549,7 +549,7 @@ function ModalAjout({ closers, setters, csmMembers, onClose }: { closers: Profil
             Annuler
           </button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
@@ -664,7 +664,7 @@ function ModalModifier({ entry, closers, setters, onClose }: { entry: CashEntry;
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">Annuler</button>
           <button type="submit" disabled={pending}
-            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
           >
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
@@ -798,7 +798,7 @@ function ModalVersementRecurrent({ closers, setters, recurringDeals, onClose }: 
                   type="button"
                   onClick={handleExistant}
                   disabled={pending || !selectedDeal}
-                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
+                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
                 >
                   {pending ? 'Enregistrement…' : 'Encaisser'}
                 </button>
@@ -848,7 +848,7 @@ function ModalVersementRecurrent({ closers, setters, recurringDeals, onClose }: 
           {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">Annuler</button>
-            <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+            <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
               {pending ? 'Enregistrement…' : 'Enregistrer'}
             </button>
           </div>
@@ -1051,14 +1051,14 @@ export default function CashCollectView({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setVersRecOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 hover:bg-violet-50 text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-violet-200 text-violet-700 hover:bg-violet-50 text-sm font-medium rounded-full transition-colors"
             >
               <RefreshCcw size={15} />
               Versement récurrent
             </button>
             <button
               onClick={() => setModal({ type: 'add' })}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors"
             >
               <Plus size={15} />
               Nouveau deal
@@ -1081,7 +1081,7 @@ export default function CashCollectView({
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Rechercher cliente, closer, setter…"
-            className="pl-7 pr-7 py-1.5 text-xs rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-500 w-60"
+            className="pl-7 pr-7 py-1.5 text-xs rounded-[12px] border border-black/[0.1] focus:outline-none focus:ring-2 focus:ring-violet-500 w-60"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
@@ -1125,7 +1125,7 @@ export default function CashCollectView({
 
       {/* ── Source stats (Webi / VSL) ─────────────────────────── */}
       {deals.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex flex-wrap items-center gap-4">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] px-5 py-4 flex flex-wrap items-center gap-4">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Source deals</span>
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-lg bg-sky-50 text-sky-700">
@@ -1153,8 +1153,8 @@ export default function CashCollectView({
       )}
 
       {/* ── Section Nouvelles deals ───────────────────────────── */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-green-100">
             <Zap size={13} className="text-green-600" />
           </span>
@@ -1166,7 +1166,7 @@ export default function CashCollectView({
             <div className="ml-auto flex items-center gap-3 text-xs">
               <button
                 onClick={() => setSortBy(s => s === 'type' ? 'date' : 'type')}
-                className={cn('px-2.5 py-1 rounded-lg font-medium transition-colors border', sortBy === 'type' ? 'bg-violet-100 text-violet-700 border-violet-200' : 'text-gray-400 border-gray-200 hover:bg-gray-50')}
+                className={cn('px-2.5 py-1 rounded-full font-medium transition-colors border', sortBy === 'type' ? 'bg-violet-100 text-violet-700 border-violet-200' : 'text-gray-400 border-gray-200 hover:bg-gray-50')}
               >
                 Par type
               </button>
@@ -1187,7 +1187,7 @@ export default function CashCollectView({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400">
                   <th className="px-4 py-2.5 text-left whitespace-nowrap">Date</th>
                   <th className="px-4 py-2.5 text-left">Client</th>
                   <th className="px-4 py-2.5 text-right whitespace-nowrap">Deal ($)</th>
@@ -1260,8 +1260,8 @@ export default function CashCollectView({
       </div>
 
       {/* ── Section Récurrents collectés ──────────────────────── */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-blue-100">
             <RefreshCw size={13} className="text-blue-600" />
           </span>
@@ -1284,7 +1284,7 @@ export default function CashCollectView({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-50 text-xs font-medium text-gray-400">
+                <tr className="border-b border-gray-100 text-xs font-medium text-gray-400">
                   <th className="px-4 py-2.5 text-left whitespace-nowrap">Date reçue</th>
                   <th className="px-4 py-2.5 text-left">Client</th>
                   <th className="px-4 py-2.5 text-right whitespace-nowrap">Montant reçu</th>
@@ -1363,7 +1363,7 @@ export default function CashCollectView({
 
       {/* ── Section Remboursements ────────────────────────────── */}
       {refunds.length > 0 && (
-        <div className="bg-white rounded-xl border-2 border-red-100 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-2 border-red-100 overflow-hidden">
           <div className="px-5 py-4 border-b border-red-50 flex items-center gap-3">
             <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-red-100">
               <XCircle size={13} className="text-red-500" />

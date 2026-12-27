@@ -103,14 +103,14 @@ function KpiCard({ title, value, subtitle, color, icon: Icon }: {
     violet: { bg: 'bg-violet-100', text: 'text-violet-600' },
   }[color]
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className={cn('inline-flex rounded-lg p-2.5 mb-3', c.bg)}>
         <Icon size={18} className={c.text} />
       </div>
-      <p className="text-2xl font-bold tabular-nums text-gray-900">{value}</p>
+      <p className="text-[26px] font-semibold tabular-nums text-gray-900 tracking-tight">{value}</p>
       <p className="text-xs font-medium text-gray-500 mt-0.5">{title}</p>
       {subtitle && (
-        <p className="text-xs text-gray-400 border-t border-gray-50 pt-2.5 mt-3 truncate">{subtitle}</p>
+        <p className="text-xs text-gray-400 border-t border-gray-100 pt-2.5 mt-3 truncate">{subtitle}</p>
       )}
     </div>
   )
@@ -162,7 +162,7 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
         {isAdmin && (
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
           >
             <Plus size={14} />Ajouter une vente
           </button>
@@ -183,7 +183,7 @@ export default function BackendSalesTab({ sales, people, isAdmin }: {
       </div>
 
       {grouped.length === 0 && remboursees.length === 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-400 text-sm">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] py-16 text-center text-gray-400 text-sm">
           Aucune vente backend enregistrée
         </div>
       )}
@@ -226,7 +226,7 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen, onEdit 
   const aCollecter = ts.reduce((t, x) => t + x.aCollecter, 0)
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
       <button
         onClick={() => setOpen(v => !v)}
         className="w-full px-5 py-4 flex items-center gap-3 hover:bg-gray-50/60 transition-colors text-left"
@@ -246,7 +246,7 @@ function MonthSection({ monthKey, sales, nameById, isAdmin, defaultOpen, onEdit 
         <div className="border-t border-gray-100 overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="text-xs font-medium text-gray-400 border-b border-gray-50">
+              <tr className="text-xs font-medium text-gray-400 border-b border-gray-100">
                 <th className="px-4 py-2.5 text-left whitespace-nowrap">Date</th>
                 <th className="px-4 py-2.5 text-left">Cliente</th>
                 <th className="px-4 py-2.5 text-left">Closer</th>
@@ -295,7 +295,7 @@ function SaleRow({ s, t, closer, setter, isOpen, isAdmin, onToggle, onEdit }: {
 }) {
   return (
     <>
-      <tr onClick={onToggle} className="border-b border-gray-50 hover:bg-gray-50/60 cursor-pointer">
+      <tr onClick={onToggle} className="border-b border-gray-100 hover:bg-gray-50/60 cursor-pointer">
         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(s.date_debut)}</td>
         <td className="px-4 py-3 text-gray-900 font-medium whitespace-nowrap">
           <span className="inline-flex items-center gap-1.5">
@@ -387,7 +387,7 @@ function RefundSection({ sales, nameById, isAdmin, onEdit }: {
   const brut = ts.reduce((t, x) => t + x.collecteBrut, 0)
 
   return (
-    <div className="bg-white rounded-xl border border-red-100 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-red-100 overflow-hidden">
       <button
         onClick={() => setOpen(v => !v)}
         className="w-full px-5 py-4 flex items-center gap-3 hover:bg-red-50/40 transition-colors text-left"
@@ -408,7 +408,7 @@ function RefundSection({ sales, nameById, isAdmin, onEdit }: {
         <div className="border-t border-gray-100 overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="text-xs font-medium text-gray-400 border-b border-gray-50">
+              <tr className="text-xs font-medium text-gray-400 border-b border-gray-100">
                 <th className="px-4 py-2.5 text-left whitespace-nowrap">Remboursée le</th>
                 <th className="px-4 py-2.5 text-left">Cliente</th>
                 <th className="px-4 py-2.5 text-left whitespace-nowrap">Date de vente</th>
@@ -424,7 +424,7 @@ function RefundSection({ sales, nameById, isAdmin, onEdit }: {
               {sales.map((s, i) => {
                 const t = ts[i]
                 return (
-                  <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50/60">
+                  <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50/60">
                     <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(s.rembourse_le ?? null)}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium whitespace-nowrap">{s.client_name}</td>
                     <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDate(s.date_debut)}</td>
@@ -501,7 +501,7 @@ function BlocRemboursement({ sale, pending, run }: {
         <button
           type="button" onClick={() => setOuvert(true)} disabled={t.collecteBrut <= 0}
           title={t.collecteBrut <= 0 ? 'Aucun versement reçu à rembourser' : undefined}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
         >
           <Undo2 size={13} />Rembourser la vente
         </button>
@@ -527,7 +527,7 @@ function BlocRemboursement({ sale, pending, run }: {
             <input value={raison} onChange={e => setRaison(e.target.value)} className={INPUT} placeholder="Optionnel" />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setOuvert(false)} className="px-3 py-1.5 rounded-lg text-sm text-gray-500 hover:text-gray-700">Annuler</button>
+            <button type="button" onClick={() => setOuvert(false)} className="px-3 py-1.5 rounded-full text-sm text-gray-500 hover:text-gray-700">Annuler</button>
             <button
               type="button"
               disabled={pending || !date || !(Number(montant) > 0) || Number(montant) > t.collecteBrut + 0.005}
@@ -535,7 +535,7 @@ function BlocRemboursement({ sale, pending, run }: {
                 if (!window.confirm(`Rembourser ${dollar(Number(montant))} à ${sale.client_name} ? Ce montant sera retiré du cash collecté.`)) return
                 run(() => rembourserBackendDeal(sale.id, { montant: Number(montant), date, raison: raison.trim() || null }), true)
               }}
-              className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
+              className="px-3 py-1.5 rounded-full bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
             >
               {pending && <Loader2 size={13} className="animate-spin" />}Confirmer le remboursement
             </button>
@@ -548,7 +548,7 @@ function BlocRemboursement({ sale, pending, run }: {
 
 // ── Modal d'ajout ──────────────────────────────────────────────────
 
-const INPUT = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500'
+const INPUT = 'w-full border border-black/[0.1] rounded-[12px] px-3 py-2 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 function hasRole(p: Person, r: string) {
   return p.role === r || (p.roles ?? []).includes(r)
@@ -595,7 +595,7 @@ function ModalAjout({ people, onClose }: { people: Person[]; onClose: () => void
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md p-6 shadow-2xl">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] w-full max-w-md p-6 shadow-2xl">
         <h2 className="text-gray-900 font-semibold text-base mb-5">Ajouter une vente — produit backend</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -647,8 +647,8 @@ function ModalAjout({ people, onClose }: { people: Person[]; onClose: () => void
           </div>
           {error && <p className="text-red-600 text-xs bg-red-50 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-700 transition-colors">Annuler</button>
-            <button type="submit" disabled={pending} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-full text-sm text-gray-500 hover:text-gray-700 transition-colors">Annuler</button>
+            <button type="submit" disabled={pending} className="px-4 py-2 rounded-full bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm">
               {pending && <Loader2 size={13} className="animate-spin" />}
               Créer
             </button>
@@ -696,7 +696,7 @@ function ModalEdition({ sale, people, onClose }: { sale: BackendSale; people: Pe
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
         <h2 className="text-gray-900 font-semibold text-base mb-5">Modifier la vente — {sale.client_name}</h2>
 
         <form onSubmit={saveDeal} className="space-y-4">
@@ -738,7 +738,7 @@ function ModalEdition({ sale, people, onClose }: { sale: BackendSale; people: Pe
             <input name="notes" defaultValue={sale.notes ?? ''} className={INPUT} />
           </div>
           <div className="flex justify-end">
-            <button type="submit" disabled={pending} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 flex items-center gap-2 shadow-sm">
+            <button type="submit" disabled={pending} className="px-4 py-2 rounded-full bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 disabled:opacity-50 flex items-center gap-2 shadow-sm">
               {pending && <Loader2 size={13} className="animate-spin" />}Enregistrer la vente
             </button>
           </div>
@@ -757,10 +757,10 @@ function ModalEdition({ sale, people, onClose }: { sale: BackendSale; people: Pe
         {error && <p className="text-red-600 text-xs bg-red-50 rounded-lg px-3 py-2 mt-4">{error}</p>}
 
         <div className="flex justify-between gap-3 pt-5">
-          <button type="button" onClick={supprimer} disabled={pending} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
+          <button type="button" onClick={supprimer} disabled={pending} className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
             <Trash2 size={13} />Supprimer la vente
           </button>
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-700">Fermer</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-full text-sm text-gray-500 hover:text-gray-700">Fermer</button>
         </div>
       </div>
     </div>
@@ -794,7 +794,7 @@ function LigneVersement({ occ, pending, run, seul }: {
           <button
             type="button" disabled={pending}
             onClick={() => run(() => modifierVersementBackend(occ.id, { montant: Number(montant), date_attendue: date, recu, date_recue: recu ? (dateRecue || null) : null }))}
-            className="px-2.5 py-1 rounded-md bg-violet-600 text-white text-xs font-medium hover:bg-violet-700 disabled:opacity-50"
+            className="px-2.5 py-1 rounded-full bg-violet-600 text-white text-xs font-medium hover:bg-violet-700 disabled:opacity-50"
           >
             Enregistrer
           </button>

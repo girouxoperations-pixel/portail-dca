@@ -176,14 +176,14 @@ function Kpi({
     amber:  'bg-amber-100 text-amber-600',
   }
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className="flex items-start justify-between">
         <div className={cn('inline-flex rounded-lg p-2.5', tones[tone])}><Icon size={18} /></div>
         {cur !== undefined && prev !== undefined && <Delta cur={cur} prev={prev} />}
       </div>
-      <p className="text-2xl font-bold tabular-nums text-gray-900 mt-3">{value}</p>
+      <p className="text-[26px] font-semibold tabular-nums text-gray-900 mt-3 tracking-tight">{value}</p>
       <p className="text-xs font-medium text-gray-500 mt-0.5">{label}</p>
-      {sub && <p className="text-xs text-gray-400 border-t border-gray-50 pt-2.5 mt-3 truncate">{sub}</p>}
+      {sub && <p className="text-xs text-gray-400 border-t border-gray-100 pt-2.5 mt-3 truncate">{sub}</p>}
     </div>
   )
 }
@@ -335,7 +335,7 @@ export default function BackendStatsTab({
 
           {/* Weekly chart */}
           {chartData.length > 1 && (
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
               <h3 className="text-sm font-semibold text-gray-900 mb-4">Cash collecté — semaine par semaine</h3>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={chartData} barCategoryGap="30%">
@@ -356,8 +356,8 @@ export default function BackendStatsTab({
           )}
 
           {/* Weekly table */}
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
+          <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100">
               <h3 className="text-sm font-semibold text-gray-900">Semaine par semaine</h3>
             </div>
             {weeks.length === 0 ? (
@@ -369,7 +369,7 @@ export default function BackendStatsTab({
                     <tr className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-100 bg-gray-50">
                       <th className="px-4 py-3 text-left">Semaine</th>
                       <th className="px-4 py-3 text-right">Ventes</th>
-                      <th className="px-4 py-3 text-right">Revenue</th>
+                      <th className="px-4 py-3 text-right">Valeur</th>
                       <th className="px-4 py-3 text-right text-violet-500">Cash ventes</th>
                       <th className="px-4 py-3 text-right text-violet-400">Cash versements</th>
                       <th className="px-4 py-3 text-right text-red-400">Rembours.</th>
@@ -430,8 +430,8 @@ export default function BackendStatsTab({
 
           {/* Breakdown by closer and by payment method */}
           <div className="grid lg:grid-cols-2 gap-4">
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-2">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
                 <Users size={15} className="text-violet-500" />
                 <h3 className="text-sm font-semibold text-gray-900">Par closer</h3>
               </div>
@@ -443,7 +443,7 @@ export default function BackendStatsTab({
                     <tr className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-100 bg-gray-50">
                       <th className="px-5 py-2.5 text-left">Closer</th>
                       <th className="px-5 py-2.5 text-right">Ventes</th>
-                      <th className="px-5 py-2.5 text-right">Revenue</th>
+                      <th className="px-5 py-2.5 text-right">Valeur</th>
                       <th className="px-5 py-2.5 text-right">Cash net</th>
                     </tr>
                   </thead>
@@ -461,8 +461,8 @@ export default function BackendStatsTab({
               )}
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-2">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+              <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
                 <CreditCard size={15} className="text-violet-500" />
                 <h3 className="text-sm font-semibold text-gray-900">Par méthode de paiement</h3>
               </div>
@@ -485,7 +485,7 @@ export default function BackendStatsTab({
                     )
                   })}
                   {kpis.nbRembourse > 0 && (
-                    <p className="flex items-center gap-1.5 text-xs text-red-500 pt-2 border-t border-gray-50">
+                    <p className="flex items-center gap-1.5 text-xs text-red-500 pt-2 border-t border-gray-100">
                       <RotateCcw size={12} /> {kpis.nbRembourse} remboursement(s) sur la période : −{dollar(kpis.rembourse)}
                     </p>
                   )}

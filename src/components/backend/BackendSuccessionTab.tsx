@@ -25,7 +25,7 @@ export interface BackendEntry {
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
-const INPUT_CLS = 'w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
+const INPUT_CLS = 'w-full px-3 py-2.5 rounded-[12px] border border-black/[0.1] bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
 
 function pct(a: number, b: number) {
   return b > 0 ? Math.round((a / b) * 100) : 0
@@ -130,7 +130,7 @@ function ModalAjout({ onClose }: { onClose: () => void }) {
               <input name="cash_collected" type="number" min="0" step="0.01" defaultValue="0" className={INPUT_CLS} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">Revenue ($)</label>
+              <label className="text-sm font-medium text-gray-700">Valeur ($)</label>
               <input name="revenue" type="number" min="0" step="0.01" defaultValue="0" className={INPUT_CLS} />
             </div>
           </div>
@@ -141,7 +141,7 @@ function ModalAjout({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">Annuler</button>
-          <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+          <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
@@ -195,7 +195,7 @@ function ModalModifier({ entry, onClose }: { entry: BackendEntry; onClose: () =>
               <input name="cash_collected" type="number" min="0" step="0.01" defaultValue={entry.cash_collected} className={INPUT_CLS} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">Revenue ($)</label>
+              <label className="text-sm font-medium text-gray-700">Valeur ($)</label>
               <input name="revenue" type="number" min="0" step="0.01" defaultValue={entry.revenue} className={INPUT_CLS} />
             </div>
           </div>
@@ -206,7 +206,7 @@ function ModalModifier({ entry, onClose }: { entry: BackendEntry; onClose: () =>
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">Annuler</button>
-          <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60">
+          <button type="submit" disabled={pending} className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60">
             {pending ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
@@ -226,17 +226,17 @@ function GoalProgressCard({ cashCollected, prevCash, closes }: { cashCollected: 
     : 'bg-red-500'
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
       <div className="flex items-start justify-between mb-3">
         <div>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Cash collecté équipe</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-gray-900 tabular-nums">{dollar(cashCollected)}</span>
+            <span className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{dollar(cashCollected)}</span>
             <DeltaBadge current={cashCollected} prev={prevCash} />
           </div>
         </div>
       </div>
-      <div className="mt-3 pt-3 border-t border-gray-50 flex items-center text-xs text-gray-500">
+      <div className="mt-3 pt-3 border-t border-gray-100 flex items-center text-xs text-gray-500">
         <span><span className="font-semibold text-gray-700">{closes}</span> close{closes !== 1 ? 's' : ''}</span>
       </div>
     </div>
@@ -300,7 +300,7 @@ export default function BackendSuccessionTab({
     <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex gap-1 p-1 rounded-xl bg-gray-100 border border-gray-200">
+        <div className="flex gap-1 p-1 rounded-full bg-black/[0.05] border border-gray-200">
           {(['activite', 'semaine'] as const).map(t => (
             <button
               key={t}
@@ -314,7 +314,7 @@ export default function BackendSuccessionTab({
         {isAdmin && (
           <button
             onClick={() => setModalOuverte(true)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors shadow-sm"
           >
             <Plus size={14} />Ajouter
           </button>
@@ -369,7 +369,7 @@ export default function BackendSuccessionTab({
       <GoalProgressCard cashCollected={kpis.cash_collected} prevCash={kpisPrev.cash_collected} closes={kpis.closes} />
 
       {/* Comparatif période précédente */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+      <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-sm font-semibold text-gray-800">Comparatif période précédente</p>
@@ -397,7 +397,7 @@ export default function BackendSuccessionTab({
 
       {/* Content tab: Activité or Par semaine */}
       {contentTab === 'activite' && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
@@ -457,12 +457,12 @@ export default function BackendSuccessionTab({
       {contentTab === 'semaine' && (
         <div className="space-y-3">
           {semaines.length === 0 && (
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm py-10 text-center text-gray-400">
+            <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] py-10 text-center text-gray-400">
               Aucune donnée pour cette période
             </div>
           )}
           {semaines.map((s, i) => (
-            <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <div key={i} className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-sm font-semibold text-gray-800">{s.label}</p>
                 <span className="text-xs text-gray-400">{s.rows.length} jour{s.rows.length !== 1 ? 's' : ''}</span>

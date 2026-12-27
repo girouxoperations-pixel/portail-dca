@@ -8,7 +8,7 @@ import { mettreAJourConfig, sauvegarderOverride, confirmerSemaine, confirmerElim
 const dollar = (n: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' $'
 
-const INPUT = 'w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white'
+const INPUT = 'w-full px-3 py-2 rounded-[12px] border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white'
 
 interface Props {
   config: {
@@ -96,7 +96,7 @@ export default function AdminPanel({ config, players, currentWeek, duelsCurrentW
   }
 
   return (
-    <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
+    <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] border-amber-200 overflow-hidden">
       <button
         onClick={() => setShowConfig(v => !v)}
         className="w-full flex items-center gap-2 px-5 py-4 text-left hover:bg-amber-50 transition-colors"
@@ -141,7 +141,7 @@ export default function AdminPanel({ config, players, currentWeek, duelsCurrentW
             </div>
 
             <button onClick={saveConfig} disabled={pending}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50">
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-50">
               Sauvegarder la config
             </button>
           </div>
@@ -194,15 +194,15 @@ export default function AdminPanel({ config, players, currentWeek, duelsCurrentW
                       <input type="text" placeholder="Raison de l'override…"
                         value={ov.reason}
                         onChange={e => setOverrideField(duel.id, 'reason', e.target.value)}
-                        className={INPUT + ' flex-1 text-xs'}
+                        className={INPUT + 'flex-1 text-xs'}
                       />
                       <button onClick={() => saveOverride(duel.id, '1')} disabled={pending || !ov.v1}
-                        className="px-3 py-1.5 text-xs font-medium bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-40">
+                        className="px-3 py-1.5 text-xs font-medium bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-full transition-colors disabled:opacity-40">
                         P1
                       </button>
                       {!duel.is_cerf && (
                         <button onClick={() => saveOverride(duel.id, '2')} disabled={pending || !ov.v2}
-                          className="px-3 py-1.5 text-xs font-medium bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-40">
+                          className="px-3 py-1.5 text-xs font-medium bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-full transition-colors disabled:opacity-40">
                           P2
                         </button>
                       )}
@@ -226,19 +226,19 @@ export default function AdminPanel({ config, players, currentWeek, duelsCurrentW
                     })
                   }}
                   disabled={pending}
-                  className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50">
+                  className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-50">
                   <PlayCircle size={14} />
                   Activer semaine {currentWeek.week_number} + créer duels
                 </button>
               ) : (
                 <>
                   <button onClick={confirmerSem} disabled={pending}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50">
+                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-50">
                     <CheckCircle2 size={14} />
                     Confirmer semaine {currentWeek.week_number}
                   </button>
                   <button onClick={confirmerElim} disabled={pending}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50">
+                    className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-50">
                     <RotateCcw size={14} />
                     Élimination mois {currentWeek.month}
                   </button>
