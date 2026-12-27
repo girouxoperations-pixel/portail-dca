@@ -482,6 +482,15 @@ function ToggleCell({ clientId, field, done, green }: {
 
 // ── CSM assignation cell ──────────────────────────────────────────────
 
+// Profils retirés de la section « Performance CSM » (demande du 27 déc. 2026) :
+// on n'y garde que le compte de Jacinthe Giard qui porte les certifications.
+// - Charlie Favreau
+// - Jacinthe Giard, 2e compte (aucune cliente assignée)
+const PERF_CSM_MASQUES = [
+  '96c39c42-bdc5-41c4-9449-f40b80e5fd8c',
+  '37a0f25a-bf8e-49ef-a3f1-6419f4cc999e',
+]
+
 function CsmCell({ clientId, csmId, csmMembers }: {
   clientId:   string
   csmId:      string | null
@@ -1361,7 +1370,8 @@ export default function CsmClientList({
       {/* Dashboard certifications */}
       <CsmDashboard
         commissions={dashCommissions}
-        csmMembers={canSeeAll ? csmMembers : csmMembers.filter(m => m.id === currentUserId)}
+        csmMembers={(canSeeAll ? csmMembers : csmMembers.filter(m => m.id === currentUserId))
+          .filter(m => !PERF_CSM_MASQUES.includes(m.id))}
         goals={csmGoals}
         virementStats={virementStats}
         currentYear={currentYear}
