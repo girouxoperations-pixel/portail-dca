@@ -29,6 +29,14 @@ async function moi() {
   return { id: user.id, nom: String(p?.full_name ?? ''), toutes }
 }
 
+/** Noms qui ressemblent à celui écrit (fautes de frappe) : le plus proche seul s'il se démarque, sinon les choix. */
+async function nomsProches(nom: string): Promise<{ nom: string; score: number }[]> {
+  const { data } = await createAdminClient().rpc('recherche_clientes_floue', { q: nom.trim(), nb: 6 })
+  const l = ((data ?? []) as { nom: string; score: number }[]).filter(x => x.score >= 0.35)
+  if (l.length && l[0].score >= 0.55 && (l.length === 1 || l[0].score - l[1].score >= 0.12)) return [l[0]]
+  return l
+}
+
 /** Trouve les fiches CSM qui correspondent au nom écrit dans la commande. */
 async function trouverClientes(nom: string, userId: string, toutes: boolean): Promise<ChoixCliente[]> {
   const mots = norm(nom).split(' ').filter(m => m.length >= 2)
@@ -37,7 +45,18 @@ async function trouverClientes(nom: string, userId: string, toutes: boolean): Pr
   let q = db.from('csm_clients').select('id, name, email, enrollment_date, status').ilike('name', `%${mots.sort((a, b) => b.length - a.length)[0]}%`).limit(60)
   if (!toutes) q = q.eq('csm_id', userId)
   const { data } = await q
-  const l = (data ?? []).filter(c => { const n = norm(c.name ?? ''); return mots.every(m => n.includes(m)) })
+  let l = (data ?? []).filter(c => { const n = norm(c.name ?? ''); return mots.every(m => n.includes(m)) })
+  if (!l.length) {
+    // Nom mal écrit : on cherche les noms qui ressemblent
+    const proches = await nomsProches(nom)
+    if (proches.length) {
+      let q2 = db.from('csm_clients').select('id, name, email, enrollment_date, status').in('name', proches.map(p => p.nom))
+      if (!toutes) q2 = q2.eq('csm_id', userId)
+      const { data: d2 } = await q2
+      l = (d2 ?? []).sort((a, b) => proches.findIndex(p => p.nom === a.name) - proches.findIndex(p => p.nom === b.name))
+      if (proches.length === 1) l = l.slice(0, 1)
+    }
+  }
   const exact = l.filter(c => norm(c.name ?? '') === norm(nom))
   return (exact.length === 1 ? exact : l).slice(0, 6).map(c => ({
     id: c.id, nom: c.name, sous: [c.email, c.enrollment_date && `inscrite le ${c.enrollment_date}`, c.status !== 'active' && c.status].filter(Boolean).join(' · '),
@@ -65,17 +84,23 @@ async function appelClaude(apiKey: string, systeme: string, messages: unknown[],
 async function infosCliente(nom: string, liens: { nom: string; href: string }[]) {
   const db = createAdminClient()
   const { data: trouvees } = await db.rpc('recherche_clientes', { q: nom.trim(), nb: 6 })
-  const l = (trouvees ?? []) as { nom: string; email: string | null; derniere: string | null }[]
-  if (!l.length) return { trouvee: false, message: `Aucune cliente trouvée pour « ${nom} ».` }
+  let l = (trouvees ?? []) as { nom: string; email: string | null; derniere: string | null }[]
+  if (!l.length) {
+    // Nom mal écrit : on cherche les noms qui ressemblent
+    const proches = await nomsProches(nom)
+    l = proches.map(p => ({ nom: p.nom, email: null, derniere: null }))
+  }
+  if (!l.length) return { trouvee: false, message: `Aucune cliente trouvée pour « ${nom} », même en cherchant les noms qui ressemblent.` }
   const exacte = l.filter(c => norm(c.nom) === norm(nom))
   const choisie = exacte.length === 1 ? exacte[0] : l.length === 1 ? l[0] : null
+  const corrige = choisie && norm(choisie.nom) !== norm(nom)
   if (!choisie) return { trouvee: false, plusieurs: l.map(c => ({ nom: c.nom, courriel: c.email, derniere_activite: c.derniere })) }
   const [{ data: fiche }, { data: remb }] = await Promise.all([
     db.rpc('fiche_cliente', { n: choisie.nom }),
     db.from('remboursements').select('date_vente, date_remboursement, montant_vente, montant_paye, montant_rembourse, categorie, raison').ilike('client_name', choisie.nom),
   ])
   liens.push({ nom: choisie.nom, href: `/fiche?nom=${encodeURIComponent(choisie.nom)}` })
-  return { trouvee: true, nom: choisie.nom, fiche, remboursements: remb ?? [], note: 'Montants en $ ; remboursements : montant_rembourse taxes incluses.' }
+  return { trouvee: true, nom: choisie.nom, nom_ecrit_corrige: corrige ? `« ${nom} » compris comme « ${choisie.nom} »` : undefined, fiche, remboursements: remb ?? [], note: 'Montants en $ ; remboursements : montant_rembourse taxes incluses.' }
 }
 
 /** Lecture seule : les chiffres d'argent d'une période. */
@@ -142,7 +167,7 @@ Deux sortes de demandes :
 Rencontres : onboarding (M1), M2, M3, M4. « Placée » = accès Opportunités (setter ou closer).
 Dates relatives (demain, lundi prochain, ce mois-ci) : convertis en AAAA-MM-JJ.
 Si on demande de faire un remboursement, de modifier la paie ou un paiement, d'envoyer un courriel, ou quelque chose qu'aucun outil ne fait, utilise pas_possible.
-Pour répondre à une question : en français, tutoiement, court et direct. Commence par la réponse (ex. « Julie Roy a payé 3 450 $ : … »). Détaille les paiements en liste (date, montant, méthode). Montants au format 1 234 $, dates au format 12 déc. 2026. N'invente rien : si l'information n'est pas dans les données, dis-le. Si plusieurs clientes correspondent, nomme-les et demande laquelle.`
+Pour répondre à une question : en français, tutoiement, court et direct. Commence par la réponse (ex. « Julie Roy a payé 3 450 $ : … »). Détaille les paiements en liste (date, montant, méthode). Montants au format 1 234 $, dates au format 12 déc. 2026. N'invente rien : si l'information n'est pas dans les données, dis-le. Si plusieurs clientes correspondent, nomme-les et demande laquelle. Si le nom écrit a été corrigé (nom_ecrit_corrige), dis-le en une courte phrase au début.\nLa personne écrit vite, avec des fautes (ex. « reccurings », « recurent », « paié ») : comprends l'intention sans le faire remarquer.`
 
   const messages: unknown[] = [{ role: 'user', content: t }]
   const liens: { nom: string; href: string }[] = []
