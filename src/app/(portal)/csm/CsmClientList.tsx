@@ -11,14 +11,14 @@ import {
 import { cn } from '@/lib/utils'
 import ExportCsvButton from '@/components/ui/ExportCsvButton'
 import type { CsmClient, CsmTask } from './types'
-import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, ETAPES, type EtapeKey } from './types'
+import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, estPlacee, ETAPES, type EtapeKey } from './types'
 import CohortStats from './CohortStats'
 import {
   updateMeeting, updateMissed, toggleText, toggleMilestone, updateStatus,
   marquerRemboursementAvecMontant, updateOnboardingDate, updateEmailAvis, creerCsmClientManuel,
   updateCsmId, updatePaymentType, supprimerCsmClient,
   creerTache, toggleTache, supprimerTache, genererTachesVirement, toggleRefundDone,
-  updateNotesPerdu, updateMeetingDone, updatePlacement,
+  updateNotesPerdu, updateMeetingDone,
 } from './actions'
 import { definirObjectifCsm } from '@/app/(portal)/payes/actions'
 
@@ -517,66 +517,6 @@ function ToggleCell({ clientId, field, done, green }: {
           ? <CheckCircle2 size={13} className={cn('mx-auto', green ? 'text-green-600' : 'text-blue-500')} />
           : <span className="text-gray-200 text-xs">—</span>
       }
-    </td>
-  )
-}
-
-// ── Placement (emploi décroché) ───────────────────────────────────────
-
-function PlacedCell({ clientId, placed, date, company }: {
-  clientId: string
-  placed:   boolean
-  date:     string | null
-  company:  string | null
-}) {
-  const [open, setOpen]   = useState(false)
-  const [d, setD]         = useState(date ?? today())
-  const [co, setCo]       = useState(company ?? '')
-  const [pending, startT] = useTransition()
-
-  function save(value: boolean) {
-    startT(async () => {
-      await updatePlacement(clientId, value, { date: d, company: co })
-      setOpen(false)
-    })
-  }
-
-  return (
-    <td className="px-2 py-2 text-center relative">
-      <button
-        onClick={() => setOpen(v => !v)}
-        title={placed ? `Placée${company ? ` chez ${company}` : ''}${date ? ` le ${formatDate(date)}` : ''}` : 'Marquer comme placée (emploi décroché)'}
-        className={cn(
-          'text-[10px] px-1.5 py-0.5 rounded font-medium min-w-[44px] transition-all',
-          placed ? 'bg-green-600 text-white' : 'text-gray-200 hover:text-green-500',
-        )}
-      >
-        {pending ? '…' : placed ? `✓ ${date ? formatDate(date) : 'Placée'}` : '—'}
-      </button>
-      {open && (
-        <div className="rounded-[20px] bg-white shadow-lg absolute top-full right-0 z-50 mt-1 p-3 w-56 text-left">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-gray-700">Emploi décroché</p>
-            <button onClick={() => setOpen(false)} className="text-gray-300 hover:text-gray-500"><X size={12} /></button>
-          </div>
-          <label className="text-[10px] text-gray-500">Date</label>
-          <input type="date" value={d} onChange={e => setD(e.target.value)}
-            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] mb-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
-          <label className="text-[10px] text-gray-500">Entreprise</label>
-          <input value={co} onChange={e => setCo(e.target.value)} placeholder="Nom de l'entreprise"
-            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] mb-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
-          <button onClick={() => save(true)} disabled={pending}
-            className="w-full py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-full disabled:opacity-50">
-            {placed ? 'Mettre à jour' : 'Marquer placée'}
-          </button>
-          {placed && (
-            <button onClick={() => save(false)} disabled={pending}
-              className="mt-1.5 w-full py-1.5 text-xs font-semibold rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50">
-              Retirer le placement
-            </button>
-          )}
-        </div>
-      )}
     </td>
   )
 }
@@ -1387,7 +1327,7 @@ export default function CsmClientList({
       if (statusFilter === 'j90_auto'       && dayN < 90)                  return false
       if (statusFilter === 'active'         && phaseCliente(c, todayStr) !== 'parcours') return false
       if (statusFilter === 'suivi'          && phaseCliente(c, todayStr) !== 'suivi')    return false
-      if (statusFilter === 'placees'        && !c.placed)                  return false
+      if (statusFilter === 'placees'        && !estPlacee(c))              return false
       if (statusFilter === 'a_confirmer'    && etapeCliente(c, todayStr).aConfirmer.length === 0) return false
       if (etapeFilter !== 'toutes'          && etapeCliente(c, todayStr).key !== etapeFilter) return false
       if (statusFilter === 'overdue_texts'  && !hasTextDue(c))             return false
@@ -1439,7 +1379,7 @@ export default function CsmClientList({
   const active      = scoped.filter(c => phaseCliente(c, todayStr) === 'parcours').length
   const enSuivi     = scoped.filter(c => phaseCliente(c, todayStr) === 'suivi').length
   const aConfirmerCount = scoped.filter(c => etapeCliente(c, todayStr).aConfirmer.length > 0).length
-  const placeesCount    = scoped.filter(c => c.placed).length
+  const placeesCount    = scoped.filter(c => estPlacee(c)).length
   const overdue     = textsDueList.length
   const refundCount = clients.filter(c => c.status === 'refund').length
 
@@ -1476,7 +1416,7 @@ export default function CsmClientList({
     Nom:         c.name,
     Inscription: formatDate(c.enrollment_date),
     Etape:       etapeCliente(c, todayStr).label,
-    Placee:      c.placed ? `${formatDate(c.placed_date)}${c.placed_company ? ' — ' + c.placed_company : ''}` : 'Non',
+    Placee:      estPlacee(c) ? 'Oui' : 'Non',
     Paiement:    c.payment_type ?? '—',
     M2:          formatDate(c.m2_date),
     M3:          formatDate(c.m3_date),
@@ -1921,7 +1861,7 @@ export default function CsmClientList({
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-100 border border-amber-300 inline-block" /> Passé, à confirmer (fait ou no show)</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-yellow-50 border border-yellow-200 inline-block" /> À venir</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-red-100 border border-red-300 inline-block" /> Manqué / retard</span>
-        <span className="flex items-center gap-1.5 text-gray-400">Cliquer sur Onb./M pour la date, « fait » ou no show · C.S/C.C/Opp pour cocher · Placée = emploi décroché</span>
+        <span className="flex items-center gap-1.5 text-gray-400">Cliquer sur Onb./M pour la date, « fait » ou no show · C.S/C.C/Opp pour cocher · Placée = Opp S ou Opp C cochée</span>
       </div>
 
       {/* Table */}
@@ -1950,10 +1890,9 @@ export default function CsmClientList({
                   <th className="px-2 py-2.5 text-center text-violet-500 border-l border-violet-100">M4</th>
                   {/* Milestones — toggleable */}
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">C.S</th>
-                  <th className="px-2 py-2.5 text-center" title="Accès aux opportunités setter">Opp S</th>
+                  <th className="px-2 py-2.5 text-center" title="Placée — opportunité setter (compte comme placement)">Opp S</th>
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">C.C</th>
-                  <th className="px-2 py-2.5 text-center" title="Accès aux opportunités closer">Opp C</th>
-                  <th className="px-2 py-2.5 text-center text-green-600 border-l border-gray-100" title="Emploi décroché">Placée</th>
+                  <th className="px-2 py-2.5 text-center" title="Placée — opportunité closer (compte comme placement)">Opp C</th>
                   {/* Meta */}
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">Email</th>
                   <th className="px-2 py-2.5 text-center">Statut</th>
@@ -2084,7 +2023,6 @@ export default function CsmClientList({
                       <ToggleCell clientId={c.id} field="opportunity_setter" done={c.opportunity_setter} />
                       <ToggleCell clientId={c.id} field="cert_closer_done"   done={c.cert_closer_done}  green />
                       <ToggleCell clientId={c.id} field="opportunity_closer" done={c.opportunity_closer} />
-                      <PlacedCell clientId={c.id} placed={c.placed} date={c.placed_date} company={c.placed_company} />
 
                       {/* Email avis */}
                       <EmailCell clientId={c.id} avis={c.email_avis ?? null} />

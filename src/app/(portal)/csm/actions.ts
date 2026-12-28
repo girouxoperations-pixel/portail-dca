@@ -87,24 +87,6 @@ export async function updateMeetingDone(
   revalidatePath(`/csm/${clientId}`)
 }
 
-// ── Placement (emploi décroché) ─────────────────────────────────────
-export async function updatePlacement(
-  clientId: string,
-  placed: boolean,
-  fields?: { date?: string | null; company?: string | null },
-) {
-  await verifyAdminOrCsm()
-  const db = createAdminClient()
-  const { error } = await db.from('csm_clients').update({
-    placed,
-    placed_date:    placed ? (fields?.date || todayQC()) : null,
-    placed_company: placed ? (fields?.company?.trim() || null) : null,
-  }).eq('id', clientId)
-  if (error) throw error
-  revalidatePath('/csm')
-  revalidatePath(`/csm/${clientId}`)
-}
-
 // ── Text follow-up toggles ──────────────────────────────────────────
 export async function toggleText(
   clientId: string,

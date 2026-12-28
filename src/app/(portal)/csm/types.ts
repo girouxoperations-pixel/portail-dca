@@ -56,7 +56,7 @@ export interface CsmClient {
   m4_done:             boolean
   cert_setter_date:    string | null
   cert_closer_date:    string | null
-  /** Emploi décroché (vrai placement) — différent de l'accès aux opportunités */
+  /** Colonne non utilisée : une cliente est « placée » quand Opp S ou Opp C est cochée (voir estPlacee) */
   placed:              boolean
   placed_date:         string | null
   placed_company:      string | null
@@ -144,7 +144,7 @@ export function formatDate(d: string | null): string {
 
 
 // ── Étape actuelle d'une cliente ──────────────────────────────────────
-// Parcours : Onboarding → M2 → M3 → Cert. setter → Cert. closer → Recherche d'emploi → Placée.
+// Parcours : Onboarding → M2 → M3 → Cert. setter → Cert. closer → Recherche d'emploi → Placée (Opp S ou Opp C).
 // « En retard » quand l'étape dépasse son délai (jours depuis l'inscription).
 // « À confirmer » quand une rencontre prévue est passée sans être marquée faite ou manquée.
 
@@ -174,6 +174,11 @@ export interface Etape {
   aConfirmer: string[]   // ex. ['M2'] : rencontre passée, ni faite ni manquée
 }
 
+/** Placée = crochet sur Opp S ou Opp C */
+export function estPlacee(c: CsmClient): boolean {
+  return c.opportunity_setter || c.opportunity_closer
+}
+
 export function etapeCliente(c: CsmClient, todayStr: string): Etape {
   const def = (k: EtapeKey) => ETAPES.find(e => e.key === k)!
   let key: EtapeKey
@@ -181,7 +186,7 @@ export function etapeCliente(c: CsmClient, todayStr: string): Etape {
   else if (c.status === 'dropped')     key = 'abandon'
   else if (c.status === 'paused')      key = 'pause'
   else if (c.status === 'eval_failed') key = 'eval_failed'
-  else if (c.placed)                   key = 'placee'
+  else if (estPlacee(c))               key = 'placee'
   else if (c.cert_closer_done)         key = 'emploi'
   else if (c.cert_setter_done)         key = 'cert_closer'
   else if (c.m3_done)                  key = 'cert_setter'
@@ -208,8 +213,8 @@ export function etapeCliente(c: CsmClient, todayStr: string): Etape {
 
 /** En parcours = 90 premiers jours ; En suivi = après 90 jours, toujours suivie jusqu'à son placement */
 export function phaseCliente(c: CsmClient, todayStr: string): 'parcours' | 'suivi' | 'terminee' | 'inactive' {
-  if (c.status !== 'active') return c.status === 'completed' ? (c.placed ? 'terminee' : 'suivi') : 'inactive'
-  if (c.placed) return 'terminee'
+  if (c.status !== 'active') return c.status === 'completed' ? (estPlacee(c) ? 'terminee' : 'suivi') : 'inactive'
+  if (estPlacee(c)) return 'terminee'
   const jours = Math.floor((new Date(todayStr + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
   return jours <= 90 ? 'parcours' : 'suivi'
 }

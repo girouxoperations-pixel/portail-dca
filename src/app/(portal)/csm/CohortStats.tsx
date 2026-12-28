@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, BarChart3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CsmClient } from './types'
-import { today } from './types'
+import { today, estPlacee } from './types'
 
 // Stats réelles par cohorte (mois d'inscription), calculées à partir des fiches clientes :
 // cert. setter, cert. closer, placement (emploi décroché) et perdues (abandon + remboursement).
@@ -32,7 +32,7 @@ function addTo(r: Row, c: CsmClient) {
   r.n++
   if (c.cert_setter_done) r.setter++
   if (c.cert_closer_done) r.closer++
-  if (c.placed) r.placees++
+  if (estPlacee(c)) r.placees++
   if (c.status === 'refund' || c.status === 'dropped') r.perdues++
   if (c.cert_setter_done && c.cert_setter_date) {
     const d = Math.round((new Date(c.cert_setter_date + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
@@ -140,7 +140,7 @@ export default function CohortStats({ clients, csmMembers, canSeeAll }: {
           </table>
           <p className="px-5 py-3 text-[11px] text-gray-400 border-t border-gray-50">
             % calculés sur toutes les inscrites de la cohorte. « En cours » : la cohorte n&apos;a pas encore eu ses 90 jours,
-            ses taux vont encore monter. Placée = emploi décroché (colonne « Placée » du tableau). Perdues = abandons et remboursements.
+            ses taux vont encore monter. Placée = Opp S ou Opp C cochée. Perdues = abandons et remboursements.
             Le délai n&apos;est connu que pour les certifications qui ont une date.
           </p>
         </div>
