@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, User, Users, CornerDownLeft } from 'lucide-react'
+import { Search, User, Users, CornerDownLeft, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { liensDe } from '@/lib/navigation'
 import { rechercher, type ResultatRecherche } from '@/app/(portal)/fiche/actions'
+import Commande from '@/components/portal/Commande'
 
 // Recherche universelle (⌘K / Ctrl+K) : une cliente, une membre de l'équipe ou une page.
 
@@ -22,6 +23,8 @@ export default function Recherche({ roles }: { roles: string[] }) {
   const [res, setRes] = useState<ResultatRecherche>({ clientes: [], membres: [] })
   const [chargement, setChargement] = useState(false)
   const [sel, setSel] = useState(0)
+  const [mode, setMode] = useState<'chercher' | 'faire'>('chercher')
+  const peutFaire = roles.some(r => ['admin', 'csm', 'head_csm'].includes(r))
   const champ = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export default function Recherche({ roles }: { roles: string[] }) {
     window.addEventListener('sc-recherche', ouvrir)
     return () => { window.removeEventListener('keydown', touche); window.removeEventListener('sc-recherche', ouvrir) }
   }, [])
-  useEffect(() => { if (ouvert) { setTimeout(() => champ.current?.focus(), 10) } else { setQ(''); setRes({ clientes: [], membres: [] }); setSel(0) } }, [ouvert])
+  useEffect(() => { if (ouvert) { setTimeout(() => champ.current?.focus(), 10) } else { setQ(''); setRes({ clientes: [], membres: [] }); setSel(0); setMode('chercher') } }, [ouvert])
 
   // Recherche avec un petit délai pendant la frappe
   useEffect(() => {
@@ -87,6 +90,18 @@ export default function Recherche({ roles }: { roles: string[] }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/25 px-4 pt-[12vh]" onMouseDown={() => setOuvert(false)}>
       <div className="w-full max-w-xl overflow-hidden rounded-[18px] bg-white shadow-2xl ring-1 ring-black/10" onMouseDown={e => e.stopPropagation()}>
+        {peutFaire && (
+          <div className="flex items-center gap-1 border-b border-black/[0.06] px-3 pt-2.5 pb-2">
+            {([['chercher', 'Chercher', Search], ['faire', 'Demander', Sparkles]] as const).map(([k, n, I]) => (
+              <button key={k} onClick={() => setMode(k)}
+                className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium', mode === k ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100')}>
+                <I size={13} /> {n}
+              </button>
+            ))}
+            <span className="ml-auto text-[11.5px] text-gray-400">{mode === 'faire' ? 'Une question : je réponds. Une action : je te montre avant de la faire' : ''}</span>
+          </div>
+        )}
+        {mode === 'faire' ? <Commande onFermer={() => setOuvert(false)} /> : <>
         <div className="flex items-center gap-3 border-b border-black/[0.06] px-4">
           <Search size={18} className="text-gray-400" />
           <input
@@ -120,6 +135,7 @@ export default function Recherche({ roles }: { roles: string[] }) {
           })}
           {chargement && <p className="px-3 py-2 text-[12px] text-gray-400">Recherche…</p>}
         </div>
+        </>}
       </div>
     </div>
   )
