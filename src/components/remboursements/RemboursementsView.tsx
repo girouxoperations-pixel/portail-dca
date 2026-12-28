@@ -108,7 +108,7 @@ export default function RemboursementsView({ d }: { d: DonneesRemb }) {
       {/* La réponse d'abord */}
       <div className="px-1">
         <p className="text-[26px] font-semibold leading-tight tracking-tight text-gray-900 sm:text-[30px]">
-          {d.n} remboursement{d.n > 1 ? 's' : ''}, {argent(d.total)} remboursés.
+          {d.n} remboursement{d.n > 1 ? 's' : ''}, {argent(d.total)} remboursés avant taxes.
         </p>
         <p className="mt-1 text-[16px] text-gray-500">
           {d.taux !== null && <>{pct(d.taux)} des {d.ventes} ventes de la période ont été remboursées. </>}
@@ -117,7 +117,7 @@ export default function RemboursementsView({ d }: { d: DonneesRemb }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tuile titre="Remboursement moyen" valeur={argent(d.moyenne)} sous="taxes incluses" />
+        <Tuile titre="Remboursement moyen" valeur={argent(d.moyenne)} sous="avant taxes" />
         <Tuile titre="Délai médian" valeur={d.medianeJours === null ? '—' : `${Math.round(d.medianeJours)} jours`} sous="entre l’achat et le remboursement" />
         <Tuile titre="Dans les 10 jours" valeur={pct(d.pctDix)} sous="remboursement complet prévu au contrat" />
         <Tuile titre="Part du prix remboursée" valeur={pct(d.pctPrix)} sous="en moyenne, par cliente" />
@@ -194,7 +194,7 @@ export default function RemboursementsView({ d }: { d: DonneesRemb }) {
             )}
             <ExportCsvButton filename={`remboursements-${d.debut}-${d.fin}`} data={liste.map(l => ({
               cliente: l.client, date_vente: l.dateVente ?? '', date_remboursement: l.dateRemb ?? '', jours: l.jours ?? '', etape: l.etape,
-              montant_rembourse: l.montant ?? '', part_du_prix: l.pctPrix === null ? '' : Math.round(l.pctPrix * 100), raison: nomCategorie(l.categorie), precision: l.raison ?? '', closer: l.closer, setter: l.setter,
+              montant_rembourse_avant_taxes: l.montant ?? '', part_du_prix: l.pctPrix === null ? '' : Math.round(l.pctPrix * 100), raison: nomCategorie(l.categorie), precision: l.raison ?? '', closer: l.closer, setter: l.setter,
             }))} />
           </div>
         </div>
