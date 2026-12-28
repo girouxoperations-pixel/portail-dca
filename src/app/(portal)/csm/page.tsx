@@ -3,7 +3,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { nowQC }             from '@/lib/dates'
 import CsmClientList         from './CsmClientList'
-import type { CsmTask }      from './types'
+import type { CsmTask, RdvAnnule } from './types'
 import { allRows } from '@/lib/supabase/fetchAll'
 
 export default async function CsmPage() {
@@ -154,8 +154,14 @@ export default async function CsmPage() {
     notes:           d.notes ?? null,
   }))
 
+  // Rendez-vous GHL annulés sans nouveau rendez-vous (vue csm_rdv_annules, synchro GHL toutes les 30 min)
+  const { data: rdvAnnulesData } = await allRows(db.from('csm_rdv_annules').select('client_id, etape, date_annulee, jours, alerte'))
+  const idsVisibles = new Set(ownClientIds)
+  const rdvAnnules = ((rdvAnnulesData ?? []) as RdvAnnule[]).filter(r => idsVisibles.has(r.client_id))
+
   return (
     <CsmClientList
+      rdvAnnules={rdvAnnules}
       clients={clients ?? []}
       fullyPaidNames={fullyPaidNames}
       csmMembers={csmMembers ?? []}
