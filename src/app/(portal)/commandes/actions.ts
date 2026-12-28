@@ -44,7 +44,64 @@ async function trouverClientes(nom: string, userId: string, toutes: boolean): Pr
   }))
 }
 
-/** Étape 1 : comprendre la commande et proposer les actions (rien n'est fait). */
+type Bloc = { type: string; id?: string; name?: string; input?: Record<string, unknown>; text?: string }
+const LECTURE = new Set(['infos_cliente', 'chiffres_periode'])
+
+async function appelClaude(apiKey: string, systeme: string, messages: unknown[], choix: 'any' | 'auto') {
+  let derniere = ''
+  for (const modele of MODELES) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: modele, max_tokens: 1500, system: systeme, tools: OUTILS, tool_choice: { type: choix }, messages }),
+    })
+    if (res.ok) return (await res.json()) as { content: Bloc[]; stop_reason: string }
+    derniere = `${res.status} ${(await res.text()).slice(0, 200)}`
+  }
+  throw new Error(`Je n’ai pas pu comprendre la commande (${derniere}).`)
+}
+
+/** Lecture seule : la fiche complète d'une cliente (ou la liste des clientes possibles). */
+async function infosCliente(nom: string, liens: { nom: string; href: string }[]) {
+  const db = createAdminClient()
+  const { data: trouvees } = await db.rpc('recherche_clientes', { q: nom.trim(), nb: 6 })
+  const l = (trouvees ?? []) as { nom: string; email: string | null; derniere: string | null }[]
+  if (!l.length) return { trouvee: false, message: `Aucune cliente trouvée pour « ${nom} ».` }
+  const exacte = l.filter(c => norm(c.nom) === norm(nom))
+  const choisie = exacte.length === 1 ? exacte[0] : l.length === 1 ? l[0] : null
+  if (!choisie) return { trouvee: false, plusieurs: l.map(c => ({ nom: c.nom, courriel: c.email, derniere_activite: c.derniere })) }
+  const [{ data: fiche }, { data: remb }] = await Promise.all([
+    db.rpc('fiche_cliente', { n: choisie.nom }),
+    db.from('remboursements').select('date_vente, date_remboursement, montant_vente, montant_paye, montant_rembourse, categorie, raison').ilike('client_name', choisie.nom),
+  ])
+  liens.push({ nom: choisie.nom, href: `/fiche?nom=${encodeURIComponent(choisie.nom)}` })
+  return { trouvee: true, nom: choisie.nom, fiche, remboursements: remb ?? [], note: 'Montants en $ ; remboursements : montant_rembourse taxes incluses.' }
+}
+
+/** Lecture seule : les chiffres d'argent d'une période. */
+async function chiffresPeriode(debut: string, fin: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(debut) || !/^\d{4}-\d{2}-\d{2}$/.test(fin)) return { erreur: 'Dates invalides' }
+  const db = createAdminClient()
+  const [{ data: c }, { data: r }] = await Promise.all([
+    db.from('cash_entries').select('collected, montant_courant, close_type, notes, client_name').gte('entry_date', debut).lte('entry_date', fin).limit(10000),
+    db.from('remboursements').select('montant_rembourse').gte('date_remboursement', debut).lte('date_remboursement', fin),
+  ])
+  const l = (c ?? []) as Record<string, unknown>[]
+  const rec = (e: Record<string, unknown>) => e.close_type === 'recurring' || String(e.notes ?? '').startsWith('Récurrent') || String(e.notes ?? '').startsWith('Versement')
+  const alv = (e: Record<string, unknown>) => String(e.client_name ?? '').toLowerCase().startsWith('alveo')
+  const somme = (x: Record<string, unknown>[], k = 'collected') => Math.round(x.reduce((s, e) => s + (Number(e[k]) || 0), 0))
+  const ok = l.filter(e => e.close_type !== 'refund')
+  const ventes = ok.filter(e => !rec(e) && !alv(e)), recs = ok.filter(e => rec(e) && !alv(e)), alveo = ok.filter(alv)
+  return {
+    periode: { debut, fin }, cash_collecte: somme(ok),
+    nouvelles_ventes: { nombre: ventes.length, collecte: somme(ventes), valeur_vendue: somme(ventes, 'montant_courant') },
+    versements_recurrents: { nombre: recs.length, montant: somme(recs) },
+    depots_alveo: { nombre: alveo.length, montant: somme(alveo) },
+    remboursements: { nombre: (r ?? []).length, montant_avant_taxes: Math.round((r ?? []).reduce((s, x) => s + (Number(x.montant_rembourse) || 0), 0) / 1.14975) },
+  }
+}
+
+/** Étape 1 : comprendre la commande. Une question reçoit sa réponse tout de suite ; une action est proposée (rien n'est fait). */
 export async function planifierCommande(texte: string): Promise<Plan> {
   const m = await moi()
   const t = texte.trim().slice(0, 1000)
@@ -54,41 +111,62 @@ export async function planifierCommande(texte: string): Promise<Plan> {
 
   const systeme = `Tu es l'assistant du portail interne de She Closes (suivi des clientes d'un programme de formation en vente).
 Aujourd'hui : ${todayQC()} (Québec). La personne qui écrit : ${m.nom}.
-Transforme la commande en appels d'outils, un par action, dans l'ordre. Garde le nom de la cliente tel qu'écrit.
+Deux sortes de demandes :
+1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois…) : utilise infos_cliente ou chiffres_periode, puis réponds.
+2. Une ACTION sur une fiche : un appel d'outil par action, dans l'ordre, en gardant le nom de la cliente tel qu'écrit.
 Rencontres : onboarding (M1), M2, M3, M4. « Placée » = accès Opportunités (setter ou closer).
-Dates relatives (demain, lundi prochain) : convertis en AAAA-MM-JJ.
-Si la commande demande de l'argent (remboursement, paie, facture, paiement), un courriel ou quelque chose qu'aucun outil ne fait, utilise pas_possible.`
+Dates relatives (demain, lundi prochain, ce mois-ci) : convertis en AAAA-MM-JJ.
+Si on demande de faire un remboursement, de modifier la paie ou un paiement, d'envoyer un courriel, ou quelque chose qu'aucun outil ne fait, utilise pas_possible.
+Pour répondre à une question : en français, tutoiement, court et direct. Commence par la réponse (ex. « Julie Roy a payé 3 450 $ : … »). Détaille les paiements en liste (date, montant, méthode). Montants au format 1 234 $, dates au format 12 déc. 2026. N'invente rien : si l'information n'est pas dans les données, dis-le. Si plusieurs clientes correspondent, nomme-les et demande laquelle.`
 
-  let json: { content: Array<{ type: string; name?: string; input?: Record<string, unknown> }> } | null = null
-  let derniere = ''
-  for (const modele of MODELES) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: modele, max_tokens: 1500, system: systeme, tools: OUTILS, tool_choice: { type: 'any' }, messages: [{ role: 'user', content: t }] }),
-    })
-    if (res.ok) { json = await res.json(); break }
-    derniere = `${res.status} ${(await res.text()).slice(0, 200)}`
+  const messages: unknown[] = [{ role: 'user', content: t }]
+  const liens: { nom: string; href: string }[] = []
+  let rep = await appelClaude(apiKey, systeme, messages, 'any')
+
+  for (let tour = 0; tour < 4; tour++) {
+    const appels = rep.content.filter(b => b.type === 'tool_use')
+    const refus = appels.find(b => b.name === 'pas_possible')
+    if (refus) return { texte: t, etapes: [], impossible: String(refus.input?.raison ?? 'Je ne peux pas faire ça d’ici.') }
+    const lectures = appels.filter(b => LECTURE.has(String(b.name)))
+    const actions = appels.filter(b => !LECTURE.has(String(b.name)))
+
+    // Des actions à proposer : on s'arrête là (les lectures demandées en même temps sont ignorées)
+    if (actions.length) {
+      const etapes: EtapePlan[] = []
+      for (const [i, b] of actions.entries()) {
+        const action = { outil: b.name, ...(b.input ?? {}) } as unknown
+        if (!actionValide(action)) { etapes.push({ cle: `e${i}`, action: action as Action, description: 'Action mal comprise', cliente: null, choix: [], erreur: 'Je n’ai pas compris cette partie de la commande.' }); continue }
+        const choix = await trouverClientes(action.cliente, m.id, m.toutes)
+        etapes.push({
+          cle: `e${i}`, action, cliente: choix.length === 1 ? choix[0] : null, choix: choix.length > 1 ? choix : [],
+          description: decrire(action, choix.length === 1 ? choix[0].nom : action.cliente),
+          erreur: choix.length === 0 ? `Aucune fiche CSM trouvée pour « ${action.cliente} »${m.toutes ? '' : ' parmi tes clientes'}.` : undefined,
+        })
+      }
+      return { texte: t, etapes }
+    }
+
+    // Que des lectures : on les fait et on redonne les résultats à Claude
+    if (lectures.length) {
+      const resultats = await Promise.all(lectures.map(async b => {
+        const x = b.input ?? {}
+        const contenu = b.name === 'infos_cliente' ? await infosCliente(String(x.cliente ?? ''), liens) : await chiffresPeriode(String(x.debut ?? ''), String(x.fin ?? ''))
+        return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu).slice(0, 60000) }
+      }))
+      messages.push({ role: 'assistant', content: rep.content }, { role: 'user', content: resultats })
+      rep = await appelClaude(apiKey, systeme, messages, 'auto')
+      continue
+    }
+
+    // Une réponse écrite
+    const reponse = rep.content.filter(b => b.type === 'text').map(b => b.text).join('').trim()
+    if (reponse) {
+      await createAdminClient().from('commandes').insert({ user_id: m.id, texte: t, actions: null, resultat: { reponse } })
+      return { texte: t, etapes: [], reponse, liens }
+    }
+    break
   }
-  if (!json) throw new Error(`Je n’ai pas pu comprendre la commande (${derniere}).`)
-
-  const appels = json.content.filter(b => b.type === 'tool_use')
-  const refus = appels.find(b => b.name === 'pas_possible')
-  if (refus) return { texte: t, etapes: [], impossible: String(refus.input?.raison ?? 'Je ne peux pas faire ça d’ici.') }
-
-  const etapes: EtapePlan[] = []
-  for (const [i, b] of appels.entries()) {
-    const action = { outil: b.name, ...(b.input ?? {}) } as unknown
-    if (!actionValide(action)) { etapes.push({ cle: `e${i}`, action: action as Action, description: 'Action mal comprise', cliente: null, choix: [], erreur: 'Je n’ai pas compris cette partie de la commande.' }); continue }
-    const choix = await trouverClientes(action.cliente, m.id, m.toutes)
-    etapes.push({
-      cle: `e${i}`, action, cliente: choix.length === 1 ? choix[0] : null, choix: choix.length > 1 ? choix : [],
-      description: decrire(action, choix.length === 1 ? choix[0].nom : action.cliente),
-      erreur: choix.length === 0 ? `Aucune cliente trouvée pour « ${action.cliente} »${m.toutes ? '' : ' parmi tes clientes'}.` : undefined,
-    })
-  }
-  if (!etapes.length) return { texte: t, etapes: [], impossible: 'Je n’ai trouvé aucune action à faire dans cette commande.' }
-  return { texte: t, etapes }
+  return { texte: t, etapes: [], impossible: 'Je n’ai trouvé aucune action ni réponse pour cette demande.' }
 }
 
 const lisible = (k: string, v: unknown, noms: Map<string, string>) => {

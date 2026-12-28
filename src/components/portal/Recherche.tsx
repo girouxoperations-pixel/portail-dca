@@ -92,13 +92,13 @@ export default function Recherche({ roles }: { roles: string[] }) {
       <div className="w-full max-w-xl overflow-hidden rounded-[18px] bg-white shadow-2xl ring-1 ring-black/10" onMouseDown={e => e.stopPropagation()}>
         {peutFaire && (
           <div className="flex items-center gap-1 border-b border-black/[0.06] px-3 pt-2.5 pb-2">
-            {([['chercher', 'Chercher', Search], ['faire', 'Faire', Sparkles]] as const).map(([k, n, I]) => (
+            {([['chercher', 'Chercher', Search], ['faire', 'Demander', Sparkles]] as const).map(([k, n, I]) => (
               <button key={k} onClick={() => setMode(k)}
                 className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium', mode === k ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100')}>
                 <I size={13} /> {n}
               </button>
             ))}
-            <span className="ml-auto text-[11.5px] text-gray-400">{mode === 'faire' ? 'Dis ce qu’il faut faire, je te montre avant de le faire' : ''}</span>
+            <span className="ml-auto text-[11.5px] text-gray-400">{mode === 'faire' ? 'Une question : je réponds. Une action : je te montre avant de la faire' : ''}</span>
           </div>
         )}
         {mode === 'faire' ? <Commande onFermer={() => setOuvert(false)} /> : <>

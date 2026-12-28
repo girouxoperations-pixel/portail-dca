@@ -24,7 +24,11 @@ export interface EtapePlan {
   choix: ChoixCliente[]              // plusieurs clientes possibles : à choisir
   erreur?: string
 }
-export interface Plan { texte: string; etapes: EtapePlan[]; impossible?: string }
+export interface Plan {
+  texte: string; etapes: EtapePlan[]; impossible?: string
+  reponse?: string                      // réponse à une question (rien n'est modifié)
+  liens?: { nom: string; href: string }[]
+}
 
 export interface Preuve {
   cle: string
@@ -119,7 +123,15 @@ export const OUTILS = [
     input_schema: { type: 'object', properties: { cliente: { type: 'string' }, csm: { type: 'string' } }, required: ['cliente', 'csm'] },
   },
   {
-    name: 'pas_possible', description: 'À utiliser quand la demande ne correspond à aucun outil (ex. remboursement, paie, argent, envoi de courriel) ou n’est pas claire.',
+    name: 'infos_cliente', description: 'LECTURE SEULE. Tout ce qu’on sait d’une cliente : ventes et montants payés (date, montant, méthode), versements récurrents (reçus ou en attente), virements Interac reçus, financement Alveo, remboursement, parcours CSM (rencontres, certifications, placement), examens, RDV. À utiliser pour toute question sur une cliente.',
+    input_schema: { type: 'object', properties: { cliente: { type: 'string' } }, required: ['cliente'] },
+  },
+  {
+    name: 'chiffres_periode', description: 'LECTURE SEULE. Chiffres d’argent d’une période (dates AAAA-MM-JJ incluses) : cash collecté, nouvelles ventes, versements récurrents, dépôts Alveo, remboursements.',
+    input_schema: { type: 'object', properties: { debut: { type: 'string' }, fin: { type: 'string' } }, required: ['debut', 'fin'] },
+  },
+  {
+    name: 'pas_possible', description: 'À utiliser quand la demande ne correspond à aucun outil (ex. faire un remboursement, modifier la paie ou un paiement, envoyer un courriel) ou n’est pas claire. Les questions sur les paiements d’une cliente passent par infos_cliente.',
     input_schema: { type: 'object', properties: { raison: { type: 'string', description: 'Explication courte en français, tutoiement' } }, required: ['raison'] },
   },
 ] as const

@@ -10,6 +10,7 @@ import { decrire } from '@/lib/commandes'
 import { planifierCommande, executerCommande } from '@/app/(portal)/commandes/actions'
 
 const EXEMPLES = [
+  'Combien Julie Roy a payé et de quelle façon ?',
   'Marque la M2 de Julie Roy comme faite',
   'Coche la certification setter de Sophie Gagnon et ajoute une note : très bonne évaluation',
   'Crée une tâche pour Annie Lavoie : la rappeler vendredi',
@@ -54,7 +55,7 @@ export default function Commande({ onFermer }: { onFermer: () => void }) {
           <Sparkles size={18} className="mt-1 text-violet-600" />
           <textarea ref={champ} value={texte} rows={2} onChange={e => { setTexte(e.target.value); setPlan(null) }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (plan && pretes.length && !enAttente.length) faire(); else comprendre() } }}
-            placeholder="Ex. Marque la M2 de Julie Roy comme faite"
+            placeholder="Une question ou une action, ex. Combien Julie Roy a payé ?"
             className="min-h-[44px] flex-1 resize-none bg-transparent text-[16px] outline-none placeholder:text-gray-400" />
         </div>
       )}
@@ -62,18 +63,27 @@ export default function Commande({ onFermer }: { onFermer: () => void }) {
       <div className="p-3">
         {!plan && !preuves && !enCours && !erreur && (
           <div className="space-y-1 px-1 py-2">
-            <p className="px-2 pb-1 text-[12px] text-gray-400">Sur les fiches des clientes : rencontres, dates, certifications, placements, statut, notes, tâches, théorie, CSM. Rien qui touche l’argent.</p>
+            <p className="px-2 pb-1 text-[12px] text-gray-400">Pose une question (paiements d’une cliente, où elle en est, chiffres d’un mois) ou demande une action sur sa fiche : rencontres, dates, certifications, placement, statut, notes, tâches. Aucune action sur l’argent.</p>
             {EXEMPLES.map(x => (
               <button key={x} onClick={() => { setTexte(x); champ.current?.focus() }} className="block w-full rounded-[10px] px-2 py-1.5 text-left text-[13.5px] text-gray-600 hover:bg-gray-50">« {x} »</button>
             ))}
           </div>
         )}
-        {enCours && <p className="px-3 py-4 text-[13.5px] text-gray-500">{plan ? 'Je le fais…' : 'Je regarde ce que tu demandes…'}</p>}
+        {enCours && <p className="px-3 py-4 text-[13.5px] text-gray-500">{plan ? 'Je le fais…' : 'Je regarde…'}</p>}
         {erreur && <p className="flex items-center gap-2 rounded-[12px] bg-rose-50 px-3 py-2.5 text-[13.5px] text-rose-700"><CircleAlert size={15} />{erreur}</p>}
 
         {/* Ce que la plateforme va faire */}
         {plan && !preuves && !enCours && (
-          plan.impossible ? (
+          plan.reponse ? (
+            <div className="rounded-[14px] bg-gray-50 px-4 py-3">
+              <p className="whitespace-pre-line text-[14px] leading-relaxed text-gray-900">{plan.reponse.replace(/\*\*/g, '')}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
+                {(plan.liens ?? []).map(l => <Link key={l.href} href={l.href} onClick={onFermer} className="font-medium text-violet-700">Voir la fiche de {l.nom}</Link>)}
+                <span className="text-gray-400">Lu dans le portail, rien n’a été modifié.</span>
+              </div>
+              <div className="mt-3 flex justify-end"><button onClick={recommencer} className="rounded-full bg-gray-900 px-4 py-1.5 text-[13px] font-medium text-white">Nouvelle demande</button></div>
+            </div>
+          ) : plan.impossible ? (
             <p className="flex items-start gap-2 rounded-[12px] bg-amber-50 px-3 py-2.5 text-[13.5px] text-amber-800"><CircleAlert size={15} className="mt-0.5 shrink-0" />{plan.impossible}</p>
           ) : (
             <div>
