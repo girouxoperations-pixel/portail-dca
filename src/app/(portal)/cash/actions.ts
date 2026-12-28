@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { periodLabel }       from '@/lib/payroll'
 import { nowQC }             from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
+import { noterRemboursement } from '@/lib/remboursementsNoter'
 
 const TAUX_CLOSER = 0.10
 const TAUX_SETTER = 0.05
@@ -121,8 +122,8 @@ export async function modifierCash(id: string, formData: FormData) {
   revalidatePath('/payes')
 }
 
-export async function marquerRemboursementDepuisCash(cashEntryId: string, montantAvantTaxe: number) {
-  await requireRole(['admin', 'csm', 'head_csm'])
+export async function marquerRemboursementDepuisCash(cashEntryId: string, montantAvantTaxe: number, categorie?: string | null, raison?: string | null) {
+  const { userId } = await requireRole(['admin', 'csm', 'head_csm'])
   const db = createAdminClient()
 
   const { data: entry } = await db
@@ -150,6 +151,9 @@ export async function marquerRemboursementDepuisCash(cashEntryId: string, montan
     .eq('cash_entry_id', cashEntryId)
 
   const refundedAt = `${ty}-${String(tm).padStart(2,'0')}-${String(td).padStart(2,'0')}`
+
+  // Garder le détail du remboursement (montant payé, raison) avant de mettre la vente à 0
+  await noterRemboursement(db, { cashEntryId, clientName: entry.client_name ?? 'Cliente', montantAvantTaxe, dateRemboursement: refundedAt, categorie, raison, parId: userId })
 
   // Mark cash entry as refunded
   const { data: updated, error: refundError } = await db.from('cash_entries')

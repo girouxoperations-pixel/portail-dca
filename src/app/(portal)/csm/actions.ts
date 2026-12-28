@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
+import { noterRemboursement } from '@/lib/remboursementsNoter'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC }           from '@/lib/dates'
 import { periodLabel }       from '@/lib/payroll'
@@ -217,9 +218,10 @@ export async function updateStatus(clientId: string, status: string) {
 }
 
 // ── Remboursement avec montant : crée les entrées paye négatives + propage ──
-export async function marquerRemboursementAvecMontant(clientId: string, montantAvantTaxe: number) {
+export async function marquerRemboursementAvecMontant(clientId: string, montantAvantTaxe: number, categorie?: string | null, raison?: string | null) {
   await verifyAdminOrCsm()
   const db = createAdminClient()
+  const { data: { user: moi } } = await (await createClient()).auth.getUser()
 
   const { data: client } = await db
     .from('csm_clients')
@@ -249,6 +251,9 @@ export async function marquerRemboursementAvecMontant(clientId: string, montantA
       .maybeSingle()
     resolvedCashEntryId = found?.id ?? null
   }
+
+  // Garder le détail du remboursement (montant payé, raison) avant de mettre la vente à 0
+  await noterRemboursement(db, { cashEntryId: resolvedCashEntryId, csmClientId: clientId, clientName: client.name ?? 'Cliente', montantAvantTaxe, dateRemboursement: dateStr, categorie, raison, parId: moi?.id ?? null })
 
   if (resolvedCashEntryId) {
     const { data: payeEntry } = await db

@@ -22,6 +22,7 @@ import {
   CalendarCheck,
   Award,
   ClipboardList,
+  Undo2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -51,6 +52,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Rapport du jour', href: '/rapport',  icon: ClipboardList   },
     { label: 'Récurrents',  href: '/recurrents',   icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',         icon: Wallet          },
+    { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',   href: '/depot',        icon: Landmark        },
     { label: 'Alveo',       href: '/alveo',        icon: CreditCard      },
     { label: 'Backend',     href: '/backend',      icon: TrendingUp      },
@@ -68,6 +70,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Paie',         href: '/payes',      icon: Banknote        },
     { label: 'Récurrents',   href: '/recurrents', icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',       icon: Wallet          },
+    { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Backend',      href: '/backend',    icon: TrendingUp      },
@@ -81,6 +84,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Ma Paie',      href: '/payes',      icon: Banknote        },
     { label: 'Récurrents',   href: '/recurrents', icon: RefreshCw       },
     { label: 'Cash / Stats', href: '/cash',       icon: Wallet          },
+    { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
@@ -120,7 +124,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
 export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/revue', '/paliers', '/equipe', '/todo'] },
   { titre: 'Ventes',      hrefs: ['/closer', '/setter'] },
-  { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
+  { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/remboursements', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
   { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
   { titre: 'Ressources',  hrefs: ['/feedback', '/documents', '/admin'] },
 ]
@@ -138,7 +142,7 @@ export function liensDe(roles: string[]): NavItem[] {
 export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[] = [
   { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard', '/rapport', '/revue'] },
   { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/un-a-un', '/paliers', '/equipe', '/todo'] },
-  { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/depot', '/alveo', '/backend'] },
+  { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/remboursements', '/depot', '/alveo', '/backend'] },
   { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
   { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
   { titre: 'Admin',       icon: ShieldCheck,    hrefs: ['/admin', '/documents', '/feedback'] },

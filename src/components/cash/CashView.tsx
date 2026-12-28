@@ -13,6 +13,7 @@ import {
   ResponsiveContainer, Legend, LineChart, Line, ReferenceLine,
 } from 'recharts'
 import { cn } from '@/lib/utils'
+import RaisonRemboursement from '@/components/ui/RaisonRemboursement'
 import { modifierCash, supprimerCash, marquerRemboursementDepuisCash } from '@/app/(portal)/cash/actions'
 import { annulerRecu } from '@/app/(portal)/recurrents/actions'
 import { creerCashCollect } from '@/app/(portal)/cashcollect/actions'
@@ -1189,20 +1190,22 @@ export default function CashView({
 
   const [refundTarget, setRefundTarget]   = useState<CashEntry | null>(null)
   const [refundMontant, setRefundMontant] = useState('')
+  const [refundCategorie, setRefundCategorie] = useState('')
+  const [refundRaison, setRefundRaison]   = useState('')
   const [refundError, setRefundError]     = useState<string | null>(null)
   const [refundPending, startRefundTrans] = useTransition()
 
-  function handleRefundOpen(e: CashEntry) { setRefundTarget(e); setRefundMontant(''); setRefundError(null) }
+  function handleRefundOpen(e: CashEntry) { setRefundTarget(e); setRefundMontant(''); setRefundCategorie(''); setRefundRaison(''); setRefundError(null) }
   function handleRefundClose() { setRefundTarget(null); setRefundMontant(''); setRefundError(null) }
   function handleRefundConfirm(ev: React.FormEvent) {
     ev.preventDefault()
     if (!refundTarget) return
     const montant = parseFloat(refundMontant.replace(',', '.'))
-    if (!montant || montant <= 0) return
+    if (!montant || montant <= 0 || !refundCategorie) return
     setRefundError(null)
     startRefundTrans(async () => {
       try {
-        await marquerRemboursementDepuisCash(refundTarget.id, montant)
+        await marquerRemboursementDepuisCash(refundTarget.id, montant, refundCategorie, refundRaison)
         handleRefundClose()
         router.refresh()
       } catch (err: unknown) {
@@ -2678,6 +2681,7 @@ export default function CashView({
                   className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
+              <RaisonRemboursement categorie={refundCategorie} raison={refundRaison} onCategorie={setRefundCategorie} onRaison={setRefundRaison} />
               {refundMontant && parseFloat(refundMontant) > 0 && (
                 <div className="bg-orange-50 border border-orange-100 rounded-lg px-3 py-2 text-xs text-orange-700 space-y-1">
                   <p>Déduction closer : <span className="font-semibold">−{(parseFloat(refundMontant) * 0.10).toFixed(2)} $</span></p>
@@ -2691,7 +2695,7 @@ export default function CashView({
                 <button type="button" onClick={handleRefundClose} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">Annuler</button>
                 <button
                   type="submit"
-                  disabled={refundPending || !refundMontant || parseFloat(refundMontant) <= 0}
+                  disabled={refundPending || !refundMontant || parseFloat(refundMontant) <= 0 || !refundCategorie}
                   className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-60"
                 >
                   {refundPending ? 'En cours…' : 'Confirmer le remboursement'}
