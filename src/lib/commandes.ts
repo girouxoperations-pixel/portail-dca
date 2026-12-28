@@ -87,9 +87,9 @@ export const OUTILS = [
     }, required: ['cliente', 'rencontre', 'etat'] },
   },
   {
-    name: 'fixer_date_rencontre', description: 'Met (ou retire) la date d’une rencontre. Date au format AAAA-MM-JJ, ou null pour retirer.',
+    name: 'fixer_date_rencontre', description: 'Met (ou retire) la date d’une rencontre. Date au format AAAA-MM-JJ, ou texte vide pour retirer la date.',
     input_schema: { type: 'object', properties: {
-      cliente: { type: 'string' }, rencontre: { type: 'string', enum: ['onboarding', 'm2', 'm3', 'm4'] }, date: { type: ['string', 'null'] },
+      cliente: { type: 'string' }, rencontre: { type: 'string', enum: ['onboarding', 'm2', 'm3', 'm4'] }, date: { type: 'string' },
     }, required: ['cliente', 'rencontre', 'date'] },
   },
   {
@@ -131,6 +131,10 @@ export const OUTILS = [
     input_schema: { type: 'object', properties: { debut: { type: 'string' }, fin: { type: 'string' } }, required: ['debut', 'fin'] },
   },
   {
+    name: 'recurrents_en_retard', description: 'LECTURE SEULE. Les versements récurrents en retard (date prévue passée, pas encore reçus) : cliente, montant, date prévue, jours de retard, relances envoyées, closer.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
     name: 'pas_possible', description: 'À utiliser quand la demande ne correspond à aucun outil (ex. faire un remboursement, modifier la paie ou un paiement, envoyer un courriel) ou n’est pas claire. Les questions sur les paiements d’une cliente passent par infos_cliente.',
     input_schema: { type: 'object', properties: { raison: { type: 'string', description: 'Explication courte en français, tutoiement' } }, required: ['raison'] },
   },
@@ -143,7 +147,7 @@ export function actionValide(a: unknown): a is Action {
   const date = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   switch (x.outil) {
     case 'marquer_rencontre': return ['onboarding', 'm2', 'm3', 'm4'].includes(String(x.rencontre)) && ['faite', 'manquee', 'a_faire'].includes(String(x.etat))
-    case 'fixer_date_rencontre': return ['onboarding', 'm2', 'm3', 'm4'].includes(String(x.rencontre)) && (x.date === null || date(x.date))
+    case 'fixer_date_rencontre': return ['onboarding', 'm2', 'm3', 'm4'].includes(String(x.rencontre)) && (x.date === null || x.date === '' || date(x.date))
     case 'cocher_etape': return String(x.etape) in CHAMP_ETAPE && typeof x.valeur === 'boolean'
     case 'changer_statut': return String(x.statut) in NOM_STATUT
     case 'ajouter_note': return typeof x.texte === 'string' && !!x.texte.trim() && x.texte.length <= 2000

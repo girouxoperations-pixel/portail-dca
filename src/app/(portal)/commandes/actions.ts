@@ -45,7 +45,7 @@ async function trouverClientes(nom: string, userId: string, toutes: boolean): Pr
 }
 
 type Bloc = { type: string; id?: string; name?: string; input?: Record<string, unknown>; text?: string }
-const LECTURE = new Set(['infos_cliente', 'chiffres_periode'])
+const LECTURE = new Set(['infos_cliente', 'chiffres_periode', 'recurrents_en_retard'])
 
 async function appelClaude(apiKey: string, systeme: string, messages: unknown[], choix: 'any' | 'auto') {
   let derniere = ''
@@ -101,8 +101,29 @@ async function chiffresPeriode(debut: string, fin: string) {
   }
 }
 
+/** Lecture seule : les versements récurrents en retard. */
+async function recurrentsEnRetard() {
+  const db = createAdminClient()
+  const auj = todayQC()
+  const { data } = await db.from('recurring_occurrences')
+    .select('id, date_attendue, montant_attendu, recurring_deals!inner(client_name, actif, closer_id, methode_paiement, sans_relance, profiles!recurring_deals_closer_id_fkey(full_name))')
+    .eq('recu', false).lt('date_attendue', auj).eq('recurring_deals.actif', true).order('date_attendue').limit(200)
+  const ids = (data ?? []).map(o => o.id)
+  const { data: rel } = ids.length ? await db.from('relances_recurrents').select('occurrence_id, niveau').in('occurrence_id', ids) : { data: [] }
+  const lignes = (data ?? []).map(o => {
+    const d = o.recurring_deals as unknown as { client_name: string; methode_paiement: string | null; sans_relance: boolean | null; profiles: { full_name: string } | null }
+    const r = (rel ?? []).filter(x => x.occurrence_id === o.id)
+    return {
+      cliente: d.client_name, montant: Number(o.montant_attendu), date_prevue: o.date_attendue,
+      jours_de_retard: Math.round((Date.parse(auj) - Date.parse(o.date_attendue)) / 86400000),
+      relances_envoyees: r.length, closer: d.profiles?.full_name ?? null, methode: d.methode_paiement, sans_relance: !!d.sans_relance,
+    }
+  })
+  return { nombre: lignes.length, total: Math.round(lignes.reduce((s, l) => s + l.montant, 0) * 100) / 100, versements: lignes }
+}
+
 /** Étape 1 : comprendre la commande. Une question reçoit sa réponse tout de suite ; une action est proposée (rien n'est fait). */
-export async function planifierCommande(texte: string): Promise<Plan> {
+async function planifier(texte: string): Promise<Plan> {
   const m = await moi()
   const t = texte.trim().slice(0, 1000)
   if (!t) throw new Error('Écris une commande.')
@@ -112,7 +133,7 @@ export async function planifierCommande(texte: string): Promise<Plan> {
   const systeme = `Tu es l'assistant du portail interne de She Closes (suivi des clientes d'un programme de formation en vente).
 Aujourd'hui : ${todayQC()} (Québec). La personne qui écrit : ${m.nom}.
 Deux sortes de demandes :
-1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois…) : utilise infos_cliente ou chiffres_periode, puis réponds.
+1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois, les récurrents en retard…) : utilise infos_cliente, chiffres_periode ou recurrents_en_retard, puis réponds.
 2. Une ACTION sur une fiche : un appel d'outil par action, dans l'ordre, en gardant le nom de la cliente tel qu'écrit.
 Rencontres : onboarding (M1), M2, M3, M4. « Placée » = accès Opportunités (setter ou closer).
 Dates relatives (demain, lundi prochain, ce mois-ci) : convertis en AAAA-MM-JJ.
@@ -134,7 +155,8 @@ Pour répondre à une question : en français, tutoiement, court et direct. Comm
     if (actions.length) {
       const etapes: EtapePlan[] = []
       for (const [i, b] of actions.entries()) {
-        const action = { outil: b.name, ...(b.input ?? {}) } as unknown
+        const action = { outil: b.name, ...(b.input ?? {}) } as Record<string, unknown>
+        if (action.outil === 'fixer_date_rencontre' && action.date === '') action.date = null
         if (!actionValide(action)) { etapes.push({ cle: `e${i}`, action: action as Action, description: 'Action mal comprise', cliente: null, choix: [], erreur: 'Je n’ai pas compris cette partie de la commande.' }); continue }
         const choix = await trouverClientes(action.cliente, m.id, m.toutes)
         etapes.push({
@@ -150,7 +172,9 @@ Pour répondre à une question : en français, tutoiement, court et direct. Comm
     if (lectures.length) {
       const resultats = await Promise.all(lectures.map(async b => {
         const x = b.input ?? {}
-        const contenu = b.name === 'infos_cliente' ? await infosCliente(String(x.cliente ?? ''), liens) : await chiffresPeriode(String(x.debut ?? ''), String(x.fin ?? ''))
+        const contenu = b.name === 'infos_cliente' ? await infosCliente(String(x.cliente ?? ''), liens)
+          : b.name === 'recurrents_en_retard' ? await recurrentsEnRetard()
+          : await chiffresPeriode(String(x.debut ?? ''), String(x.fin ?? ''))
         return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu).slice(0, 60000) }
       }))
       messages.push({ role: 'assistant', content: rep.content }, { role: 'user', content: resultats })
@@ -169,6 +193,14 @@ Pour répondre à une question : en français, tutoiement, court et direct. Comm
   return { texte: t, etapes: [], impossible: 'Je n’ai trouvé aucune action ni réponse pour cette demande.' }
 }
 
+/** En production, une erreur lancée arrive masquée au navigateur : on la renvoie comme message lisible. */
+export async function planifierCommande(texte: string): Promise<Plan> {
+  try { return await planifier(texte) } catch (e) {
+    console.error('[commandes]', e)
+    return { texte, etapes: [], impossible: `Erreur : ${e instanceof Error ? e.message : String(e)}` }
+  }
+}
+
 const lisible = (k: string, v: unknown, noms: Map<string, string>) => {
   if (v === null || v === undefined || v === '') return '—'
   if (typeof v === 'boolean') return v ? 'oui' : 'non'
@@ -181,7 +213,10 @@ const lisible = (k: string, v: unknown, noms: Map<string, string>) => {
 
 /** Étape 2 : faire les actions confirmées et rapporter la preuve de chacune. */
 export async function executerCommande(texte: string, etapes: { cle: string; action: Action; clienteId: string }[]): Promise<Preuve[]> {
-  const m = await moi()
+  let m: Awaited<ReturnType<typeof moi>>
+  try { m = await moi() } catch (e) {
+    return etapes.map(x => ({ cle: x.cle, ok: false, description: decrire(x.action, x.action.cliente), changements: [], erreur: e instanceof Error ? e.message : 'Erreur', le: new Date().toISOString() }))
+  }
   const db = createAdminClient()
   const { data: profils } = await db.from('profiles').select('id, full_name, roles')
   const noms = new Map((profils ?? []).map(p => [String(p.id), String(p.full_name ?? '?')]))
