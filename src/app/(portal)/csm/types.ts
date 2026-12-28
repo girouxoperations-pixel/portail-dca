@@ -50,6 +50,16 @@ export interface CsmClient {
   quiz_closer_done:    boolean
   cert_closer_done:    boolean
   opportunity_closer:  boolean
+  onboarding_done:     boolean
+  m2_done:             boolean
+  m3_done:             boolean
+  m4_done:             boolean
+  cert_setter_date:    string | null
+  cert_closer_date:    string | null
+  /** Emploi décroché (vrai placement) — différent de l'accès aux opportunités */
+  placed:              boolean
+  placed_date:         string | null
+  placed_company:      string | null
   circle_last_login:   string | null
   email_avis:          '1er_avis' | '2e_avis' | '3e_avis' | 'mise_en_demeure' | 'out' | null
   status:              'active' | 'paused' | 'eval_failed' | 'completed' | 'dropped' | 'refund'
@@ -130,4 +140,76 @@ export function today(): string {
 export function formatDate(d: string | null): string {
   if (!d) return '—'
   return new Date(d + 'T00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}
+
+
+// ── Étape actuelle d'une cliente ──────────────────────────────────────
+// Parcours : Onboarding → M2 → M3 → Cert. setter → Cert. closer → Recherche d'emploi → Placée.
+// « En retard » quand l'étape dépasse son délai (jours depuis l'inscription).
+// « À confirmer » quand une rencontre prévue est passée sans être marquée faite ou manquée.
+
+export type EtapeKey =
+  | 'onboarding' | 'm2' | 'm3' | 'cert_setter' | 'cert_closer' | 'emploi' | 'placee'
+  | 'pause' | 'eval_failed' | 'abandon' | 'remboursee'
+
+export const ETAPES: { key: EtapeKey; label: string; cls: string; delai?: number }[] = [
+  { key: 'onboarding',  label: 'Onboarding',        cls: 'bg-gray-100 text-gray-700',       delai: 7  },
+  { key: 'm2',          label: 'M2',                cls: 'bg-sky-100 text-sky-700',         delai: 30 },
+  { key: 'm3',          label: 'M3',                cls: 'bg-indigo-100 text-indigo-700',   delai: 60 },
+  { key: 'cert_setter', label: 'Cert. setter',      cls: 'bg-violet-100 text-violet-700',   delai: 90 },
+  { key: 'cert_closer', label: 'Cert. closer',      cls: 'bg-fuchsia-100 text-fuchsia-700' },
+  { key: 'emploi',      label: "Recherche d'emploi", cls: 'bg-amber-100 text-amber-800'    },
+  { key: 'placee',      label: 'Placée',            cls: 'bg-green-100 text-green-700'     },
+  { key: 'pause',       label: 'En pause',          cls: 'bg-amber-50 text-amber-600'      },
+  { key: 'eval_failed', label: 'Éval échouée',      cls: 'bg-orange-100 text-orange-700'   },
+  { key: 'abandon',     label: 'Abandon',           cls: 'bg-gray-100 text-gray-400'       },
+  { key: 'remboursee',  label: 'Remboursée',        cls: 'bg-red-100 text-red-600'         },
+]
+
+export interface Etape {
+  key:        EtapeKey
+  label:      string
+  cls:        string
+  enRetard:   boolean
+  aConfirmer: string[]   // ex. ['M2'] : rencontre passée, ni faite ni manquée
+}
+
+export function etapeCliente(c: CsmClient, todayStr: string): Etape {
+  const def = (k: EtapeKey) => ETAPES.find(e => e.key === k)!
+  let key: EtapeKey
+  if (c.status === 'refund')           key = 'remboursee'
+  else if (c.status === 'dropped')     key = 'abandon'
+  else if (c.status === 'paused')      key = 'pause'
+  else if (c.status === 'eval_failed') key = 'eval_failed'
+  else if (c.placed)                   key = 'placee'
+  else if (c.cert_closer_done)         key = 'emploi'
+  else if (c.cert_setter_done)         key = 'cert_closer'
+  else if (c.m3_done)                  key = 'cert_setter'
+  else if (c.m2_done)                  key = 'm3'
+  else if (c.onboarding_done)          key = 'm2'
+  else                                 key = 'onboarding'
+
+  const d = def(key)
+  const jours = Math.floor((new Date(todayStr + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
+  const aConfirmer: string[] = []
+  const actif = !['remboursee', 'abandon'].includes(key)
+  if (actif) {
+    if (c.onboarding_date && c.onboarding_date < todayStr && !c.onboarding_done) aConfirmer.push('Onb.')
+    if (c.m2_date && c.m2_date < todayStr && !c.m2_done && !c.m2_missed) aConfirmer.push('M2')
+    if (c.m3_date && c.m3_date < todayStr && !c.m3_done && !c.m3_missed) aConfirmer.push('M3')
+    if (c.m4_date && c.m4_date < todayStr && !c.m4_done && !c.m4_missed) aConfirmer.push('M4')
+  }
+  return {
+    key, label: d.label, cls: d.cls,
+    enRetard: d.delai !== undefined && jours > d.delai,
+    aConfirmer,
+  }
+}
+
+/** En parcours = 90 premiers jours ; En suivi = après 90 jours, toujours suivie jusqu'à son placement */
+export function phaseCliente(c: CsmClient, todayStr: string): 'parcours' | 'suivi' | 'terminee' | 'inactive' {
+  if (c.status !== 'active') return c.status === 'completed' ? (c.placed ? 'terminee' : 'suivi') : 'inactive'
+  if (c.placed) return 'terminee'
+  const jours = Math.floor((new Date(todayStr + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
+  return jours <= 90 ? 'parcours' : 'suivi'
 }

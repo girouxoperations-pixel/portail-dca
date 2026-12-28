@@ -59,10 +59,47 @@ export async function updateMeeting(
         description: `Certification setter — ${client.name}`,
       })
     }
+    if (client && !client.cert_setter_done) update.cert_setter_date = todayQC()
     update.cert_setter_done = true
   }
 
   const { error } = await db.from('csm_clients').update(update).eq('id', clientId)
+  if (error) throw error
+  revalidatePath('/csm')
+  revalidatePath(`/csm/${clientId}`)
+}
+
+// ── Rencontre faite (Onboarding, M2, M3, M4) ────────────────────────
+export async function updateMeetingDone(
+  clientId: string,
+  num: 'onboarding' | 2 | 3 | 4,
+  done: boolean,
+) {
+  await verifyAdminOrCsm()
+  const db = createAdminClient()
+  const col = num === 'onboarding' ? 'onboarding_done' : `m${num}_done`
+  const update: Record<string, unknown> = { [col]: done }
+  // Une rencontre faite n'est plus « manquée »
+  if (done && num !== 'onboarding') update[`m${num}_missed`] = false
+  const { error } = await db.from('csm_clients').update(update).eq('id', clientId)
+  if (error) throw error
+  revalidatePath('/csm')
+  revalidatePath(`/csm/${clientId}`)
+}
+
+// ── Placement (emploi décroché) ─────────────────────────────────────
+export async function updatePlacement(
+  clientId: string,
+  placed: boolean,
+  fields?: { date?: string | null; company?: string | null },
+) {
+  await verifyAdminOrCsm()
+  const db = createAdminClient()
+  const { error } = await db.from('csm_clients').update({
+    placed,
+    placed_date:    placed ? (fields?.date || todayQC()) : null,
+    placed_company: placed ? (fields?.company?.trim() || null) : null,
+  }).eq('id', clientId)
   if (error) throw error
   revalidatePath('/csm')
   revalidatePath(`/csm/${clientId}`)
@@ -100,7 +137,11 @@ export async function toggleMilestone(
     .select('csm_id, name, cert_setter_done, cert_closer_done, opportunity_setter, opportunity_closer')
     .eq('id', clientId).single()
 
-  const { error } = await db.from('csm_clients').update({ [field]: value }).eq('id', clientId)
+  const update: Record<string, unknown> = { [field]: value }
+  // Date de certification (sert au délai moyen dans les stats)
+  if (field === 'cert_setter_done') update.cert_setter_date = value ? todayQC() : null
+  if (field === 'cert_closer_done') update.cert_closer_date = value ? todayQC() : null
+  const { error } = await db.from('csm_clients').update(update).eq('id', clientId)
   if (error) throw error
 
   // If no CSM assigned, default to Jacinthe
@@ -181,7 +222,10 @@ export async function updateTheory(clientId: string, pct: number) {
 export async function updateMissed(clientId: string, num: 1 | 2 | 3 | 4, missed: boolean) {
   await verifyAdminOrCsm()
   const db = createAdminClient()
-  const { error } = await db.from('csm_clients').update({ [`m${num}_missed`]: missed }).eq('id', clientId)
+  const update: Record<string, unknown> = { [`m${num}_missed`]: missed }
+  // Une rencontre manquée n'est pas « faite »
+  if (missed && num !== 1) update[`m${num}_done`] = false
+  const { error } = await db.from('csm_clients').update(update).eq('id', clientId)
   if (error) throw error
   revalidatePath('/csm')
   revalidatePath(`/csm/${clientId}`)

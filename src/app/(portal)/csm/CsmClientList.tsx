@@ -11,18 +11,19 @@ import {
 import { cn } from '@/lib/utils'
 import ExportCsvButton from '@/components/ui/ExportCsvButton'
 import type { CsmClient, CsmTask } from './types'
-import { computeDueDates, today, formatDate } from './types'
+import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, ETAPES, type EtapeKey } from './types'
+import CohortStats from './CohortStats'
 import {
   updateMeeting, updateMissed, toggleText, toggleMilestone, updateStatus,
   marquerRemboursementAvecMontant, updateOnboardingDate, updateEmailAvis, creerCsmClientManuel,
   updateCsmId, updatePaymentType, supprimerCsmClient,
   creerTache, toggleTache, supprimerTache, genererTachesVirement, toggleRefundDone,
-  updateNotesPerdu,
+  updateNotesPerdu, updateMeetingDone, updatePlacement,
 } from './actions'
 import { definirObjectifCsm } from '@/app/(portal)/payes/actions'
 
 type StatusFilter =
-  | 'tous' | 'active' | 'm2_missed' | 'm3_missed'
+  | 'tous' | 'active' | 'suivi' | 'a_confirmer' | 'placees' | 'm2_missed' | 'm3_missed'
   | 'cert_setter' | 'cert_closer' | 'eval_failed' | 'paused' | 'dropped' | 'refund'
   | 'j90_auto' | 'overdue_texts' | 'meetings_today' | 'tasks' | 'perdus'
 
@@ -41,9 +42,10 @@ function daysBetween(a: string, b: string) {
 
 // ── Editable onboarding date cell ─────────────────────────────────────
 
-function EditableOnboardingCell({ clientId, date }: {
+function EditableOnboardingCell({ clientId, date, done }: {
   clientId: string
   date:     string | null
+  done:     boolean
 }) {
   const [open, setOpen]    = useState(false)
   const [val, setVal]      = useState(date ?? '')
@@ -57,13 +59,22 @@ function EditableOnboardingCell({ clientId, date }: {
     })
   }
 
-  const cellCls = !date
-    ? 'bg-gray-50 text-gray-300 border border-dashed border-gray-200'
-    : date < todayStr
-      ? 'bg-green-100 text-green-800 border border-green-200'
-      : date === todayStr
-        ? 'bg-red-500 text-white border border-red-600'
-        : 'bg-yellow-50 text-yellow-800 border border-yellow-200'
+  function handleDone() {
+    startT(async () => {
+      await updateMeetingDone(clientId, 'onboarding', !done)
+      setOpen(false)
+    })
+  }
+
+  const cellCls = done
+    ? 'bg-green-100 text-green-800 border border-green-200'
+    : !date
+      ? 'bg-gray-50 text-gray-300 border border-dashed border-gray-200'
+      : date < todayStr
+        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+        : date === todayStr
+          ? 'bg-red-500 text-white border border-red-600'
+          : 'bg-yellow-50 text-yellow-800 border border-yellow-200'
 
   return (
     <td className="px-2 py-2 text-center relative">
@@ -71,7 +82,7 @@ function EditableOnboardingCell({ clientId, date }: {
         onClick={() => setOpen(v => !v)}
         className={cn('text-[10px] px-1.5 py-0.5 rounded font-medium w-full min-w-[52px] transition-all', cellCls)}
       >
-        {date ? formatDate(date) : <span className="opacity-50">+ date</span>}
+        {done && '✓ '}{date ? formatDate(date) : done ? 'Fait' : <span className="opacity-50">+ date</span>}
       </button>
       {open && (
         <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] absolute top-full left-1/2 -translate-x-1/2 z-50 mt-1 shadow-lg p-3 w-48 text-left">
@@ -92,19 +103,39 @@ function EditableOnboardingCell({ clientId, date }: {
           >
             {pending ? '…' : 'Sauvegarder'}
           </button>
+          <DoneButton done={done} pending={pending} onClick={handleDone} />
         </div>
       )}
     </td>
   )
 }
 
+function DoneButton({ done, pending, onClick }: { done: boolean; pending: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={pending}
+      className={cn(
+        'mt-1.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 border',
+        done
+          ? 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+          : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100',
+      )}
+    >
+      <CheckCircle2 size={11} />
+      {done ? 'Annuler « fait »' : 'Rencontre faite'}
+    </button>
+  )
+}
+
 // ── Editable meeting date cell ────────────────────────────────────────
 
-function EditableMCell({ clientId, num, date, missed, cancelled }: {
+function EditableMCell({ clientId, num, date, missed, done, cancelled }: {
   clientId:  string
-  num:       1 | 2 | 3 | 4
+  num:       2 | 3 | 4
   date:      string | null
   missed:    boolean
+  done:      boolean
   cancelled?: boolean
 }) {
   const [open, setOpen]    = useState(false)
@@ -127,18 +158,27 @@ function EditableMCell({ clientId, num, date, missed, cancelled }: {
     })
   }
 
-  const effectiveCancelled = cancelled && !date && !missed
+  function handleDone() {
+    startM(async () => {
+      await updateMeetingDone(clientId, num, !done)
+      setOpen(false)
+    })
+  }
+
+  const effectiveCancelled = cancelled && !date && !missed && !done
   const cellCls = effectiveCancelled
     ? 'bg-gray-100 text-gray-400 border border-gray-200 line-through'
     : missed
       ? 'bg-red-100 text-red-700 border border-red-300'
-      : !date
-        ? 'bg-gray-50 text-gray-300 border border-dashed border-gray-200'
-        : date < todayStr
-          ? 'bg-green-100 text-green-800 border border-green-200'
-          : date === todayStr
-            ? 'bg-red-500 text-white border border-red-600'
-            : 'bg-yellow-50 text-yellow-800 border border-yellow-200'
+      : done
+        ? 'bg-green-100 text-green-800 border border-green-200'
+        : !date
+          ? 'bg-gray-50 text-gray-300 border border-dashed border-gray-200'
+          : date < todayStr
+            ? 'bg-amber-100 text-amber-800 border border-amber-300'
+            : date === todayStr
+              ? 'bg-red-500 text-white border border-red-600'
+              : 'bg-yellow-50 text-yellow-800 border border-yellow-200'
 
   return (
     <td className="px-2 py-2 text-center relative">
@@ -148,7 +188,7 @@ function EditableMCell({ clientId, num, date, missed, cancelled }: {
       >
         {missed
           ? <span className="flex items-center gap-0.5 justify-center"><AlertTriangle size={8} />Manqué</span>
-          : date ? formatDate(date) : <span className="opacity-50">+ date</span>
+          : <>{done && '✓ '}{date ? formatDate(date) : done ? 'Fait' : <span className="opacity-50">+ date</span>}</>
         }
       </button>
 
@@ -186,6 +226,7 @@ function EditableMCell({ clientId, num, date, missed, cancelled }: {
             <AlertTriangle size={11} />
             {missed ? 'Annuler no show' : 'No show'}
           </button>
+          <DoneButton done={done} pending={pendingM} onClick={handleDone} />
         </div>
       )}
     </td>
@@ -477,6 +518,83 @@ function ToggleCell({ clientId, field, done, green }: {
           : <span className="text-gray-200 text-xs">—</span>
       }
     </td>
+  )
+}
+
+// ── Placement (emploi décroché) ───────────────────────────────────────
+
+function PlacedCell({ clientId, placed, date, company }: {
+  clientId: string
+  placed:   boolean
+  date:     string | null
+  company:  string | null
+}) {
+  const [open, setOpen]   = useState(false)
+  const [d, setD]         = useState(date ?? today())
+  const [co, setCo]       = useState(company ?? '')
+  const [pending, startT] = useTransition()
+
+  function save(value: boolean) {
+    startT(async () => {
+      await updatePlacement(clientId, value, { date: d, company: co })
+      setOpen(false)
+    })
+  }
+
+  return (
+    <td className="px-2 py-2 text-center relative">
+      <button
+        onClick={() => setOpen(v => !v)}
+        title={placed ? `Placée${company ? ` chez ${company}` : ''}${date ? ` le ${formatDate(date)}` : ''}` : 'Marquer comme placée (emploi décroché)'}
+        className={cn(
+          'text-[10px] px-1.5 py-0.5 rounded font-medium min-w-[44px] transition-all',
+          placed ? 'bg-green-600 text-white' : 'text-gray-200 hover:text-green-500',
+        )}
+      >
+        {pending ? '…' : placed ? `✓ ${date ? formatDate(date) : 'Placée'}` : '—'}
+      </button>
+      {open && (
+        <div className="rounded-[20px] bg-white shadow-lg absolute top-full right-0 z-50 mt-1 p-3 w-56 text-left">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-gray-700">Emploi décroché</p>
+            <button onClick={() => setOpen(false)} className="text-gray-300 hover:text-gray-500"><X size={12} /></button>
+          </div>
+          <label className="text-[10px] text-gray-500">Date</label>
+          <input type="date" value={d} onChange={e => setD(e.target.value)}
+            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] mb-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <label className="text-[10px] text-gray-500">Entreprise</label>
+          <input value={co} onChange={e => setCo(e.target.value)} placeholder="Nom de l'entreprise"
+            className="w-full px-2 py-1.5 text-xs border border-black/[0.1] rounded-[12px] mb-2 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <button onClick={() => save(true)} disabled={pending}
+            className="w-full py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-full disabled:opacity-50">
+            {placed ? 'Mettre à jour' : 'Marquer placée'}
+          </button>
+          {placed && (
+            <button onClick={() => save(false)} disabled={pending}
+              className="mt-1.5 w-full py-1.5 text-xs font-semibold rounded-full border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50">
+              Retirer le placement
+            </button>
+          )}
+        </div>
+      )}
+    </td>
+  )
+}
+
+// ── Étape actuelle ────────────────────────────────────────────────────
+
+function EtapeBadge({ c, todayStr }: { c: CsmClient; todayStr: string }) {
+  const e = etapeCliente(c, todayStr)
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      <span className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap', e.cls)}>{e.label}</span>
+      {e.enRetard && <span className="text-[9px] font-semibold text-red-600 whitespace-nowrap">En retard</span>}
+      {e.aConfirmer.length > 0 && (
+        <span className="text-[9px] font-semibold text-amber-600 whitespace-nowrap" title="Rencontre passée, ni faite ni manquée">
+          À confirmer : {e.aConfirmer.join(', ')}
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -1147,6 +1265,7 @@ export default function CsmClientList({
   const [search, setSearch]             = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [csmFilter, setCsmFilter]       = useState<string>('tous')
+  const [etapeFilter, setEtapeFilter]   = useState<EtapeKey | 'toutes'>('toutes')
   const [ajoutMode, setAjoutMode]       = useState<'choice' | 'existing' | 'fresh' | null>(null)
   const [existingSearch, setExistingSearch] = useState('')
   const [selectedExisting, setSelectedExisting] = useState<{ name: string; entryDate: string } | null>(null)
@@ -1266,6 +1385,11 @@ export default function CsmClientList({
       if (statusFilter === 'cert_setter'    && !c.cert_setter_done)        return false
       if (statusFilter === 'cert_closer'    && !c.cert_closer_done)        return false
       if (statusFilter === 'j90_auto'       && dayN < 90)                  return false
+      if (statusFilter === 'active'         && phaseCliente(c, todayStr) !== 'parcours') return false
+      if (statusFilter === 'suivi'          && phaseCliente(c, todayStr) !== 'suivi')    return false
+      if (statusFilter === 'placees'        && !c.placed)                  return false
+      if (statusFilter === 'a_confirmer'    && etapeCliente(c, todayStr).aConfirmer.length === 0) return false
+      if (etapeFilter !== 'toutes'          && etapeCliente(c, todayStr).key !== etapeFilter) return false
       if (statusFilter === 'overdue_texts'  && !hasTextDue(c))             return false
       if (statusFilter === 'meetings_today' &&
           c.onboarding_date !== todayStr &&
@@ -1276,14 +1400,14 @@ export default function CsmClientList({
       if (statusFilter === 'tasks') return false
       // Refund + eval_failed only show in their dedicated tab — hide from 'tous'
       if (statusFilter === 'tous' && (c.status === 'refund' || c.status === 'eval_failed')) return false
-      const simpleStatusFilters = ['active', 'paused', 'eval_failed', 'dropped', 'refund']
+      const simpleStatusFilters = ['paused', 'eval_failed', 'dropped', 'refund']
       if (simpleStatusFilters.includes(statusFilter) && c.status !== statusFilter) return false
       if (csmFilter !== 'tous' && c.csm_id !== csmFilter) return false
       if (q && !c.name.toLowerCase().includes(q)) return false
       return true
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, search, statusFilter, csmFilter, todayStr])
+  }, [clients, search, statusFilter, csmFilter, etapeFilter, todayStr])
 
   // Flat list of texts due today or overdue (for the "Textes à faire" view)
   const textsDueList = useMemo(() => {
@@ -1311,14 +1435,16 @@ export default function CsmClientList({
   }, [clients, csmFilter, todayStr])
 
   // KPIs
-  const active      = clients.filter(c => c.status === 'active').length
-  const certCloser  = clients.filter(c => c.cert_closer_done).length
+  const scoped      = clients.filter(c => csmFilter === 'tous' || c.csm_id === csmFilter)
+  const active      = scoped.filter(c => phaseCliente(c, todayStr) === 'parcours').length
+  const enSuivi     = scoped.filter(c => phaseCliente(c, todayStr) === 'suivi').length
+  const aConfirmerCount = scoped.filter(c => etapeCliente(c, todayStr).aConfirmer.length > 0).length
+  const placeesCount    = scoped.filter(c => c.placed).length
   const overdue     = textsDueList.length
   const refundCount = clients.filter(c => c.status === 'refund').length
 
   const m2NoShowCount   = clients.filter(c => c.m2_missed).length
   const m3NoShowCount   = clients.filter(c => c.m3_missed).length
-  const j90Count        = clients.filter(c => daysBetween(c.enrollment_date, todayStr) >= 90).length
   const meetingsToday   = clients.filter(c =>
     (csmFilter === 'tous' || c.csm_id === csmFilter) &&
     (c.onboarding_date === todayStr ||
@@ -1329,7 +1455,10 @@ export default function CsmClientList({
 
   const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
     { key: 'tous',         label: 'Toutes'                                                                              },
-    { key: 'active',       label: 'Actives'                                                                             },
+    { key: 'active',       label: 'En parcours (≤ 90 j)'                                                                },
+    { key: 'suivi',        label: `En suivi (+90 j)${enSuivi > 0 ? ` (${enSuivi})` : ''}`                               },
+    { key: 'a_confirmer',  label: `À confirmer${aConfirmerCount > 0 ? ` (${aConfirmerCount})` : ''}`                    },
+    { key: 'placees',      label: `Placées${placeesCount > 0 ? ` (${placeesCount})` : ''}`                             },
     { key: 'm2_missed',    label: `M2 manqué${m2NoShowCount > 0 ? ` (${m2NoShowCount})` : ''}`                         },
     { key: 'm3_missed',    label: `M3 manqué${m3NoShowCount > 0 ? ` (${m3NoShowCount})` : ''}`                         },
     { key: 'cert_setter',  label: 'Cert. Setter'                                                                        },
@@ -1337,7 +1466,6 @@ export default function CsmClientList({
     { key: 'eval_failed',  label: 'Eval échoué'                                                                         },
     { key: 'paused',       label: 'En pause'                                                                            },
     { key: 'dropped',      label: 'Abandons'                                                                            },
-    { key: 'j90_auto',       label: `+90 jours${j90Count > 0 ? ` (${j90Count})` : ''}`                                  },
     { key: 'meetings_today', label: `Meeting du jour${meetingsToday > 0 ? ` (${meetingsToday})` : ''}`                  },
     { key: 'refund',         label: `Remboursé${refundCount > 0 ? ` (${refundCount})` : ''}`                             },
     { key: 'tasks',          label: `Tâches${tasksDueCount > 0 ? ` (${tasksDueCount})` : ''}`                            },
@@ -1347,6 +1475,8 @@ export default function CsmClientList({
   const csvData = filtered.map(c => ({
     Nom:         c.name,
     Inscription: formatDate(c.enrollment_date),
+    Etape:       etapeCliente(c, todayStr).label,
+    Placee:      c.placed ? `${formatDate(c.placed_date)}${c.placed_company ? ' — ' + c.placed_company : ''}` : 'Non',
     Paiement:    c.payment_type ?? '—',
     M2:          formatDate(c.m2_date),
     M3:          formatDate(c.m3_date),
@@ -1378,21 +1508,30 @@ export default function CsmClientList({
         isAdmin={isAdmin}
       />
 
+      {/* Stats par cohorte */}
+      <CohortStats
+        clients={canSeeAll ? clients : clients.filter(c => c.csm_id === currentUserId)}
+        csmMembers={csmMembers.filter(m => !PERF_CSM_MASQUES.includes(m.id))}
+        canSeeAll={canSeeAll}
+      />
+
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
           <div className="flex items-center gap-2 mb-1">
             <Users size={14} className="text-violet-500" />
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Actives</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">En parcours</p>
           </div>
           <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{active}</p>
+          <p className="text-[10px] text-gray-400 mt-0.5">90 premiers jours</p>
         </div>
         <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] p-4">
           <div className="flex items-center gap-2 mb-1">
             <Shield size={14} className="text-purple-500" />
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Cert. Closer</p>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">En suivi</p>
           </div>
-          <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{certCloser}</p>
+          <p className="text-[26px] font-semibold text-gray-900 tabular-nums tracking-tight">{enSuivi}</p>
+          <p className="text-[10px] text-gray-400 mt-0.5">après 90 jours, jusqu&apos;au placement</p>
         </div>
         <div
           className={cn(
@@ -1472,6 +1611,14 @@ export default function CsmClientList({
             ))}
           </select>
         )}
+        <select
+          value={etapeFilter}
+          onChange={e => setEtapeFilter(e.target.value as EtapeKey | 'toutes')}
+          className="px-3 py-1.5 text-sm border border-black/[0.1] rounded-[12px] bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 text-gray-600"
+        >
+          <option value="toutes">Toutes les étapes</option>
+          {ETAPES.map(e => <option key={e.key} value={e.key}>{e.label}</option>)}
+        </select>
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-0.5 flex-wrap">
           {STATUS_FILTERS.map(f => (
             <button
@@ -1770,10 +1917,11 @@ export default function CsmClientList({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-red-500 inline-block" /> Aujourd&apos;hui</span>
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-100 border border-green-200 inline-block" /> Passé / fait</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-100 border border-green-200 inline-block" /> Fait</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-100 border border-amber-300 inline-block" /> Passé, à confirmer (fait ou no show)</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-yellow-50 border border-yellow-200 inline-block" /> À venir</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-red-100 border border-red-300 inline-block" /> Manqué / retard</span>
-        <span className="flex items-center gap-1.5 text-gray-400">Cliquer sur M ou J pour modifier · Cliquer sur C.S/C.C/Opp pour cocher</span>
+        <span className="flex items-center gap-1.5 text-gray-400">Cliquer sur Onb./M pour la date, « fait » ou no show · C.S/C.C/Opp pour cocher · Placée = emploi décroché</span>
       </div>
 
       {/* Table */}
@@ -1786,6 +1934,7 @@ export default function CsmClientList({
               <thead>
                 <tr className="border-b border-gray-100 text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">
                   <th className="px-3 py-2.5 text-left sticky left-0 bg-gray-50 z-10 min-w-40">Cliente</th>
+                  <th className="px-2 py-2.5 text-left">Étape</th>
                   <th className="px-2 py-2.5 text-center text-gray-300">J.</th>
                   <th className="px-2 py-2.5 text-center text-emerald-500">Onb.</th>
                   {/* Touchpoints */}
@@ -1801,9 +1950,10 @@ export default function CsmClientList({
                   <th className="px-2 py-2.5 text-center text-violet-500 border-l border-violet-100">M4</th>
                   {/* Milestones — toggleable */}
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">C.S</th>
-                  <th className="px-2 py-2.5 text-center">Opp S</th>
+                  <th className="px-2 py-2.5 text-center" title="Accès aux opportunités setter">Opp S</th>
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">C.C</th>
-                  <th className="px-2 py-2.5 text-center">Opp C</th>
+                  <th className="px-2 py-2.5 text-center" title="Accès aux opportunités closer">Opp C</th>
+                  <th className="px-2 py-2.5 text-center text-green-600 border-l border-gray-100" title="Emploi décroché">Placée</th>
                   {/* Meta */}
                   <th className="px-2 py-2.5 text-center border-l border-gray-100">Email</th>
                   <th className="px-2 py-2.5 text-center">Statut</th>
@@ -1889,13 +2039,18 @@ export default function CsmClientList({
                         </div>
                       </td>
 
+                      {/* Étape */}
+                      <td className="px-2 py-2">
+                        <EtapeBadge c={c} todayStr={todayStr} />
+                      </td>
+
                       {/* Day */}
                       <td className="px-2 py-2 text-center">
                         <span className="text-[10px] font-bold text-gray-400">J+{dayN}</span>
                       </td>
 
                       {/* Onboarding date */}
-                      <EditableOnboardingCell clientId={c.id} date={c.onboarding_date} />
+                      <EditableOnboardingCell clientId={c.id} date={c.onboarding_date} done={c.onboarding_done} />
 
                       {/* J+7 — based on onboarding_date if available */}
                       <TextCell
@@ -1907,13 +2062,13 @@ export default function CsmClientList({
                       />
 
                       {/* M2 */}
-                      <EditableMCell clientId={c.id} num={2} date={c.m2_date} missed={c.m2_missed} cancelled={c.status === 'refund'} />
+                      <EditableMCell clientId={c.id} num={2} date={c.m2_date} missed={c.m2_missed} done={c.m2_done} cancelled={c.status === 'refund'} />
 
                       {/* J+24 */}
                       <TextCell clientId={c.id} field="j24" done={c.text_j24_done} dueDate={due.j24} actualDate={c.text_j24_date} today={todayStr} cancelled={c.status === 'refund'} />
 
                       {/* M3 */}
-                      <EditableMCell clientId={c.id} num={3} date={c.m3_date} missed={c.m3_missed} cancelled={c.status === 'refund'} />
+                      <EditableMCell clientId={c.id} num={3} date={c.m3_date} missed={c.m3_missed} done={c.m3_done} cancelled={c.status === 'refund'} />
 
                       {/* Post-M3 touchpoints */}
                       <TextCell clientId={c.id} field="j49" done={c.text_j49_done} dueDate={due.j49} actualDate={c.text_j49_date} today={todayStr} cancelled={c.status === 'refund'} />
@@ -1922,13 +2077,14 @@ export default function CsmClientList({
                       <TextCell clientId={c.id} field="j90" done={c.text_j90_done} dueDate={due.j90} actualDate={c.text_j90_date} today={todayStr} cancelled={c.status === 'refund'} />
 
                       {/* M4 */}
-                      <EditableMCell clientId={c.id} num={4} date={c.m4_date} missed={c.m4_missed} cancelled={c.status === 'refund'} />
+                      <EditableMCell clientId={c.id} num={4} date={c.m4_date} missed={c.m4_missed} done={c.m4_done} cancelled={c.status === 'refund'} />
 
                       {/* Toggleable milestone cells */}
                       <ToggleCell clientId={c.id} field="cert_setter_done"  done={c.cert_setter_done}  green />
                       <ToggleCell clientId={c.id} field="opportunity_setter" done={c.opportunity_setter} />
                       <ToggleCell clientId={c.id} field="cert_closer_done"   done={c.cert_closer_done}  green />
                       <ToggleCell clientId={c.id} field="opportunity_closer" done={c.opportunity_closer} />
+                      <PlacedCell clientId={c.id} placed={c.placed} date={c.placed_date} company={c.placed_company} />
 
                       {/* Email avis */}
                       <EmailCell clientId={c.id} avis={c.email_avis ?? null} />
