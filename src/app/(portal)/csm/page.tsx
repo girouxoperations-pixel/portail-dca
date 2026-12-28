@@ -5,6 +5,9 @@ import { nowQC }             from '@/lib/dates'
 import CsmClientList         from './CsmClientList'
 import type { CsmTask, RdvAnnule } from './types'
 import { allRows } from '@/lib/supabase/fetchAll'
+import { todayQC } from '@/lib/dates'
+import { chargerObjectifsCsm } from '@/lib/objectifsCsm'
+import { MaJourneeCsm } from '@/components/csm/ObjectifsCsm'
 
 export default async function CsmPage() {
   const supabase = await createClient()
@@ -159,8 +162,16 @@ export default async function CsmPage() {
   const idsVisibles = new Set(ownClientIds)
   const rdvAnnules = ((rdvAnnulesData ?? []) as RdvAnnule[]).filter(r => idsVisibles.has(r.client_id))
 
+  // Ma journée : seulement pour une CSM (ses rencontres du jour et ses objectifs)
+  const estCsm = userRoles.includes('csm') || userRoles.includes('head_csm')
+  const { data: monNom } = estCsm ? await db.from('profiles').select('full_name').eq('id', user.id).single() : { data: null }
+  const maJournee = estCsm
+    ? <MaJourneeCsm o={await chargerObjectifsCsm(db, user.id, monNom?.full_name ?? 'CSM', todayQC())} />
+    : null
+
   return (
     <CsmClientList
+      maJournee={maJournee}
       rdvAnnules={rdvAnnules}
       clients={clients ?? []}
       fullyPaidNames={fullyPaidNames}
