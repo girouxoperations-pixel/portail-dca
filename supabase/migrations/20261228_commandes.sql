@@ -20,3 +20,21 @@ begin
                     for each row execute function public.journaliser_activite()', t);
   end loop;
 end $$;
+
+-- Noms de clientes qui ressemblent (fautes de frappe, accents), pour l'onglet Demander
+create extension if not exists pg_trgm with schema extensions;
+create or replace function public.recherche_clientes_floue(q text, nb integer default 6)
+returns table(nom text, score real)
+language sql stable security definer set search_path to 'public', 'extensions' as $$
+  with noms as (
+    select distinct client_name as nom from cash_entries where client_name is not null
+    union select name from csm_clients where name is not null
+    union select client_name from recurring_deals where client_name is not null
+  )
+  select nom, greatest(similarity(norm_nom(nom), norm_nom(q)), word_similarity(norm_nom(q), norm_nom(nom))) as score
+  from noms
+  where norm_nom(nom) % norm_nom(q) or norm_nom(q) <% norm_nom(nom)
+  order by score desc
+  limit nb
+$$;
+revoke all on function public.recherche_clientes_floue(text, integer) from anon, authenticated;
