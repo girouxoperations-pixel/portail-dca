@@ -131,8 +131,8 @@ export const OUTILS = [
     input_schema: { type: 'object', properties: { debut: { type: 'string' }, fin: { type: 'string' } }, required: ['debut', 'fin'] },
   },
   {
-    name: 'recurrents_en_retard', description: 'LECTURE SEULE. Les versements récurrents en retard (date prévue passée, pas encore reçus) : cliente, montant, date prévue, jours de retard, relances envoyées, closer.',
-    input_schema: { type: 'object', properties: {}, required: [] },
+    name: 'recurrents_en_retard', description: 'LECTURE SEULE. Les versements récurrents : en retard (date prévue passée, pas reçus), prévus aujourd’hui, ou prévus d’ici 7 jours. Pour chacun : cliente, montant, date prévue, reçu ou non, jours de retard, relances envoyées, closer.',
+    input_schema: { type: 'object', properties: { quand: { type: 'string', enum: ['en_retard', 'aujourdhui', 'semaine'] } }, required: ['quand'] },
   },
   {
     name: 'pas_possible', description: 'À utiliser quand la demande ne correspond à aucun outil (ex. faire un remboursement, modifier la paie ou un paiement, envoyer un courriel) ou n’est pas claire. Les questions sur les paiements d’une cliente passent par infos_cliente.',

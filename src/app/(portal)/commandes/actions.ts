@@ -102,24 +102,28 @@ async function chiffresPeriode(debut: string, fin: string) {
 }
 
 /** Lecture seule : les versements récurrents en retard. */
-async function recurrentsEnRetard() {
+async function recurrentsEnRetard(quand: string) {
   const db = createAdminClient()
   const auj = todayQC()
   const { data } = await db.from('recurring_occurrences')
-    .select('id, date_attendue, montant_attendu, recurring_deals!inner(client_name, actif, closer_id, methode_paiement, sans_relance, profiles!recurring_deals_closer_id_fkey(full_name))')
-    .eq('recu', false).lt('date_attendue', auj).eq('recurring_deals.actif', true).order('date_attendue').limit(200)
+    .select('id, date_attendue, montant_attendu, recu, montant_recu, recurring_deals!inner(client_name, actif, closer_id, methode_paiement, sans_relance, profiles!recurring_deals_closer_id_fkey(full_name))')
+    .eq('recurring_deals.actif', true).order('date_attendue').limit(200)
+    .gte('date_attendue', quand === 'en_retard' ? '2000-01-01' : auj)
+    .lte('date_attendue', quand === 'semaine' ? new Date(Date.parse(auj) + 7 * 86400000).toISOString().slice(0, 10) : auj)
+    .or(quand === 'en_retard' ? 'recu.eq.false' : 'recu.eq.false,recu.eq.true')
   const ids = (data ?? []).map(o => o.id)
   const { data: rel } = ids.length ? await db.from('relances_recurrents').select('occurrence_id, niveau').in('occurrence_id', ids) : { data: [] }
   const lignes = (data ?? []).map(o => {
     const d = o.recurring_deals as unknown as { client_name: string; methode_paiement: string | null; sans_relance: boolean | null; profiles: { full_name: string } | null }
     const r = (rel ?? []).filter(x => x.occurrence_id === o.id)
     return {
-      cliente: d.client_name, montant: Number(o.montant_attendu), date_prevue: o.date_attendue,
+      cliente: d.client_name, montant: Number(o.montant_attendu), date_prevue: o.date_attendue, recu: !!o.recu, montant_recu: o.montant_recu,
       jours_de_retard: Math.round((Date.parse(auj) - Date.parse(o.date_attendue)) / 86400000),
       relances_envoyees: r.length, closer: d.profiles?.full_name ?? null, methode: d.methode_paiement, sans_relance: !!d.sans_relance,
     }
   })
-  return { nombre: lignes.length, total: Math.round(lignes.reduce((s, l) => s + l.montant, 0) * 100) / 100, versements: lignes }
+  const choisies = quand === 'en_retard' ? lignes.filter(l => !l.recu && l.date_prevue < auj) : lignes
+  return { quand, nombre: choisies.length, recus: choisies.filter(l => l.recu).length, total: Math.round(choisies.reduce((s, l) => s + l.montant, 0) * 100) / 100, versements: choisies }
 }
 
 /** Étape 1 : comprendre la commande. Une question reçoit sa réponse tout de suite ; une action est proposée (rien n'est fait). */
@@ -133,7 +137,7 @@ async function planifier(texte: string): Promise<Plan> {
   const systeme = `Tu es l'assistant du portail interne de She Closes (suivi des clientes d'un programme de formation en vente).
 Aujourd'hui : ${todayQC()} (Québec). La personne qui écrit : ${m.nom}.
 Deux sortes de demandes :
-1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois, les récurrents en retard…) : utilise infos_cliente, chiffres_periode ou recurrents_en_retard, puis réponds.
+1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois, les récurrents en retard ou du jour…) : utilise infos_cliente, chiffres_periode ou recurrents_en_retard, puis réponds.
 2. Une ACTION sur une fiche : un appel d'outil par action, dans l'ordre, en gardant le nom de la cliente tel qu'écrit.
 Rencontres : onboarding (M1), M2, M3, M4. « Placée » = accès Opportunités (setter ou closer).
 Dates relatives (demain, lundi prochain, ce mois-ci) : convertis en AAAA-MM-JJ.
@@ -173,7 +177,7 @@ Pour répondre à une question : en français, tutoiement, court et direct. Comm
       const resultats = await Promise.all(lectures.map(async b => {
         const x = b.input ?? {}
         const contenu = b.name === 'infos_cliente' ? await infosCliente(String(x.cliente ?? ''), liens)
-          : b.name === 'recurrents_en_retard' ? await recurrentsEnRetard()
+          : b.name === 'recurrents_en_retard' ? await recurrentsEnRetard(String(x.quand ?? 'en_retard'))
           : await chiffresPeriode(String(x.debut ?? ''), String(x.fin ?? ''))
         return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu).slice(0, 60000) }
       }))
