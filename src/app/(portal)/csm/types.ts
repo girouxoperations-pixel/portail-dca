@@ -218,3 +218,17 @@ export function phaseCliente(c: CsmClient, todayStr: string): 'parcours' | 'suiv
   const jours = Math.floor((new Date(todayStr + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
   return jours <= 90 ? 'parcours' : 'suivi'
 }
+
+// ── Rendez-vous GHL annulés sans nouveau rendez-vous ────────────────────
+// Vue csm_rdv_annules, alimentée par la synchro GHL (fonction ghl-csm-rdv, toutes les 30 min).
+export type RdvAnnule = {
+  client_id:    string
+  etape:        'onboarding' | 'm2' | 'm3' | 'm4'
+  date_annulee: string
+  jours:        number   // jours depuis l'annulation
+  alerte:       boolean  // 7 jours et plus sans nouveau rendez-vous
+}
+
+export const ETAPE_RDV_LABEL: Record<RdvAnnule['etape'], string> = {
+  onboarding: 'Onboarding', m2: 'M2', m3: 'M3', m4: 'M4',
+}

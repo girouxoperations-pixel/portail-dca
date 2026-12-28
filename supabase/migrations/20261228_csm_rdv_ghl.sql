@@ -1,0 +1,8 @@
+-- Synchro des rendez-vous CSM de GHL (appliquée en production le 28 déc. 2026 via MCP Supabase :
+-- migrations csm_rdv_ghl_synchro + csm_rdv_ghl_liaison_rapide).
+-- Tables : csm_rdv_ghl (rendez-vous), ghl_contacts_csm (contacts GHL).
+-- Fonctions : lier_rdv_ghl_clients() (associe chaque rendez-vous à sa fiche : courriel, téléphone, nom),
+--             appliquer_rdv_ghl() (showed -> rencontre faite, noshow -> no show, nouvelle date -> date de l'étape).
+-- Vue : csm_rdv_annules (étape annulée sans nouveau rendez-vous ; alerte après 7 jours).
+-- Fonction Edge : ghl-csm-rdv, appelée par pg_cron (tâche « ghl-csm-rdv », aux 30 minutes : 3 et 33).
+-- Voir la définition complète dans supabase_migrations.schema_migrations (versions csm_rdv_ghl_synchro et csm_rdv_ghl_liaison_rapide).

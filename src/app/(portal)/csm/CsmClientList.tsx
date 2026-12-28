@@ -10,8 +10,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ExportCsvButton from '@/components/ui/ExportCsvButton'
-import type { CsmClient, CsmTask } from './types'
-import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, estPlacee, ETAPES, type EtapeKey } from './types'
+import type { CsmClient, CsmTask, RdvAnnule } from './types'
+import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, estPlacee, ETAPES, ETAPE_RDV_LABEL, type EtapeKey } from './types'
 import CohortStats from './CohortStats'
 import {
   updateMeeting, updateMissed, toggleText, toggleMilestone, updateStatus,
@@ -23,7 +23,7 @@ import {
 import { definirObjectifCsm } from '@/app/(portal)/payes/actions'
 
 type StatusFilter =
-  | 'tous' | 'active' | 'suivi' | 'a_confirmer' | 'placees' | 'm2_missed' | 'm3_missed'
+  | 'tous' | 'active' | 'suivi' | 'a_confirmer' | 'a_rebooker' | 'placees' | 'm2_missed' | 'm3_missed'
   | 'cert_setter' | 'cert_closer' | 'eval_failed' | 'paused' | 'dropped' | 'refund'
   | 'j90_auto' | 'overdue_texts' | 'meetings_today' | 'tasks' | 'perdus'
 
@@ -523,7 +523,7 @@ function ToggleCell({ clientId, field, done, green }: {
 
 // ── Étape actuelle ────────────────────────────────────────────────────
 
-function EtapeBadge({ c, todayStr }: { c: CsmClient; todayStr: string }) {
+function EtapeBadge({ c, todayStr, annules }: { c: CsmClient; todayStr: string; annules?: RdvAnnule[] }) {
   const e = etapeCliente(c, todayStr)
   return (
     <div className="flex flex-col items-start gap-0.5">
@@ -534,6 +534,20 @@ function EtapeBadge({ c, todayStr }: { c: CsmClient; todayStr: string }) {
           À confirmer : {e.aConfirmer.join(', ')}
         </span>
       )}
+      {(annules ?? []).map(a => (
+        <span
+          key={a.etape}
+          className={cn(
+            'text-[9px] font-semibold whitespace-nowrap px-1 rounded',
+            a.alerte ? 'bg-red-100 text-red-700' : 'bg-orange-50 text-orange-700',
+          )}
+          title={`Rendez-vous ${ETAPE_RDV_LABEL[a.etape]} du ${a.date_annulee.slice(0, 10)} annulé dans GHL, aucun nouveau rendez-vous booké`}
+        >
+          {a.alerte
+            ? `⚠ ${ETAPE_RDV_LABEL[a.etape]} annulé, aucun rdv depuis ${a.jours} j`
+            : `${ETAPE_RDV_LABEL[a.etape]} annulé, en attente de rebook (${a.jours} j)`}
+        </span>
+      ))}
     </div>
   )
 }
@@ -642,6 +656,7 @@ interface PerduDeal {
 
 interface Props {
   clients:          CsmClient[]
+  rdvAnnules:       RdvAnnule[]
   fullyPaidNames:   string[]
   csmMembers:       Profil[]
   dashCommissions:  DashCommission[]
@@ -1197,11 +1212,19 @@ function CsmDashboard({
 }
 
 export default function CsmClientList({
-  clients, fullyPaidNames, csmMembers,
+  clients, rdvAnnules, fullyPaidNames, csmMembers,
   dashCommissions, csmGoals, virementStats, availableClients, tasks, perdusDeals,
   currentYear, currentMonth, currentUserId, isAdmin, canSeeAll,
 }: Props) {
   const fullyPaidSet = useMemo(() => new Set(fullyPaidNames), [fullyPaidNames])
+  const annulesParCliente = useMemo(() => {
+    const m = new Map<string, RdvAnnule[]>()
+    for (const a of rdvAnnules) {
+      if (!m.has(a.client_id)) m.set(a.client_id, [])
+      m.get(a.client_id)!.push(a)
+    }
+    return m
+  }, [rdvAnnules])
   const [search, setSearch]             = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [csmFilter, setCsmFilter]       = useState<string>('tous')
@@ -1329,6 +1352,7 @@ export default function CsmClientList({
       if (statusFilter === 'suivi'          && phaseCliente(c, todayStr) !== 'suivi')    return false
       if (statusFilter === 'placees'        && !estPlacee(c))              return false
       if (statusFilter === 'a_confirmer'    && etapeCliente(c, todayStr).aConfirmer.length === 0) return false
+      if (statusFilter === 'a_rebooker'     && !(annulesParCliente.get(c.id) ?? []).some(a => a.alerte)) return false
       if (etapeFilter !== 'toutes'          && etapeCliente(c, todayStr).key !== etapeFilter) return false
       if (statusFilter === 'overdue_texts'  && !hasTextDue(c))             return false
       if (statusFilter === 'meetings_today' &&
@@ -1347,7 +1371,7 @@ export default function CsmClientList({
       return true
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, search, statusFilter, csmFilter, etapeFilter, todayStr])
+  }, [clients, search, statusFilter, csmFilter, etapeFilter, todayStr, annulesParCliente])
 
   // Flat list of texts due today or overdue (for the "Textes à faire" view)
   const textsDueList = useMemo(() => {
@@ -1380,6 +1404,7 @@ export default function CsmClientList({
   const enSuivi     = scoped.filter(c => phaseCliente(c, todayStr) === 'suivi').length
   const aConfirmerCount = scoped.filter(c => etapeCliente(c, todayStr).aConfirmer.length > 0).length
   const placeesCount    = scoped.filter(c => estPlacee(c)).length
+  const aRebookerCount  = scoped.filter(c => (annulesParCliente.get(c.id) ?? []).some(a => a.alerte)).length
   const overdue     = textsDueList.length
   const refundCount = clients.filter(c => c.status === 'refund').length
 
@@ -1398,6 +1423,7 @@ export default function CsmClientList({
     { key: 'active',       label: 'En parcours (≤ 90 j)'                                                                },
     { key: 'suivi',        label: `En suivi (+90 j)${enSuivi > 0 ? ` (${enSuivi})` : ''}`                               },
     { key: 'a_confirmer',  label: `À confirmer${aConfirmerCount > 0 ? ` (${aConfirmerCount})` : ''}`                    },
+    { key: 'a_rebooker',   label: `À rebooker${aRebookerCount > 0 ? ` (${aRebookerCount})` : ''}`                      },
     { key: 'placees',      label: `Placées${placeesCount > 0 ? ` (${placeesCount})` : ''}`                             },
     { key: 'm2_missed',    label: `M2 manqué${m2NoShowCount > 0 ? ` (${m2NoShowCount})` : ''}`                         },
     { key: 'm3_missed',    label: `M3 manqué${m3NoShowCount > 0 ? ` (${m3NoShowCount})` : ''}`                         },
@@ -1980,7 +2006,7 @@ export default function CsmClientList({
 
                       {/* Étape */}
                       <td className="px-2 py-2">
-                        <EtapeBadge c={c} todayStr={todayStr} />
+                        <EtapeBadge c={c} todayStr={todayStr} annules={annulesParCliente.get(c.id)} />
                       </td>
 
                       {/* Day */}
