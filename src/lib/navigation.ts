@@ -23,6 +23,7 @@ import {
   Award,
   ClipboardList,
   Undo2,
+  CalendarDays,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -40,6 +41,7 @@ export interface NavItem {
 export const NAV_ITEMS: Record<string, NavItem[]> = {
   admin: [
     { label: 'Dashboard',   href: '/dashboard',   icon: LayoutDashboard },
+    { label: 'Plan du jour', href: '/plan',       icon: CalendarDays    },
     { label: 'Revue de la semaine', href: '/revue', icon: CalendarCheck },
     { label: 'Objectifs',   href: '/objectifs',    icon: Target          },
     { label: '1:1',         href: '/un-a-un',      icon: MessageSquare   },
@@ -122,7 +124,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
  * Les liens sans section tombent dans « Autres ».
  */
 export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
-  { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/revue', '/paliers', '/equipe', '/todo'] },
+  { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/plan', '/revue', '/paliers', '/equipe', '/todo'] },
   { titre: 'Ventes',      hrefs: ['/closer', '/setter'] },
   { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/remboursements', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
   { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
@@ -140,7 +142,7 @@ export function liensDe(roles: string[]): NavItem[] {
  * et les pages de l'espace apparaissent en sous-onglets en haut de la page.
  */
 export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[] = [
-  { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard', '/rapport', '/revue'] },
+  { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard', '/plan', '/rapport', '/revue'] },
   { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/un-a-un', '/paliers', '/equipe', '/todo'] },
   { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/remboursements', '/depot', '/alveo', '/backend'] },
   { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
