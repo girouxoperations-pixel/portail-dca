@@ -13,6 +13,9 @@ const plus = (s: string, n: number) => { const x = new Date(s + 'T00:00:00Z'); x
 const jours = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
 const mediane = (l: number[]) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+// Montants affichés avant taxes : la table garde le remboursement taxes incluses (TPS 5 % + TVQ 9,975 %)
+const TAXES = 1.14975
+const ht = (v: unknown) => Math.round((num(v) / TAXES) * 100) / 100
 const recurrent = (e: Row) => e.close_type === 'recurring' || str(e.notes).startsWith('Récurrent') || str(e.notes).startsWith('Versement')
 
 export type Periode = '30' | '90' | 'annee' | 'tout'
@@ -83,11 +86,11 @@ export async function chargerRemboursements(db: DB, periode: Periode, aujourdhui
 
   const lignes: LigneRemb[] = liste.map(r => {
     const j = r.date_vente && r.date_remboursement ? Math.max(0, jours(str(r.date_vente), str(r.date_remboursement))) : null
-    const prix = num(r.montant_vente) * 1.14975
+    const prix = num(r.montant_vente)
     return {
       id: str(r.id), client: str(r.client_name), dateVente: (r.date_vente as string) ?? null, dateRemb: (r.date_remboursement as string) ?? null, jours: j,
-      etape: etapeDe(r), montant: r.montant_rembourse === null ? null : num(r.montant_rembourse),
-      pctPrix: prix > 0 && r.montant_rembourse !== null ? Math.min(1.5, num(r.montant_rembourse) / prix) : null,
+      etape: etapeDe(r), montant: r.montant_rembourse === null ? null : ht(r.montant_rembourse),
+      pctPrix: prix > 0 && r.montant_rembourse !== null ? Math.min(1.5, ht(r.montant_rembourse) / prix) : null,
       categorie: (r.categorie as string) ?? null, raison: (r.raison as string) ?? null, closer: prenom(r.closer_id), setter: prenom(r.setter_id),
     }
   })
@@ -124,7 +127,7 @@ export async function chargerRemboursements(db: DB, periode: Periode, aujourdhui
     const d = new Date(Date.UTC(Number(aujourdhui.slice(0, 4)), Number(aujourdhui.slice(5, 7)) - 1 - i, 1)).toISOString().slice(0, 7)
     const r = tous.filter(x => str(x.date_remboursement).startsWith(d))
     const v = ventes.filter(e => str(e.entry_date).startsWith(d))
-    mois.push({ mois: d, n: r.length, montant: r.reduce((s, x) => s + num(x.montant_rembourse), 0), taux: v.length ? v.filter(rembourseeP).length / v.length : null })
+    mois.push({ mois: d, n: r.length, montant: r.reduce((s, x) => s + ht(x.montant_rembourse), 0), taux: v.length ? v.filter(rembourseeP).length / v.length : null })
   }
 
   return {
@@ -133,7 +136,7 @@ export async function chargerRemboursements(db: DB, periode: Periode, aujourdhui
     medianeJours: mediane(delaisL), pctDix: delaisL.length ? delaisL.filter(j => j <= 10).length / delaisL.length : null,
     pctPrix: pcts.length ? pcts.reduce((s, x) => s + x, 0) / pcts.length : null,
     taux: ventesP.length ? ventesP.filter(rembourseeP).length / ventesP.length : null, ventes: ventesP.length,
-    avant: { n: avantL.length, total: avantL.reduce((s, x) => s + num(x.montant_rembourse), 0) },
+    avant: { n: avantL.length, total: avantL.reduce((s, x) => s + ht(x.montant_rembourse), 0) },
     nonClasses: lignes.filter(l => !l.categorie).length,
     delais: DELAIS.map(d => ({ cle: d.cle, nom: d.nom, n: delaisL.filter(j => j <= d.max && j > (DELAIS[DELAIS.indexOf(d) - 1]?.max ?? -1)).length })),
     etapes: compte([...ETAPES, 'Inconnue'], l => l.etape).filter(b => b.cle !== 'Inconnue' || b.n > 0),
