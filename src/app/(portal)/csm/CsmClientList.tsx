@@ -671,6 +671,7 @@ interface Props {
   currentUserId:    string
   isAdmin:          boolean
   canSeeAll:        boolean
+  maJournee?:       React.ReactNode   // Ma journée de la CSM connectée (rencontres du jour, objectifs)
 }
 
 // ── Tasks panel ────────────────────────────────────────────────────────
@@ -1215,7 +1216,7 @@ function CsmDashboard({
 export default function CsmClientList({
   clients, rdvAnnules, fullyPaidNames, csmMembers,
   dashCommissions, csmGoals, virementStats, availableClients, tasks, perdusDeals,
-  currentYear, currentMonth, currentUserId, isAdmin, canSeeAll,
+  currentYear, currentMonth, currentUserId, isAdmin, canSeeAll, maJournee,
 }: Props) {
   const fullyPaidSet = useMemo(() => new Set(fullyPaidNames), [fullyPaidNames])
   const annulesParCliente = useMemo(() => {
@@ -1464,6 +1465,8 @@ export default function CsmClientList({
           Progression cliente — 8 touchpoints · 4 post-M3
         </p>
       </div>
+
+      {maJournee}
 
       {/* Dashboard certifications */}
       <CsmDashboard
