@@ -4,6 +4,7 @@
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { genPeriodes } from '@/lib/payroll'
+import { compterARegler } from '@/lib/rapport'
 
 type DB = ReturnType<typeof createAdminClient>
 
@@ -114,6 +115,11 @@ export async function chargerAlertes(db: DB, userId: string, role: string, aujou
   }
 
   // ── Paiements reçus à associer ───────────────────────────────────
+  // Rapport du jour : éléments pas encore réglés sur les 7 derniers jours (head CSM et admins)
+  if (role === 'head_csm' || role === 'admin') {
+    const { n, jours } = await compterARegler(db, aujourdhui).catch(() => ({ n: 0, jours: 0 }))
+    if (n) a.push({ cle: `rapport-${aujourdhui}-${n}`, ton: 'orange', titre: `Rapport : ${n} chose${n > 1 ? 's' : ''} à régler`, detail: jours > 1 ? `Sur ${jours} jours pas encore vérifiés.` : 'Sur une journée pas encore vérifiée.', lien: '/rapport', action: 'Voir le rapport' })
+  }
   if (aAssocier) a.push({ cle: `associer-${aAssocier}`, ton: 'orange', titre: `${aAssocier} paiement${aAssocier > 1 ? 's' : ''} reçu${aAssocier > 1 ? 's' : ''} à associer`, detail: 'Virements pas encore rattachés à une vente ou à un récurrent.', lien: '/depot', action: 'Associer' })
 
   const ordre = { rouge: 0, orange: 1, violet: 2, vert: 3 }
