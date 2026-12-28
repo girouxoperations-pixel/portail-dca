@@ -1,5 +1,6 @@
 'use client'
 
+import RaisonRemboursement from '@/components/ui/RaisonRemboursement'
 import { useState, useMemo, useTransition, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
@@ -1236,6 +1237,8 @@ export default function CsmClientList({
 
   const [refundTarget, setRefundTarget] = useState<{ clientId: string; clientName: string } | null>(null)
   const [refundMontant, setRefundMontant] = useState('')
+  const [refundCategorie, setRefundCategorie] = useState('')
+  const [refundRaison, setRefundRaison] = useState('')
   const [refundPending, startRefundTrans] = useTransition()
 
   const [taskAddModal, setTaskAddModal] = useState<{ clientId?: string; clientName?: string } | null>(null)
@@ -1250,7 +1253,7 @@ export default function CsmClientList({
 
   function openRefundModal(clientId: string, clientName: string) {
     setRefundTarget({ clientId, clientName })
-    setRefundMontant('')
+    setRefundMontant(''); setRefundCategorie(''); setRefundRaison('')
   }
   function closeRefundModal() { setRefundTarget(null); setRefundMontant('') }
 
@@ -1258,9 +1261,9 @@ export default function CsmClientList({
     e.preventDefault()
     if (!refundTarget) return
     const montant = parseFloat(refundMontant.replace(',', '.'))
-    if (!montant || montant <= 0) return
+    if (!montant || montant <= 0 || !refundCategorie) return
     startRefundTrans(async () => {
-      await marquerRemboursementAvecMontant(refundTarget.clientId, montant)
+      await marquerRemboursementAvecMontant(refundTarget.clientId, montant, refundCategorie, refundRaison)
       closeRefundModal()
     })
   }
@@ -1836,6 +1839,7 @@ export default function CsmClientList({
                   className="w-full px-3 py-2 text-sm border border-black/[0.1] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-red-400"
                 />
               </div>
+              <RaisonRemboursement categorie={refundCategorie} raison={refundRaison} onCategorie={setRefundCategorie} onRaison={setRefundRaison} />
               {refundMontant && parseFloat(refundMontant) > 0 && (
                 <div className="bg-red-50 border border-red-100 rounded-lg px-3 py-2 text-xs text-red-700 space-y-1">
                   <p>Déduction closer : <span className="font-semibold">−{(parseFloat(refundMontant) * 0.10).toFixed(2)} $</span></p>
@@ -1846,7 +1850,7 @@ export default function CsmClientList({
                 <button type="button" onClick={closeRefundModal} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">Annuler</button>
                 <button
                   type="submit"
-                  disabled={refundPending || !refundMontant || parseFloat(refundMontant) <= 0}
+                  disabled={refundPending || !refundMontant || parseFloat(refundMontant) <= 0 || !refundCategorie}
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-full transition-colors disabled:opacity-60"
                 >
                   {refundPending ? 'En cours…' : 'Confirmer le remboursement'}
