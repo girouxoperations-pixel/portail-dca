@@ -5,6 +5,9 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'lecture_ia_admin') then create role lecture_ia_admin nologin; end if;
 end $$;
 grant lecture_ia to lecture_ia_admin;
+-- Les politiques RLS sont pensées pour les membres connectés : ces rôles de lecture les contournent (droits SELECT seulement)
+alter role lecture_ia bypassrls;
+alter role lecture_ia_admin bypassrls;
 grant lecture_ia, lecture_ia_admin to postgres;
 grant usage on schema public to lecture_ia, lecture_ia_admin;
 
