@@ -135,6 +135,13 @@ export const OUTILS = [
     input_schema: { type: 'object', properties: { quand: { type: 'string', enum: ['en_retard', 'aujourdhui', 'semaine'] } }, required: ['quand'] },
   },
   {
+    name: 'requete_sql', description: 'LECTURE SEULE. Exécute une requête SELECT (PostgreSQL) sur les tables du portail décrites dans les instructions, pour toute question qui demande des données : prévisions, listes, totaux, comparaisons, n’importe quelle table. 300 lignes au plus : agrège (sum, count, group by) plutôt que de tout lister.',
+    input_schema: { type: 'object', properties: {
+      sql: { type: 'string', description: 'Une seule requête SELECT ou WITH, sans point-virgule.' },
+      but: { type: 'string', description: 'Ce que la requête cherche, en quelques mots.' },
+    }, required: ['sql', 'but'] },
+  },
+  {
     name: 'pas_possible', description: 'À utiliser quand la demande ne correspond à aucun outil (ex. faire un remboursement, modifier la paie ou un paiement, envoyer un courriel) ou n’est pas claire. Les questions sur les paiements d’une cliente passent par infos_cliente.',
     input_schema: { type: 'object', properties: { raison: { type: 'string', description: 'Explication courte en français, tutoiement' } }, required: ['raison'] },
   },

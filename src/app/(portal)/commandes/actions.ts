@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC } from '@/lib/dates'
+import { SCHEMA_GESTION, SCHEMA_ADMIN } from '@/lib/schemaPortail'
 import {
   OUTILS, CHAMP_ETAPE, CHAMPS_FICHE, NOM_STATUT, decrire, actionValide,
   type Action, type Plan, type EtapePlan, type ChoixCliente, type Preuve,
@@ -26,7 +27,7 @@ async function moi() {
   const roles = [p?.role, ...((p?.roles ?? []) as string[])].map(String)
   if (!roles.some(r => ['admin', 'csm', 'head_csm'].includes(r))) throw new Error('Les commandes sont réservées à la gestion.')
   const toutes = roles.includes('admin') || roles.includes('head_csm')
-  return { id: user.id, nom: String(p?.full_name ?? ''), toutes }
+  return { id: user.id, nom: String(p?.full_name ?? ''), toutes, admin: roles.includes('admin') }
 }
 
 /** Noms qui ressemblent à celui écrit (fautes de frappe) : le plus proche seul s'il se démarque, sinon les choix. */
@@ -64,7 +65,7 @@ async function trouverClientes(nom: string, userId: string, toutes: boolean): Pr
 }
 
 type Bloc = { type: string; id?: string; name?: string; input?: Record<string, unknown>; text?: string }
-const LECTURE = new Set(['infos_cliente', 'chiffres_periode', 'recurrents_en_retard'])
+const LECTURE = new Set(['infos_cliente', 'chiffres_periode', 'recurrents_en_retard', 'requete_sql'])
 
 async function appelClaude(apiKey: string, systeme: string, messages: unknown[], choix: 'any' | 'auto') {
   let derniere = ''
@@ -72,7 +73,7 @@ async function appelClaude(apiKey: string, systeme: string, messages: unknown[],
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: modele, max_tokens: 1500, system: systeme, tools: OUTILS, tool_choice: { type: choix }, messages }),
+      body: JSON.stringify({ model: modele, max_tokens: 2500, system: systeme, tools: OUTILS, tool_choice: { type: choix }, messages }),
     })
     if (res.ok) return (await res.json()) as { content: Bloc[]; stop_reason: string }
     derniere = `${res.status} ${(await res.text()).slice(0, 200)}`
@@ -154,6 +155,27 @@ async function recurrentsEnRetard(quand: string) {
   return { quand, nombre: choisies.length, recus: choisies.filter(l => l.recu).length, total: Math.round(choisies.reduce((s, l) => s + l.montant, 0) * 100) / 100, versements: choisies }
 }
 
+/** Lecture seule : une requête SELECT sur les tables permises (rôle de base de données sans droit d'écriture). */
+async function requeteSql(sql: string, admin: boolean) {
+  const { data, error } = await createAdminClient().rpc(admin ? 'requete_lecture_admin' : 'requete_lecture_gestion', { q: sql })
+  if (error) return { erreur: error.message, conseil: 'Corrige la requête (noms de tables et colonnes des instructions) et réessaie.' }
+  const lignes = (data ?? []) as unknown[]
+  return { lignes: lignes.length, resultat: lignes, tronque: lignes.length >= 300 }
+}
+
+const CONVENTIONS = `Règles des données (PostgreSQL) :
+- Dates au fuseau de Québec. Montants en dollars canadiens.
+- cash_entries : un encaissement par ligne. collected = cash collecté, montant_courant = valeur vendue. Nouvelle vente : close_type null ou 'financement', notes qui ne commencent pas par 'Récurrent' ni 'Versement', client_name qui ne commence pas par 'alveo'. close_type 'recurring' (ou notes 'Récurrent…'/'Versement…') = versement récurrent reçu. client_name commençant par 'alveo' = dépôt Alveo. close_type 'refund' = vente remboursée (collected remis à 0). closed_by / set_by = id dans v_equipe.
+- recurring_deals = plans de versements (actif, montant_mensuel, versements_total, closer_id). recurring_occurrences = un versement prévu par ligne (recurring_deal_id, date_attendue, montant_attendu, recu, montant_recu, date_recue). Prévision à collecter = occurrences non reçues (recu = false) des plans actifs dans la période.
+- paiements_recus = virements Interac reçus (payeur, montant_ttc, date_recue, statut).
+- remboursements : montant_rembourse taxes incluses (diviser par 1.14975 pour avant taxes).
+- csm_clients = fiche de chaque élève (enrollment_date, status, onboarding/m2/m3/m4 _date et _done, cert_setter_done, cert_closer_done, opportunity_setter/closer = placée, csm_id).
+- closer_entries / setter_entries = statistiques quotidiennes par membre (user_id, entry_date). rdv_closers = RDV à l'agenda des closers.
+- objectifs_vente : periode ('jour','semaine','mois','annee'), debut, user_id ; debut 1970-01-01 = objectif standard.
+- v_equipe(id, full_name, role, roles, active) pour les noms de l'équipe.
+- Nom d'une personne : compare avec norm_nom(colonne) ILIKE '%' || norm_nom('nom') || '%'.
+- Agrège dans la requête (sum, count, group by, date_trunc) ; 300 lignes au plus.`
+
 /** Étape 1 : comprendre la commande. Une question reçoit sa réponse tout de suite ; une action est proposée (rien n'est fait). */
 async function planifier(texte: string): Promise<Plan> {
   const m = await moi()
@@ -165,18 +187,18 @@ async function planifier(texte: string): Promise<Plan> {
   const systeme = `Tu es l'assistant du portail interne de She Closes (suivi des clientes d'un programme de formation en vente).
 Aujourd'hui : ${todayQC()} (Québec). La personne qui écrit : ${m.nom}.
 Deux sortes de demandes :
-1. Une QUESTION (combien a payé, de quelle façon, où elle en est, les chiffres d'un mois, les récurrents en retard ou du jour…) : utilise infos_cliente, chiffres_periode ou recurrents_en_retard, puis réponds.
+1. Une QUESTION : trouve l'information toi-même avant de répondre. Outils rapides : infos_cliente (tout sur une cliente), chiffres_periode, recurrents_en_retard. Pour tout le reste (prévisions, un mois futur, listes, classements, une table précise), écris une requête avec requete_sql. Tu peux enchaîner plusieurs requêtes. Ne dis jamais qu'un outil ne permet pas de répondre si une requête peut le faire.
 2. Une ACTION sur une fiche : un appel d'outil par action, dans l'ordre, en gardant le nom de la cliente tel qu'écrit.
 Rencontres : onboarding (M1), M2, M3, M4. « Placée » = accès Opportunités (setter ou closer).
 Dates relatives (demain, lundi prochain, ce mois-ci) : convertis en AAAA-MM-JJ.
 Si on demande de faire un remboursement, de modifier la paie ou un paiement, d'envoyer un courriel, ou quelque chose qu'aucun outil ne fait, utilise pas_possible.
-Pour répondre à une question : en français, tutoiement, court et direct. Commence par la réponse (ex. « Julie Roy a payé 3 450 $ : … »). Détaille les paiements en liste (date, montant, méthode). Montants au format 1 234 $, dates au format 12 déc. 2026. N'invente rien : si l'information n'est pas dans les données, dis-le. Si plusieurs clientes correspondent, nomme-les et demande laquelle. Si le nom écrit a été corrigé (nom_ecrit_corrige), dis-le en une courte phrase au début.\nLa personne écrit vite, avec des fautes (ex. « reccurings », « recurent », « paié ») : comprends l'intention sans le faire remarquer.`
+Pour répondre à une question : en français, tutoiement, court et direct. Commence par la réponse (ex. « Julie Roy a payé 3 450 $ : … »). Détaille les paiements en liste (date, montant, méthode). Montants au format 1 234 $, dates au format 12 déc. 2026. N'invente rien : si l'information n'est pas dans les données, dis-le. Si plusieurs clientes correspondent, nomme-les et demande laquelle. Si le nom écrit a été corrigé (nom_ecrit_corrige), dis-le en une courte phrase au début. Ne montre jamais le SQL.\n\n${CONVENTIONS}\n\nTables disponibles :\n${m.admin ? SCHEMA_GESTION + '\n' + SCHEMA_ADMIN : SCHEMA_GESTION}\nLa personne écrit vite, avec des fautes (ex. « reccurings », « recurent », « paié ») : comprends l'intention sans le faire remarquer.`
 
   const messages: unknown[] = [{ role: 'user', content: t }]
   const liens: { nom: string; href: string }[] = []
   let rep = await appelClaude(apiKey, systeme, messages, 'any')
 
-  for (let tour = 0; tour < 4; tour++) {
+  for (let tour = 0; tour < 7; tour++) {
     const appels = rep.content.filter(b => b.type === 'tool_use')
     const refus = appels.find(b => b.name === 'pas_possible')
     if (refus) return { texte: t, etapes: [], impossible: String(refus.input?.raison ?? 'Je ne peux pas faire ça d’ici.') }
@@ -205,6 +227,7 @@ Pour répondre à une question : en français, tutoiement, court et direct. Comm
       const resultats = await Promise.all(lectures.map(async b => {
         const x = b.input ?? {}
         const contenu = b.name === 'infos_cliente' ? await infosCliente(String(x.cliente ?? ''), liens)
+          : b.name === 'requete_sql' ? await requeteSql(String(x.sql ?? ''), m.admin)
           : b.name === 'recurrents_en_retard' ? await recurrentsEnRetard(String(x.quand ?? 'en_retard'))
           : await chiffresPeriode(String(x.debut ?? ''), String(x.fin ?? ''))
         return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu).slice(0, 60000) }
