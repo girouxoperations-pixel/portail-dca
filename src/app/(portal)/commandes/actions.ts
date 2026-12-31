@@ -77,7 +77,10 @@ async function appelClaude(apiKey: string, systeme: string, messages: unknown[],
     if (res.ok) return (await res.json()) as { content: Bloc[]; stop_reason: string }
     derniere = `${res.status} ${(await res.text()).slice(0, 200)}`
   }
-  throw new Error(`Je n’ai pas pu comprendre la commande (${derniere}).`)
+  // Diagnostic sans révéler la clé : son début (format) et sa longueur
+  const brute = process.env.ANTHROPIC_API_KEY ?? ''
+  const diag = `clé lue : ${brute.slice(0, 13)}… (${brute.length} caractères${brute !== brute.trim() ? ', espaces autour' : ''}${/^["']/.test(brute) ? ', guillemets' : ''}), projet Vercel : ${process.env.VERCEL_URL ?? 'inconnu'}`
+  throw new Error(`Je n’ai pas pu comprendre la commande (${derniere}). ${diag}`)
 }
 
 /** Lecture seule : la fiche complète d'une cliente (ou la liste des clientes possibles). */
