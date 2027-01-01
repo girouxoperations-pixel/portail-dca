@@ -7,7 +7,7 @@ import type { CsmClient } from './types'
 import { today, estPlacee } from './types'
 
 // Stats réelles par cohorte (mois d'inscription), calculées à partir des fiches clientes :
-// cert. setter, cert. closer, placement (emploi décroché) et perdues (abandon + remboursement).
+// cert. setter, cert. closer, placement (emploi décroché) et refunds (remboursements).
 // Une cohorte est « en cours » tant que ses dernières inscrites n'ont pas eu leurs 90 jours.
 
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
@@ -33,7 +33,7 @@ function addTo(r: Row, c: CsmClient) {
   if (c.cert_setter_done) r.setter++
   if (c.cert_closer_done) r.closer++
   if (estPlacee(c)) r.placees++
-  if (c.status === 'refund' || c.status === 'dropped') r.perdues++
+  if (c.status === 'refund' || c.refund_done) r.perdues++
   if (c.cert_setter_done && c.cert_setter_date) {
     const d = Math.round((new Date(c.cert_setter_date + 'T00:00').getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
     if (d >= 0) r.delais.push(d)
@@ -121,7 +121,7 @@ export default function CohortStats({ clients, csmMembers, canSeeAll }: {
                 <th className="px-4 py-2.5 text-right text-violet-500">Cert. setter</th>
                 <th className="px-4 py-2.5 text-right text-fuchsia-500">Cert. closer</th>
                 <th className="px-4 py-2.5 text-right text-green-600">Placées</th>
-                <th className="px-4 py-2.5 text-right text-red-400">Perdues</th>
+                <th className="px-4 py-2.5 text-right text-red-400">Refund</th>
                 <th className="px-4 py-2.5 text-right" title="Jours entre l'inscription et la cert. setter">Délai cert. setter</th>
               </tr>
             </thead>
@@ -140,7 +140,7 @@ export default function CohortStats({ clients, csmMembers, canSeeAll }: {
           </table>
           <p className="px-5 py-3 text-[11px] text-gray-400 border-t border-gray-50">
             % calculés sur toutes les inscrites de la cohorte. « En cours » : la cohorte n&apos;a pas encore eu ses 90 jours,
-            ses taux vont encore monter. Placée = Opp S ou Opp C cochée. Perdues = abandons et remboursements.
+            ses taux vont encore monter. Placée = Opp S ou Opp C cochée. Refund = clientes remboursées.
             Le délai n&apos;est connu que pour les certifications qui ont une date.
           </p>
         </div>
