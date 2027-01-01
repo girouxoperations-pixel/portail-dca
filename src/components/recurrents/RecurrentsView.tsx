@@ -60,7 +60,7 @@ interface Deal {
   recurring_occurrences: Occurrence[]
 }
 
-type Filtre = 'retard' | 'semaine' | 'mois' | 'par_mois' | 'tout'
+type Filtre = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'par_mois' | 'tout'
 
 interface Props {
   deals:         Deal[]
@@ -1118,7 +1118,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
 // ── Vue principale ─────────────────────────────────────────────────────
 
 function toValidFiltre(s: string | undefined): Filtre {
-  if (s === 'semaine' || s === 'mois' || s === 'par_mois' || s === 'tout') return s
+  if (s === 'aujourdhui' || s === 'semaine' || s === 'mois' || s === 'par_mois' || s === 'tout') return s
   return 'retard'
 }
 
@@ -1155,9 +1155,12 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
     setAnnee(a)
   }
 
+  // Date du jour au Québec (pas en UTC : le soir, l'UTC est déjà le lendemain)
+  const todayQC = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+
   // Occurrences en retard (date passée + non reçues, tous deals actifs)
   const enRetard = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = todayQC
     const rows: { occ: Occurrence; deal: Deal }[] = []
     for (const d of filteredDeals) {
       if (!d.actif) continue
@@ -1167,7 +1170,17 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       }
     }
     return rows.sort((a, b) => a.occ.date_attendue.localeCompare(b.occ.date_attendue))
-  }, [filteredDeals])
+  }, [filteredDeals, todayQC])
+
+  // Versements prévus aujourd'hui (reçus ou non)
+  const occsAujourdhui = useMemo(() => {
+    const rows: { occ: Occurrence; deal: Deal }[] = []
+    for (const d of filteredDeals) {
+      if (!d.actif) continue
+      for (const occ of d.recurring_occurrences) if (occ.date_attendue === todayQC) rows.push({ occ, deal: d })
+    }
+    return rows.sort((a, b) => Number(a.occ.recu) - Number(b.occ.recu) || a.deal.client_name.localeCompare(b.deal.client_name))
+  }, [filteredDeals, todayQC])
 
   // Occurrences cette semaine (lundi au dimanche de la semaine courante)
   const occsSemaine = useMemo(() => {
@@ -1303,6 +1316,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full w-fit">
         {([
           { key: 'retard',    label: 'En retard',     count: enRetard.length      },
+          { key: 'aujourdhui', label: "Aujourd'hui",   count: occsAujourdhui.length },
           { key: 'semaine',   label: 'Cette semaine',  count: occsSemaine.length   },
           { key: 'mois',      label: 'Ce mois',        count: curMoisFilter.length },
           { key: 'par_mois',  label: 'Par mois',       count: occsMois.length      },
@@ -1369,6 +1383,48 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
                 </thead>
                 <tbody>
                   {enRetard.map(({ occ, deal }) => (
+                    <OccurrenceRow key={occ.id} occ={occ} deal={deal} profileMap={profileMap} profiles={profiles} isAdmin={isAdmin} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Vue filtrée : Aujourd'hui ── */}
+      {filtre === 'aujourdhui' && (
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">
+                Aujourd&apos;hui — {occsAujourdhui.length} versement{occsAujourdhui.length !== 1 ? 's' : ''}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {occsAujourdhui.filter(r => r.occ.recu).length} reçu{occsAujourdhui.filter(r => r.occ.recu).length !== 1 ? 's' : ''} · {occsAujourdhui.filter(r => !r.occ.recu).length} à recevoir
+              </p>
+            </div>
+            <span className="text-sm font-bold tabular-nums text-gray-900">
+              {dollar(occsAujourdhui.reduce((s, r) => s + r.occ.montant_attendu, 0))}
+            </span>
+          </div>
+          {occsAujourdhui.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-gray-400">Aucun versement prévu aujourd&apos;hui</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                    <th className="px-4 py-2.5 text-left">Client · Équipe</th>
+                    <th className="px-4 py-2.5 text-left">Date attendue</th>
+                    <th className="px-4 py-2.5 text-right">Montant ($)</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {occsAujourdhui.map(({ occ, deal }) => (
                     <OccurrenceRow key={occ.id} occ={occ} deal={deal} profileMap={profileMap} profiles={profiles} isAdmin={isAdmin} />
                   ))}
                 </tbody>
