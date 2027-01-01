@@ -7,7 +7,7 @@ import SaisieJour from '@/components/objectifs/SaisieJour'
 import MonPlanView from '@/components/objectifs/MonPlanView'
 import { chargerMonPlan } from '@/lib/monPlan'
 import { chargerPaliers } from '@/lib/paliers'
-import CarteCarriere from '@/components/paliers/CarteCarriere'
+import CarteClub from '@/components/paliers/CarteClub'
 import MesChiffresView from '@/components/objectifs/MesChiffresView'
 import { chargerMesChiffres } from '@/lib/mesChiffres'
 import VentesDuJour, { type VenteJour } from '@/components/objectifs/VentesDuJour'
@@ -77,7 +77,7 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
     chargerPaliers(db, [vue.choisie], vue.aujourdhui),
     chargerMesChiffres(db, { id: userId, role }, date, vue.aujourdhui),
   ])
-  const carriere = paliers.progres[0]
+  const club = paliers.progres[0]
 
   return (
     <ObjectifsView
@@ -85,7 +85,7 @@ export default async function TableauDeBordMembre({ userId, role, d }: { userId:
       base={base}
       integre
       planJour={monPlan ? <MonPlanView plan={monPlan} /> : null}
-      carriere={carriere ? <CarteCarriere p={carriere} /> : null}
+      club={club ? <CarteClub p={club} /> : null}
       saisie={date <= vue.aujourdhui ? <SaisieJour key={date} role={role} date={date} valeurs={valeurs} closes={closes} confirme={confirme} rappel={rappel} base={base}
         ventesDuJour={<VentesDuJour date={date} ventes={ventesJour} role={role} />} /> : null}
       chiffres={<MesChiffresView c={chiffres} base={base} />}
