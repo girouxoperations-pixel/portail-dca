@@ -30,6 +30,10 @@ export async function getHistoriqueUser(
 
   const db = createAdminClient()
 
+  // Les objectifs d'une personne sont visibles seulement par elle et par la gestion
+  const { data: moi } = await db.from('profiles').select('roles').eq('id', user.id).single()
+  const voitObjectifs = userId === user.id || ((moi?.roles ?? []) as string[]).some(r => ['admin', 'csm', 'head_csm'].includes(r))
+
   const cashField = role === 'closer' ? 'closed_by' : 'set_by'
 
   const [cashRes, closerRes, setterRes, goalsRes] = await Promise.all([
@@ -80,7 +84,7 @@ export async function getHistoriqueUser(
     s.calls += e.attempts   ?? 0
   }
 
-  for (const g of goalsRes.data ?? []) {
+  for (const g of voitObjectifs ? goalsRes.data ?? [] : []) {
     const key = `${g.year}-${String(g.month).padStart(2, '0')}`
     const s = map.get(key)
     if (s) {
