@@ -69,6 +69,31 @@ export async function chargerAlertes(db: DB, userId: string, role: string, aujou
     db.from('paies').select('period_label, statut'),
   ])
 
+  // ── Même versement prévu dans deux plans (risque de compter un paiement 2 fois) ──
+  const { data: prevus } = await allRows(db.from('recurring_occurrences')
+    .select('recurring_deal_id, date_attendue, montant_attendu, recu, cash_entry_id, recurring_deals!inner(client_name, is_backend, annule_le, rembourse_le)')
+    .gte('date_attendue', plus(aujourdhui, -60)))
+  const groupes = new Map<string, { nom: string; date: string; plans: Set<string>; actifs: number }>()
+  for (const o of (prevus ?? []) as any[]) {
+    const d = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals
+    if (!d || d.is_backend || d.annule_le || d.rembourse_le) continue
+    const nom = String(d.client_name ?? '').trim()
+    const k = `${nom.toLowerCase()}|${o.date_attendue}|${Math.round(Number(o.montant_attendu ?? 0))}`
+    const g = groupes.get(k) ?? { nom, date: o.date_attendue, plans: new Set<string>(), actifs: 0 }
+    g.plans.add(o.recurring_deal_id)
+    // compte seulement ce qui peut encore (ou a déjà) créer une ligne de cash
+    if (!o.recu || o.cash_entry_id) g.actifs++
+    groupes.set(k, g)
+  }
+  const doubles = [...groupes.values()].filter(g => g.plans.size > 1 && g.actifs > 1)
+  if (doubles.length) {
+    const jour = (s: string) => { const [, m, j] = s.split('-').map(Number); return `${j} ${MOIS[m - 1]}` }
+    a.push({ cle: `plan-double-${doubles.map(g => `${g.nom}-${g.date}`).join('|')}`, ton: 'rouge',
+      titre: doubles.length > 1 ? `${doubles.length} clientes ont deux plans pour le même versement` : `${doubles[0].nom} a deux plans pour le même versement`,
+      detail: `${doubles.slice(0, 3).map(g => `${g.nom} (${jour(g.date)})`).join(', ')}${doubles.length > 3 ? '…' : ''}. Garde un seul plan pour ne pas compter le paiement 2 fois dans le cash et la paie.`,
+      lien: '/recurrents', action: 'Corriger' })
+  }
+
   // ── Récurrents en retard de plus de 7 jours ──────────────────────
   const retards = ((retardsR.data ?? []) as any[]).filter(o => { const d = Array.isArray(o.recurring_deals) ? o.recurring_deals[0] : o.recurring_deals; return d && !d.annule_le && !d.rembourse_le })
   if (retards.length) {
