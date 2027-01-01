@@ -11,9 +11,10 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ExportCsvButton from '@/components/ui/ExportCsvButton'
-import type { CsmClient, CsmTask, RdvAnnule } from './types'
+import type { CsmClient, CsmTask, RdvAnnule, RecurrentKpi } from './types'
 import { computeDueDates, today, formatDate, etapeCliente, phaseCliente, estPlacee, ETAPES, ETAPE_RDV_LABEL, type EtapeKey } from './types'
 import CohortStats from './CohortStats'
+import CsmKpis from './CsmKpis'
 import {
   updateMeeting, updateMissed, toggleText, toggleMilestone, updateStatus,
   marquerRemboursementAvecMontant, updateOnboardingDate, updateEmailAvis, creerCsmClientManuel,
@@ -658,6 +659,7 @@ interface PerduDeal {
 interface Props {
   clients:          CsmClient[]
   rdvAnnules:       RdvAnnule[]
+  recurrents:       RecurrentKpi[]
   fullyPaidNames:   string[]
   csmMembers:       Profil[]
   dashCommissions:  DashCommission[]
@@ -1214,7 +1216,7 @@ function CsmDashboard({
 }
 
 export default function CsmClientList({
-  clients, rdvAnnules, fullyPaidNames, csmMembers,
+  clients, rdvAnnules, recurrents, fullyPaidNames, csmMembers,
   dashCommissions, csmGoals, virementStats, availableClients, tasks, perdusDeals,
   currentYear, currentMonth, currentUserId, isAdmin, canSeeAll, maJournee,
 }: Props) {
@@ -1481,6 +1483,13 @@ export default function CsmClientList({
       />
 
       {/* Stats par cohorte */}
+      <CsmKpis
+        clients={canSeeAll ? clients : clients.filter(c => c.csm_id === currentUserId)}
+        recurrents={recurrents}
+        csmMembers={csmMembers.filter(m => !PERF_CSM_MASQUES.includes(m.id))}
+        canSeeAll={canSeeAll}
+      />
+
       <CohortStats
         clients={canSeeAll ? clients : clients.filter(c => c.csm_id === currentUserId)}
         csmMembers={csmMembers.filter(m => !PERF_CSM_MASQUES.includes(m.id))}

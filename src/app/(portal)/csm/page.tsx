@@ -3,7 +3,7 @@ import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { nowQC }             from '@/lib/dates'
 import CsmClientList         from './CsmClientList'
-import type { CsmTask, RdvAnnule } from './types'
+import type { CsmTask, RdvAnnule, RecurrentKpi } from './types'
 import { allRows } from '@/lib/supabase/fetchAll'
 import { todayQC } from '@/lib/dates'
 import { chargerObjectifsCsm } from '@/lib/objectifsCsm'
@@ -157,6 +157,27 @@ export default async function CsmPage() {
     notes:           d.notes ?? null,
   }))
 
+  // Paiements récurrents (front end) pour le KPI « Paiements récurrents reçus »
+  const { data: recDeals } = await allRows(db.from('recurring_deals')
+    .select('id, client_name, csm_id, date_debut, is_backend, recurring_occurrences(date_attendue, montant_attendu, montant_recu, recu)'))
+  const todayKpi = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+  const recurrents: RecurrentKpi[] = []
+  for (const d of (recDeals ?? []) as {
+    client_name: string | null; csm_id: string | null; date_debut: string | null; is_backend: boolean | null
+    recurring_occurrences: { date_attendue: string | null; montant_attendu: number | null; montant_recu: number | null; recu: boolean }[]
+  }[]) {
+    if (d.is_backend) continue
+    const csmId = d.csm_id ?? nameToCsmId.get((d.client_name ?? '').toLowerCase().trim()) ?? null
+    if (isCsmOnly && csmId !== user.id) continue
+    let attendu = 0, recu = 0
+    for (const o of d.recurring_occurrences ?? []) {
+      if (!o.date_attendue || o.date_attendue > todayKpi) continue
+      attendu += Number(o.montant_attendu ?? 0)
+      if (o.recu) recu += Number(o.montant_recu ?? o.montant_attendu ?? 0)
+    }
+    if (attendu > 0) recurrents.push({ csm_id: csmId, date_debut: d.date_debut, attendu, recu })
+  }
+
   // Rendez-vous GHL annulés sans nouveau rendez-vous (vue csm_rdv_annules, synchro GHL toutes les 30 min)
   const { data: rdvAnnulesData } = await allRows(db.from('csm_rdv_annules').select('client_id, etape, date_annulee, jours, alerte'))
   const idsVisibles = new Set(ownClientIds)
@@ -173,6 +194,7 @@ export default async function CsmPage() {
     <CsmClientList
       maJournee={maJournee}
       rdvAnnules={rdvAnnules}
+      recurrents={recurrents}
       clients={clients ?? []}
       fullyPaidNames={fullyPaidNames}
       csmMembers={csmMembers ?? []}

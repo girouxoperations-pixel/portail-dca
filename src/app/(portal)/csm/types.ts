@@ -232,3 +232,12 @@ export type RdvAnnule = {
 export const ETAPE_RDV_LABEL: Record<RdvAnnule['etape'], string> = {
   onboarding: 'Onboarding', m2: 'M2', m3: 'M3', m4: 'M4',
 }
+
+// ── Paiements récurrents pour les KPI CSM ───────────────────────────────
+// Un plan de paiement (recurring_deals, front end) : montants des versements déjà dus.
+export type RecurrentKpi = {
+  csm_id:     string | null
+  date_debut: string | null
+  attendu:    number
+  recu:       number
+}
