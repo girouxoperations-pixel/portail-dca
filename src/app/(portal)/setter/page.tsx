@@ -7,6 +7,7 @@ import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
 import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
 import MonVoyage from '@/components/paliers/MonVoyage'
+import MonArgent from '@/components/paliers/MonArgent'
 import ApercuMembres from '@/components/objectifs/ApercuMembres'
 import SanteDepartement from '@/components/departement/SanteDepartement'
 
@@ -54,6 +55,7 @@ export default async function SetterPage({ searchParams }: { searchParams: Promi
       <>
       {apercu && <ApercuMembres base="/setter" membres={listeSetters ?? []} actif={apercu} />}
       <MonVoyage userId={cibleId} nom={prenom} role="setter" />
+      <MonArgent userId={cibleId} nom={prenom} role="setter" />
       <SetterView
         tableauDeBord={<TableauDeBordMembre userId={cibleId} role="setter" d={params.d} />}
         entrees={entrees ?? []}
