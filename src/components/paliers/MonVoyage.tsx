@@ -18,7 +18,7 @@ export default async function MonVoyage({ userId, nom, role }: { userId: string;
   let donnees: { v: EtatVoyage; p: ProgresMembre }
   try {
     const auj = todayQC()
-    const [v, { progres }] = await Promise.all([chargerVoyage(db, [membre], auj), chargerPaliers(db, [membre], auj)])
+    const [v, { progres }] = await Promise.all([chargerVoyage(db, [membre], auj, userId), chargerPaliers(db, [membre], auj)])
     donnees = { v, p: progres[0] }
   } catch (e) {
     console.error('MonVoyage', e)       // la page de la vendeuse doit s'afficher même si cette carte échoue

@@ -7,7 +7,8 @@ import { VOYAGE_DEFAUT, calculerVoyage, type EtatVoyage, type VoyageConfig } fro
 
 type DB = ReturnType<typeof createAdminClient>
 
-export async function chargerVoyage(db: DB, membres: { id: string; nom: string; role: RoleVente }[], aujourdhui: string): Promise<EtatVoyage> {
+/** seulement : lit le cash d'une seule personne (cashEquipe ne vaut alors que pour elle). */
+export async function chargerVoyage(db: DB, membres: { id: string; nom: string; role: RoleVente }[], aujourdhui: string, seulement?: string): Promise<EtatVoyage> {
   const [{ data: cfg, error }, { data: pers }] = await Promise.all([
     db.from('voyages_equipe').select('*').eq('id', '2027').maybeSingle(),
     db.from('voyage_objectifs').select('user_id, objectif').eq('voyage_id', '2027'),
@@ -19,8 +20,9 @@ export async function chargerVoyage(db: DB, membres: { id: string; nom: string; 
   } : VOYAGE_DEFAUT
   const persos = (pers ?? []).map(p => ({ user_id: p.user_id as string, objectif: p.objectif == null ? null : Number(p.objectif) }))
 
-  const { data: cash, error: errCash } = await allRows(db.from('cash_entries').select('collected, closed_by, set_by')
-    .eq('is_refunded', false).gte('entry_date', config.debut).lte('entry_date', config.fin))
+  const base = db.from('cash_entries').select('collected, closed_by, set_by')
+    .eq('is_refunded', false).gte('entry_date', config.debut).lte('entry_date', config.fin)
+  const { data: cash, error: errCash } = await allRows(seulement ? base.or(`closed_by.eq.${seulement},set_by.eq.${seulement}`) : base)
   if (errCash) throw new Error('Impossible de lire le cash du voyage')
   const par = new Map<string, number>()
   let cashEquipe = 0
