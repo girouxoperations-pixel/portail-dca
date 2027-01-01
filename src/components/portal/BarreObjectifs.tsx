@@ -25,7 +25,8 @@ export default function BarreObjectifs() {
     charger()
     const t = setInterval(charger, 60_000)
     document.addEventListener('visibilitychange', charger)
-    return () => { actif = false; clearInterval(t); document.removeEventListener('visibilitychange', charger) }
+    window.addEventListener('objectifs-maj', charger)
+    return () => { actif = false; clearInterval(t); document.removeEventListener('visibilitychange', charger); window.removeEventListener('objectifs-maj', charger) }
   }, [pathname])
 
   return <BarreObjectifsVue mesures={mesures} />
@@ -44,11 +45,12 @@ export function BarreObjectifsVue({ mesures }: { mesures: MesureBarre[] | null }
             <span key={m.cle} className="min-w-0">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-[11.5px] font-medium text-gray-600 sm:text-[13px]">{m.label}</span>
+                {m.cible === null && m.cle === 'mois' && <span className="hidden shrink-0 text-[12.5px] font-semibold text-violet-700 sm:inline">À choisir</span>}
                 {m.cible !== null && <span className={cn('hidden text-[12.5px] font-semibold tabular-nums sm:inline', ok ? 'text-emerald-700' : 'text-gray-600')}>{ok ? 'Atteint' : `${Math.floor(part * 100)} %`}</span>}
               </span>
               <span className="block truncate text-[12.5px] tabular-nums text-gray-500 sm:text-[14px]">
                 <span className="hidden sm:inline"><b className="font-semibold text-gray-900">{long(m.reel)}{m.cible === null ? s : ''}</b>{m.cible !== null && ` / ${long(m.cible)}${s}`}{s ? '' : ` ${m.unite}`}</span>
-                <span className="sm:hidden"><b className="font-semibold text-gray-900">{court(m.reel)}</b>{m.cible !== null && `/${court(m.cible)}`}</span>
+                <span className="sm:hidden">{m.cible === null && m.cle === 'mois' ? <b className="font-semibold text-violet-700">À choisir</b> : <><b className="font-semibold text-gray-900">{court(m.reel)}</b>{m.cible !== null && `/${court(m.cible)}`}</>}</span>
               </span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-gray-100"><span className={cn('block h-full rounded-full', ok ? 'bg-emerald-600' : 'bg-violet-600')} style={{ width: `${part * 100}%` }} /></span>
             </span>

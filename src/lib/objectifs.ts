@@ -32,6 +32,8 @@ export interface ObjectifRow extends Cibles {
   user_id: string
   periode: Periode
   debut:   string
+  updated_by?: string | null
+  aChoisir?: boolean        // mois dont la membre n'a pas encore choisi l'objectif de cash
 }
 
 export interface BlocObjectif {
@@ -116,7 +118,7 @@ export function cibleDe(f: Fenetre, rows: ObjectifRow[]): { cible: Cibles; deriv
     return { cible: j ? lire(j) : VIDE, derive: false }
   }
   const fixe = trouve(f.periode, f.debut)
-  if (fixe && !estVide(lire(fixe))) return { cible: lire(fixe), derive: false }
+  if (fixe && (fixe.aChoisir || !estVide(lire(fixe)))) return { cible: lire(fixe), derive: false }
   if (f.periode === 'annee') return { cible: VIDE, derive: false }
   if (f.periode === 'mois') {
     const an = trouve('annee', `${f.debut.slice(0, 4)}-01-01`)
@@ -126,6 +128,24 @@ export function cibleDe(f: Fenetre, rows: ObjectifRow[]): { cible: Cibles; deriv
   const mois = fenetre('mois', f.debut, f.debut)
   const m = cibleDe(mois, rows)
   return estVide(m.cible) ? { cible: VIDE, derive: false } : { cible: echelle(m.cible, 7 / mois.jours), derive: true }
+}
+
+/** L'objectif du mois appartient à la membre : il est choisi quand c'est elle qui l'a enregistré. */
+export const moisChoisi = (rows: ObjectifRow[], userId: string, debut: string) =>
+  rows.find(r => r.user_id === userId && r.periode === 'mois' && r.debut === debut && r.updated_by === userId) ?? null
+
+/**
+ * Objectifs tels que la membre les voit : tant qu'elle n'a pas choisi le cash d'un mois, ce mois (et ses semaines)
+ * n'a pas d'objectif de cash, au lieu d'un montant calculé à partir de l'année. Les autres cibles restent.
+ */
+export function rowsMembre(rows: ObjectifRow[], userId: string): ObjectifRow[] {
+  const siens = rows.filter(r => r.user_id === userId)
+  const debuts = new Set(siens.filter(r => r.periode === 'mois').map(r => r.debut))
+  for (const r of siens) if (r.periode === 'annee') for (let m = 1; m <= 12; m++) debuts.add(`${r.debut.slice(0, 4)}-${String(m).padStart(2, '0')}-01`)
+  const aChoisir = [...debuts].filter(x => !moisChoisi(siens, userId, x)).map((debut): ObjectifRow => ({
+    ...cibleDe(fenetre('mois', debut, debut), siens).cible, cash: 0, user_id: userId, periode: 'mois', debut, aChoisir: true,
+  }))
+  return [...siens.filter(r => r.periode !== 'mois' || moisChoisi(siens, userId, r.debut)), ...aChoisir]
 }
 
 // ── Réel ───────────────────────────────────────────────────────────────

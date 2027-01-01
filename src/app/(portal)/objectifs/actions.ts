@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { Periode, Cibles } from '@/lib/objectifs'
+import { todayQC } from '@/lib/dates'
+import { cibleDe, decaler, fenetre, type Periode, type Cibles, type ObjectifRow } from '@/lib/objectifs'
 
 /** Enregistre les objectifs d'une membre pour une période. Réservé aux admins. */
 export async function enregistrerObjectif(userId: string, periode: Periode, debut: string, cibles: Cibles) {
@@ -28,6 +29,36 @@ export async function enregistrerObjectif(userId: string, periode: Periode, debu
   if (error) throw new Error(error.message)
 
   revalidatePath('/objectifs')
+}
+
+/** La membre choisit elle-même son objectif du mois en cours ou du mois prochain (cash et paie). */
+export async function choisirMonObjectifMois(debut: string, cash: number, paie: number): Promise<{ erreur?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { erreur: 'Reconnecte-toi pour enregistrer ton objectif.' }
+  const { data: moi } = await supabase.from('profiles').select('role, roles, active').eq('id', user.id).single()
+  const roles = [moi?.role, ...((moi?.roles ?? []) as string[])]
+  if (!moi?.active || !(roles.includes('closer') || roles.includes('setter'))) return { erreur: 'Réservé à l’équipe de vente.' }
+
+  const courant = `${todayQC().slice(0, 7)}-01`
+  if (debut !== courant && debut !== decaler('mois', courant, 1)) return { erreur: 'Tu peux choisir ton objectif du mois en cours ou du mois prochain.' }
+  if (!(Number.isFinite(cash) && cash >= 1 && cash <= 2_000_000)) return { erreur: 'Entre un montant de cash valide.' }
+  if (!(Number.isFinite(paie) && paie >= 0 && paie <= 500_000)) return { erreur: 'Entre un montant de paie valide.' }
+
+  // Les autres cibles du mois (ventes, rendez-vous, confirmations) restent comme elles étaient
+  const db = createAdminClient()
+  const { data: rows, error: e1 } = await db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations')
+    .eq('user_id', user.id).in('periode', ['mois', 'annee'])
+  if (e1) return { erreur: 'L’objectif n’a pas été enregistré. Réessaie.' }
+  const { cible } = cibleDe(fenetre('mois', debut, debut), (rows ?? []) as ObjectifRow[])
+  const { error } = await db.from('objectifs_vente').upsert({
+    user_id: user.id, periode: 'mois', debut, cash: Math.round(cash), paie: Math.round(paie),
+    ventes: Math.round(cible.ventes), rdv: Math.round(cible.rdv), confirmations: Math.round(cible.confirmations),
+    updated_at: new Date().toISOString(), updated_by: user.id,
+  }, { onConflict: 'user_id,periode,debut' })
+  if (error) { console.error('choisirMonObjectifMois', error); return { erreur: 'L’objectif n’a pas été enregistré. Réessaie.' } }
+  revalidatePath('/closer'); revalidatePath('/setter'); revalidatePath('/objectifs'); revalidatePath('/dashboard')
+  return {}
 }
 
 /** Enregistre le plan d'investissement de la personne connectée (elle seule peut modifier le sien). */

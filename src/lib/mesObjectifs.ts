@@ -1,6 +1,6 @@
 // Les chiffres de la barre toujours visible : aujourd'hui, la semaine, le mois et le voyage d'une vendeuse.
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { fenetre, cibleDe, chargerDonnees, reelDe, type ObjectifRow, type Periode, type RoleVente } from '@/lib/objectifs'
+import { fenetre, cibleDe, rowsMembre, chargerDonnees, reelDe, type ObjectifRow, type Periode, type RoleVente } from '@/lib/objectifs'
 import { chargerVoyage } from '@/lib/voyage'
 
 export interface MesureBarre { cle: 'jour' | 'semaine' | 'mois' | 'voyage'; label: string; reel: number; cible: number | null; unite: '$' | string }
@@ -11,11 +11,11 @@ export async function chargerMesObjectifs(db: ReturnType<typeof createAdminClien
   const fin = f.reduce((m, x) => (x.fin > m ? x.fin : m), f[0].fin)
   const [donnees, { data: obj, error }, voyage] = await Promise.all([
     chargerDonnees(db, debut, fin, [membre.id]),
-    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations').eq('user_id', membre.id).lte('debut', fin),
+    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations, updated_by').eq('user_id', membre.id).lte('debut', fin),
     chargerVoyage(db, [membre], aujourdhui, membre.id),
   ])
   if (error) throw new Error(error.message)
-  const rows = (obj ?? []) as ObjectifRow[]
+  const rows = rowsMembre((obj ?? []) as ObjectifRow[], membre.id)
   const [jour, semaine, mois] = f.map(x => ({ reel: reelDe(donnees, x, membre, aujourdhui), cible: cibleDe(x, rows).cible }))
 
   // Objectif du jour : deals (closer) ; confirmations le lundi et mardi, RDV les autres jours (setter)
