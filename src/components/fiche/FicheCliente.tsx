@@ -3,6 +3,8 @@
 import { Mail, Phone, CalendarDays, AlertTriangle, CheckCircle2, Circle, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ouvrirRecherche } from '@/components/portal/Recherche'
+import CarteRemboursement from '@/components/ui/CarteRemboursement'
+import type { RembProfil } from '@/lib/remboursementsProfil'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Fiche {
@@ -14,6 +16,7 @@ export interface Fiche {
 const argent = (n: number | null | undefined) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 2 }).format(Number(n ?? 0))
 const date = (s: string | null | undefined) => (s ? new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(s.slice(0, 10) + 'T00:00:00Z')) : '—')
 const carte = 'rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]'
+const paye = (v: any) => Number(v.rembourse || v.type === 'refund' ? (v.encaisse_origine ?? v.encaisse) : v.encaisse) || 0
 const recurrent = (v: any) => v.type === 'recurring' || String(v.notes ?? '').startsWith('Récurrent') || String(v.notes ?? '').startsWith('Versement récurrent')
 
 function Pastille({ ton, children }: { ton: 'vert' | 'rouge' | 'orange' | 'gris'; children: React.ReactNode }) {
@@ -32,12 +35,15 @@ function Section({ titre, sous, children, vide }: { titre: string; sous?: string
   )
 }
 
-export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; fiche: Fiche; aujourdhui: string }) {
+export default function FicheCliente({ nom, fiche, aujourdhui, remboursements = [] }: { nom: string; fiche: Fiche; aujourdhui: string; remboursements?: RembProfil[] }) {
   const f = fiche
   const ventes = f.ventes.filter(v => !recurrent(v))
   const contrat = ventes.reduce((t, v) => t + Number(v.contrat ?? 0), 0)
-  const encaisse = f.ventes.reduce((t, v) => t + (v.rembourse ? 0 : Number(v.encaisse ?? 0)), 0)
-  const rembourse = f.ventes.some(v => v.rembourse) || f.csm.some(c => c.refund_done)
+  const encaisse = remboursements.length
+    ? Math.max(0, f.ventes.reduce((t, v) => t + paye(v), 0) - remboursements.reduce((t, r) => t + r.montant, 0))
+    : f.ventes.reduce((t, v) => t + (v.rembourse ? 0 : Number(v.encaisse ?? 0)), 0)
+  const rembourse = remboursements.length > 0 || f.ventes.some(v => v.rembourse) || f.csm.some(c => c.refund_done)
+  const totalRemb = remboursements.reduce((t, r) => t + r.montant, 0)
   const occ = f.recurrents.flatMap(r => (r.annule_le || r.rembourse_le ? [] : r.occurrences.map((o: any) => ({ ...o, mensuel: r.mensuel }))))
   const enRetard = occ.filter(o => !o.recu && o.date < aujourdhui)
   const aVenir = occ.filter(o => !o.recu && o.date >= aujourdhui)
@@ -46,7 +52,7 @@ export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; 
   const premiere = ventes[ventes.length - 1]
   const derniereVente = ventes[0]
   const nomAffiche = derniereVente?.nom ?? csm?.name ?? nom
-  const rien = !f.ventes.length && !f.csm.length && !f.recurrents.length && !f.paiements.length && !f.alveo.length
+  const rien = !remboursements.length && !f.ventes.length && !f.csm.length && !f.recurrents.length && !f.paiements.length && !f.alveo.length
 
   // Parcours de l'élève (CSM)
   const etapes = csm ? [
@@ -73,7 +79,7 @@ export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; 
             {premiere && <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} />cliente depuis le {date(premiere.date)}</span>}
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {rembourse && <Pastille ton="rouge">Remboursée</Pastille>}
+            {rembourse && <Pastille ton="rouge">{remboursements.length ? `Remboursée · ${argent(totalRemb)} avant taxes` : 'Remboursée'}</Pastille>}
             {enRetard.length > 0 && <Pastille ton="orange">{enRetard.length} versement{enRetard.length > 1 ? 's' : ''} en retard</Pastille>}
             {csm?.status && <Pastille ton="gris">Suivi : {csm.status}</Pastille>}
             {f.alveo.some(a => a.en_collection) && <Pastille ton="rouge">Alveo en collection</Pastille>}
@@ -86,6 +92,8 @@ export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; 
       {rien ? (
         <div className={cn(carte, 'p-10 text-center text-[14px] text-gray-500')}>Aucune donnée trouvée pour « {nom} ».</div>
       ) : (<>
+        <CarteRemboursement remboursements={remboursements} />
+
         {/* Résumé */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
@@ -102,6 +110,47 @@ export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; 
           ))}
         </div>
 
+        {/* Historique : tout ce qu'elle a payé et ce qu'on lui a remboursé, par date */}
+        {(() => {
+          const lignes = [
+            ...f.ventes.filter(v => paye(v) > 0).map(v => ({ cle: 'v' + v.id, date: String(v.date ?? ''), montant: paye(v), rembourse: false,
+              titre: recurrent(v) ? 'Versement reçu' : 'Paiement à la vente', detail: [v.methode, !recurrent(v) && Number(v.contrat) > 0 ? `contrat de ${argent(v.contrat)}` : null].filter(Boolean).join(' · ') })),
+            ...remboursements.map(r => ({ cle: 'r' + r.id, date: String(r.date ?? ''), montant: r.montant, rembourse: true,
+              titre: 'Remboursement', detail: [r.categorie, r.raison].filter(Boolean).join(' · ') })),
+          ].sort((a, b) => b.date.localeCompare(a.date))
+          if (!lignes.length) return null
+          const totalPaye = lignes.filter(l => !l.rembourse).reduce((t, l) => t + l.montant, 0)
+          return (
+            <section className={cn(carte, 'p-6')}>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-[17px] font-semibold text-gray-900">Historique</h2>
+                  <p className="text-[12.5px] text-gray-500">Ses paiements et nos remboursements, du plus récent au plus ancien (montants avant taxes)</p>
+                </div>
+                <div className="flex gap-5 text-right text-[12.5px] text-gray-500">
+                  <div>Payé<p className="text-[17px] font-semibold tabular-nums text-gray-900">{argent(totalPaye)}</p></div>
+                  {totalRemb > 0 && <div>Remboursé<p className="text-[17px] font-semibold tabular-nums text-[#c93400]">−{argent(totalRemb)}</p></div>}
+                  {totalRemb > 0 && <div>Gardé<p className="text-[17px] font-semibold tabular-nums text-gray-900">{argent(Math.max(0, totalPaye - totalRemb))}</p></div>}
+                </div>
+              </div>
+              <ol className="mt-4 divide-y divide-black/[0.05]">
+                {lignes.map(l => (
+                  <li key={l.cle} className="flex items-start justify-between gap-3 py-2.5 text-[13px]">
+                    <div className="flex items-start gap-3">
+                      <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', l.rembourse ? 'bg-[#ff3b30]' : 'bg-[#34c759]')} />
+                      <div>
+                        <p className="font-medium text-gray-900">{date(l.date)} · {l.titre}</p>
+                        {l.detail && <p className="text-[12px] text-gray-500">{l.detail}</p>}
+                      </div>
+                    </div>
+                    <p className={cn('font-semibold tabular-nums', l.rembourse ? 'text-[#c93400]' : 'text-gray-900')}>{l.rembourse ? '−' : ''}{argent(l.montant)}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        })()}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Section titre="Ventes" sous="Contrats et paiements enregistrés dans le portail (montants hors taxes)" vide={!f.ventes.length}>
             <ul className="divide-y divide-black/[0.05]">
@@ -112,7 +161,7 @@ export default function FicheCliente({ nom, fiche, aujourdhui }: { nom: string; 
                     <p className="text-[12px] text-gray-500">{[v.closer && `closer ${v.closer.split(' ')[0]}`, v.setter && `setter ${v.setter.split(' ')[0]}`].filter(Boolean).join(' · ')}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold tabular-nums text-gray-900">{argent(v.encaisse)}</p>
+                    <p className="font-semibold tabular-nums text-gray-900">{argent(paye(v))}</p>
                     {!recurrent(v) && Number(v.contrat) > 0 && <p className="text-[12px] text-gray-500 tabular-nums">sur {argent(v.contrat)}</p>}
                     {v.rembourse && <Pastille ton="rouge">Remboursée{v.rembourse_le ? ` le ${date(v.rembourse_le)}` : ''}</Pastille>}
                   </div>

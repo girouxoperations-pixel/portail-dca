@@ -12,7 +12,7 @@ import Commande from '@/components/portal/Commande'
 
 const SOURCES: Record<string, string> = { vente: 'Vente', csm: 'Suivi CSM', recurrent: 'Récurrent', alveo: 'Alveo', paiement: 'Paiement' }
 
-type Ligne = { cle: string; titre: string; sous: string; href: string; type: 'cliente' | 'membre' | 'page' }
+type Ligne = { cle: string; titre: string; sous: string; href: string; type: 'cliente' | 'membre' | 'page'; rembourse?: number | null }
 
 export function ouvrirRecherche() { window.dispatchEvent(new Event('sc-recherche')) }
 
@@ -76,6 +76,7 @@ export default function Recherche({ roles }: { roles: string[] }) {
       cle: 'c' + c.nom, titre: c.nom, type: 'cliente' as const,
       sous: [c.email, c.sources.map(s => SOURCES[s] ?? s).join(' · ')].filter(Boolean).join(' — '),
       href: `/fiche?nom=${encodeURIComponent(c.nom)}`,
+      rembourse: c.rembourse ?? null,
     })),
     ...res.membres.map(m => ({
       cle: 'm' + m.id, titre: m.nom, type: 'membre' as const, sous: `Équipe · ${m.role}`,
@@ -129,6 +130,11 @@ export default function Recherche({ roles }: { roles: string[] }) {
                   <p className="truncate text-[14px] font-medium">{l.titre}</p>
                   <p className={cn('truncate text-[12px]', i === sel ? 'text-white/70' : 'text-gray-500')}>{l.sous}</p>
                 </div>
+                {l.rembourse != null && (
+                  <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums', i === sel ? 'bg-white/20 text-white' : 'bg-[#ff3b30]/10 text-[#c93400]')}>
+                    Remboursée · {new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' }).format(l.rembourse)} av. taxes
+                  </span>
+                )}
                 {i === sel && <CornerDownLeft size={14} className="shrink-0 text-white/70" />}
               </button>
             )

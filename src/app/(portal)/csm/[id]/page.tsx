@@ -2,6 +2,7 @@ import { redirect }         from 'next/navigation'
 import { createClient }      from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import CsmClientDetail       from './CsmClientDetail'
+import { remboursementsDe } from '@/lib/remboursementsProfil'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -29,7 +30,7 @@ export default async function CsmClientPage({ params }: Props) {
   if (!client) redirect('/csm')
 
   // Fetch linked data in parallel
-  const [{ data: cashEntry }, { data: followup }, { data: closer }] = await Promise.all([
+  const [{ data: cashEntry }, { data: followup }, { data: closer }, remboursements] = await Promise.all([
     client.cash_entry_id
       ? db.from('cash_entries').select('montant_courant, collected, entry_date, methode').eq('id', client.cash_entry_id).single()
       : Promise.resolve({ data: null }),
@@ -39,6 +40,7 @@ export default async function CsmClientPage({ params }: Props) {
     client.closer_id
       ? db.from('profiles').select('full_name').eq('id', client.closer_id).single()
       : Promise.resolve({ data: null }),
+    remboursementsDe(db, { nom: client.name, csmClientId: client.id, cashEntryId: client.cash_entry_id }),
   ])
 
   return (
@@ -47,6 +49,7 @@ export default async function CsmClientPage({ params }: Props) {
       cashEntry={cashEntry ?? null}
       followup={followup ?? null}
       closerName={closer?.full_name ?? null}
+      remboursements={remboursements}
     />
   )
 }
