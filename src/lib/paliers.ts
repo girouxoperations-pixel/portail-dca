@@ -1,6 +1,6 @@
 // Paliers de carrière (Recrue → Confirmée → Senior → Leader) et Club du cash généré (100 k → 5 M).
 // Le cash compté est le cash collecté (hors taxes, ventes non remboursées) des ventes où la fille est
-// closer (closers) ou setter (setters), récurrents compris, depuis son arrivée.
+// closer (closers) ou setter (setters), récurrents compris. Le Club compte à partir du 1er janvier 2027.
 
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
@@ -8,7 +8,7 @@ import { fenetre, cibleDe, type ObjectifRow, type RoleVente } from '@/lib/object
 
 type DB = ReturnType<typeof createAdminClient>
 
-import { CLUB, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
+import { CLUB, CLUB_DEPUIS, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
 export { CLUB, nomPalier, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
 
 const d = (s: string) => new Date(s + 'T00:00:00Z')
@@ -28,7 +28,7 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
   const ids = membres.map(m => m.id)
   if (!ids.length) return { progres: [], niveaux: await chargerNiveaux(db) }
 
-  const [niveaux, cashC, cashS, prem1, prem2, { data: obj }, { data: nom }, { data: rem }, { data: avant }] = await Promise.all([
+  const [niveaux, cashC, cashS, prem1, prem2, { data: obj }, { data: nom }, { data: rem }] = await Promise.all([
     chargerNiveaux(db),
     allRows(db.from('cash_entries').select('entry_date, collected, closed_by').eq('is_refunded', false).in('closed_by', ids)),
     allRows(db.from('cash_entries').select('entry_date, collected, set_by').eq('is_refunded', false).in('set_by', ids)),
@@ -37,8 +37,6 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
     db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations').in('user_id', ids).in('periode', ['mois', 'annee']),
     db.from('niveaux_membres').select('user_id, nomme_leader').in('user_id', ids),
     db.from('club_remises').select('user_id, palier, remis_le, cadeau').in('user_id', ids),
-    // Cash d'avant la plateforme (janvier à avril 2026), repris du fichier Cash Collect : un total par mois
-    db.from('cash_avant_plateforme').select('user_id, role, fin_mois, cash').in('user_id', ids),
   ])
 
   const progres = membres.map((m): ProgresMembre => {
@@ -46,7 +44,6 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
     const ventes = ((closer ? cashC.data : cashS.data) ?? [] as any[])
       .filter((e: any) => (closer ? e.closed_by : e.set_by) === m.id)
       .map((e: any) => ({ date: e.entry_date as string, cash: Number(e.collected ?? 0) }))
-      .concat((avant ?? []).filter(a => a.user_id === m.id && a.role === m.role).map(a => ({ date: a.fin_mois as string, cash: Number(a.cash) })))
       .sort((a, b) => a.date.localeCompare(b.date))
     const stats = ((closer ? prem1.data : prem2.data) ?? [] as any[]).filter((e: any) => e.user_id === m.id).map((e: any) => e.entry_date as string)
     const debut = [ventes[0]?.date, stats.sort()[0]].filter(Boolean).sort()[0] ?? null
@@ -56,6 +53,7 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
     let cumul = 0
     const atteintLe = new Map<number, string>()
     for (const v of ventes) {
+      if (v.date < CLUB_DEPUIS) continue
       cumul += v.cash
       for (const p of CLUB) if (cumul >= p && !atteintLe.has(p)) atteintLe.set(p, v.date)
     }
@@ -107,7 +105,7 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
 
     const an = Number(aujourdhui.slice(0, 4))
     const cetteAnnee = evaluer(an, aujourdhui)
-    const anPasse = debut && debut < `${an}-01-01` ? evaluer(an - 1, `${an - 1}-12-31`).actuel : null
+    const anPasse = an - 1 >= Number(CLUB_DEPUIS.slice(0, 4)) && debut && debut < `${an}-01-01` ? evaluer(an - 1, `${an - 1}-12-31`).actuel : null
     const actuel = cetteAnnee.actuel
     const suivant = cfg.find(n => n.niveau > actuel.niveau)
     const prochain = suivant ? {

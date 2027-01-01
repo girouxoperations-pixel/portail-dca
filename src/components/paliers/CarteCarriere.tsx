@@ -74,7 +74,7 @@ export default function CarteCarriere({ p, toi = true }: { p: ProgresMembre; toi
       <div className="mt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-[16px] font-semibold text-gray-900">Club She Closes</h3>
-          <p className="text-[13px] text-gray-500"><b className="font-semibold text-gray-900">{argent(p.cumul)}</b> générés depuis {toi ? 'ton' : 'son'} arrivée</p>
+          <p className="text-[13px] text-gray-500"><b className="font-semibold text-gray-900">{argent(p.cumul)}</b> générés depuis le 1er janvier 2027</p>
         </div>
         {prochainP && (
           <div className="mt-3">

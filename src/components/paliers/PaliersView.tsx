@@ -152,7 +152,7 @@ export default function PaliersView({ voyage, progres, niveaux, peutModifier }: 
 
       <section>
         <h2 className="text-[26px] font-semibold tracking-tight text-gray-900">Niveaux et Club</h2>
-        <p className="mt-1 text-[14px] text-gray-500">Le niveau se regagne chaque année. Le Club compte tout le cash généré depuis son arrivée. Clique sur une carte pour voir le détail.</p>
+        <p className="mt-1 text-[14px] text-gray-500">Le niveau se regagne chaque année. Le Club compte le cash généré depuis le 1er janvier 2027. Clique sur une carte pour voir le détail.</p>
         {groupes.map(({ role, liste }) => {
           const p = liste.find(x => x.membre.id === ouverte)
           return (
