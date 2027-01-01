@@ -12,11 +12,12 @@ async function requireAdmin() {
   if (!p || p.role !== 'admin') throw new Error('Non autorisé')
 }
 
-export async function savePLMonth(year: number, month: number, data: object) {
+// segment 'front' -> table pl_months (front end), 'backend' -> table pl_months_backend
+export async function savePLMonth(year: number, month: number, data: object, segment: 'front' | 'backend' = 'front') {
   await requireAdmin()
   const id = `${year}-${String(month).padStart(2, '0')}`
   const db = createAdminClient()
-  const { error } = await db.from('pl_months')
+  const { error } = await db.from(segment === 'backend' ? 'pl_months_backend' : 'pl_months')
     .upsert({ id, year, month, data, updated_at: new Date().toISOString() })
   if (error) throw new Error(error.message)
   revalidatePath('/admin')
