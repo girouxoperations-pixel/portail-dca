@@ -60,7 +60,7 @@ interface Props {
   saisie?:    React.ReactNode   // carte « Ma journée » (Mon suivi)
   chiffres?:  React.ReactNode   // « Mes chiffres » : entonnoir, comparaisons, calendrier (Mon suivi)
   planJour?:  React.ReactNode   // « Mon plan » (Mon suivi)
-  carriere?:  React.ReactNode   // « Ma carrière » : niveau et Club (Mon suivi)
+  club?:  React.ReactNode   // Club She Closes (Mon suivi)
 }
 
 // ── Format ────────────────────────────────────────────────────────────
@@ -525,7 +525,7 @@ function SectionRecords({ records }: { records: RecordPerso[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, chiffres, planJour, carriere }: Props) {
+export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membres, choisie, blocs, kpi, apercu, ratios, reference, aujourdhui, base = '/objectifs', integre, saisie, chiffres, planJour, club }: Props) {
   const router = useRouter()
   const [edition, setEdition] = useState(false)
   const [maj, setMaj] = useState(() => new Date())
@@ -618,7 +618,7 @@ export default function ObjectifsView({ jeu, plan, objectifsJour, isAdmin, membr
               </div>
             </div>
             {kpi && <SectionKPI kpi={kpi} />}
-            {carriere}
+            {club}
             {jeu && <SectionTrophees trophees={jeu.trophees} />}
             {jeu && <SectionRecords records={jeu.records} />}
             {ratios && (

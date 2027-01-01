@@ -26,30 +26,6 @@ export async function marquerRemis(userId: string, palier: number, remis: boolea
   rafraichir()
 }
 
-/** Nomination au niveau Leader. */
-export async function nommerLeader(userId: string, oui: boolean) {
-  await gestion()
-  const { error } = await createAdminClient().from('niveaux_membres').upsert({ user_id: userId, nomme_leader: oui, maj: new Date().toISOString() }, { onConflict: 'user_id' })
-  if (error) throw new Error(error.message)
-  rafraichir()
-}
-
-/** Critères des niveaux. */
-export async function enregistrerNiveaux(lignes: { role: string; niveau: number; nom: string; anciennete_mois: number; cash_cumule: number; cash_moyen_3m: number; mois_atteints: number }[]) {
-  await gestion()
-  const propres = lignes
-    .filter(l => (l.role === 'closer' || l.role === 'setter') && l.niveau >= 1 && l.niveau <= 4)
-    .map(l => ({
-      role: l.role, niveau: l.niveau, nom: String(l.nom).trim().slice(0, 40) || 'Niveau',
-      anciennete_mois: 0, cash_cumule: Math.max(0, +l.cash_cumule || 0),
-      cash_moyen_3m: Math.max(0, +l.cash_moyen_3m || 0), mois_atteints: Math.min(12, Math.max(0, Math.round(+l.mois_atteints || 0))),
-      nomination: l.niveau === 4,
-    }))
-  const { error } = await createAdminClient().from('niveaux_vente').upsert(propres, { onConflict: 'role,niveau' })
-  if (error) throw new Error(error.message)
-  rafraichir()
-}
-
 /** Objectifs du voyage d'équipe. persos : null = à confirmer ; une fille absente suit l'objectif de son rôle. */
 export async function enregistrerVoyage(v: { objectif_closer: number; objectif_setter: number; objectif_equipe: number | null; persos: { user_id: string; objectif: number | null }[] }) {
   await gestion()

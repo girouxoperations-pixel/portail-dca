@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows } from '@/lib/supabase/fetchAll'
 import { todayQC } from '@/lib/dates'
 import {
-  fenetre, cibleDe, chargerDonnees, reelDe, joursKPI, resumeKPI,
+  fenetre, cibleDe, rowsMembre, chargerDonnees, reelDe, joursKPI, resumeKPI,
   type BlocObjectif, type ObjectifRow, type RoleVente, type Periode,
 } from '@/lib/objectifs'
 import { chargerVersements, chargerCashParDeal, planSemaine, type PlanSemaine } from '@/lib/planSemaine'
@@ -54,10 +54,12 @@ export async function chargerVueObjectifs({ userId, isAdmin, u, d }: { userId: s
 
   const [donnees, { data: objRows }] = await Promise.all([
     chargerDonnees(db, debut, fin, ids),
-    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations')
+    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations, updated_by')
       .in('user_id', ids).lte('debut', fin),
   ])
-  const rows = (objRows ?? []) as ObjectifRow[]
+  const toutes = (objRows ?? []) as ObjectifRow[]
+  // Dans Mon suivi, l'objectif de cash du mois est celui qu'elle a choisi elle-même
+  const rows = isAdmin ? toutes : rowsMembre(toutes, userId)
 
   const blocsDe = (m: Membre): BlocObjectif[] => fenetres.map(f => {
     const { cible, derive } = cibleDe(f, rows.filter(r => r.user_id === m.id))

@@ -1,4 +1,4 @@
-// Voyage d'équipe, paliers de carrière et Club She Closes (admins) : où en est chaque fille, et les trophées à remettre.
+// Voyage d'équipe et Club She Closes (admins) : où en est chaque fille, et les trophées à remettre.
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -24,6 +24,6 @@ export default async function PaliersPage() {
     .filter(p => { const r = [p.role, ...((p.roles ?? []) as string[])]; return !r.includes('admin') && (r.includes('closer') || r.includes('setter')) })
     .map(p => { const r = [p.role, ...((p.roles ?? []) as string[])]; return { id: p.id as string, nom: (p.full_name ?? '?') as string, role: (r.includes('setter') ? 'setter' : 'closer') as RoleVente } })
   const auj = todayQC()
-  const [{ progres, niveaux }, voyage] = await Promise.all([chargerPaliers(db, membres, auj), chargerVoyage(db, membres, auj)])
-  return <PaliersView voyage={voyage} progres={progres} niveaux={niveaux} peutModifier={roles.includes('admin')} />
+  const [{ progres }, voyage] = await Promise.all([chargerPaliers(db, membres, auj), chargerVoyage(db, membres, auj)])
+  return <PaliersView voyage={voyage} progres={progres} peutModifier={roles.includes('admin')} />
 }

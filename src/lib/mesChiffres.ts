@@ -5,7 +5,7 @@
 
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
-import { fenetre, cibleDe, type ObjectifRow, type RoleVente } from '@/lib/objectifs'
+import { fenetre, cibleDe, rowsMembre, type ObjectifRow, type RoleVente } from '@/lib/objectifs'
 
 type DB = ReturnType<typeof createAdminClient>
 const plus = (s: string, n: number) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
@@ -71,11 +71,11 @@ export async function chargerMesChiffres(db: DB, membre: { id: string; role: Rol
     allRows(db.from('cash_entries').select('entry_date, collected, close_type, notes, client_name, is_refunded').eq(col, membre.id).gte('entry_date', depuis)),
     allRows(db.from(table).select('*').in('user_id', ids).gte('entry_date', plus(aujourdhui, -90))),
     allRows(db.from('cash_entries').select('entry_date, collected, close_type, notes, client_name, is_refunded, ' + col).in(col, ids).gte('entry_date', plus(aujourdhui, -90))),
-    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations').eq('user_id', membre.id),
+    db.from('objectifs_vente').select('user_id, periode, debut, cash, ventes, rdv, paie, confirmations, updated_by').eq('user_id', membre.id),
   ])
   const act = (actR.data ?? []) as any[]
   const cash = ((cashR.data ?? []) as any[]).filter(e => !e.is_refunded)
-  const rows = (obj ?? []) as ObjectifRow[]
+  const rows = rowsMembre((obj ?? []) as ObjectifRow[], membre.id)
 
   const somme = (liste: any[], debut: string, fin: string, champ: string) => liste.filter(e => e.entry_date >= debut && e.entry_date <= fin).reduce((t, e) => t + Number(e[champ] ?? 0), 0)
   const nbVentes = (liste: any[], debut: string, fin: string) => liste.filter(e => e.entry_date >= debut && e.entry_date <= fin && estVente(e)).length
@@ -117,7 +117,11 @@ export async function chargerMesChiffres(db: DB, membre: { id: string; role: Rol
       { cle: 'presents', label: 'Présents', valeur: somme(act, b.debut, finVue, 'showed'), taux: tx('presence', 'Taux de présence') },
     ]
     let objectif = 0
-    if (p === 'trimestre') { for (let i = 0; i < 3; i++) { const m = new Date(b.debut + 'T00:00:00Z'); m.setUTCMonth(m.getUTCMonth() + i); objectif += cibleDe(fenetre('mois', m.toISOString().slice(0, 10), aujourdhui), rows).cible.cash } }
+    if (p === 'trimestre') {
+      // Seulement quand les 3 mois sont choisis : une somme partielle donnerait un objectif de trimestre trop bas
+      const mois = [0, 1, 2].map(i => { const m = new Date(b.debut + 'T00:00:00Z'); m.setUTCMonth(m.getUTCMonth() + i); return cibleDe(fenetre('mois', m.toISOString().slice(0, 10), aujourdhui), rows).cible.cash })
+      objectif = mois.every(c => c > 0) ? mois.reduce((t, c) => t + c, 0) : 0
+    }
     else objectif = cibleDe(fenetre(p, ref, aujourdhui), rows).cible.cash
     const libelle = p === 'semaine' ? `Semaine du ${Number(b.debut.slice(8, 10))} ${MOIS[Number(b.debut.slice(5, 7)) - 1]}`
       : p === 'mois' ? `${MOIS[Number(b.debut.slice(5, 7)) - 1]} ${b.debut.slice(0, 4)}`
