@@ -83,7 +83,8 @@ export default async function EquipePage({
       .lt('entry_date', '2027-01-01')),
   ])
 
-  const goalMap = new Map((goals ?? []).map(g => [g.user_id, g]))
+  // Une closer ou une setter reçoit seulement ses propres objectifs
+  const goalMap = new Map((goals ?? []).filter(g => isAdmin || g.user_id === user.id).map(g => [g.user_id, g]))
 
   // ── Q4 2026 bonus trimestriel ────────────────────────────────────────
   const CLOSER_PALIERS = [215_000, 270_000] as const
@@ -184,7 +185,7 @@ export default async function EquipePage({
         <div className="flex-1 min-w-0">
           <h1 className="text-lg font-bold text-gray-900">Équipe</h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Classement & objectifs du mois
+            {isAdmin ? 'Classement & objectifs du mois' : 'Classement du mois'}
           </p>
         </div>
 
@@ -240,7 +241,7 @@ export default async function EquipePage({
       </div>
 
       {/* ── Bonus Trimestriel Q3 2026 ─────────────────────────────────── */}
-      <section>
+      {isAdmin && <section>
         <div className="flex items-center gap-3 mb-4">
           <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Bonus Trimestriel — Q4 2026</h2>
           <span className="text-xs bg-amber-50 text-amber-600 ring-1 ring-amber-100 px-2 py-0.5 rounded-full font-medium">Oct – Déc</span>
@@ -358,7 +359,7 @@ export default async function EquipePage({
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* Closers */}
       {closerCards.length > 0 && (

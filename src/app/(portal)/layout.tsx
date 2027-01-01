@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import PortalHeader from '@/components/portal/PortalHeader'
 import SousOnglets from '@/components/portal/SousOnglets'
 import Recherche from '@/components/portal/Recherche'
+import BarreObjectifs from '@/components/portal/BarreObjectifs'
 import { estGestion } from '@/lib/navigation'
 
 /**
@@ -39,6 +40,9 @@ export default async function PortalLayout({
     redirect('/login')
   }
 
+  const roles = (profile.roles?.length ? profile.roles : [profile.role]) as string[]
+  const vendeuse = !estGestion([profile.role, ...roles]) && [profile.role, ...roles].some(r => r === 'closer' || r === 'setter')
+
   return (
     <div className="min-h-screen bg-[#f5f5f7]">
       {/* Barre latérale (bureau) ou barre du haut (mobile) */}
@@ -48,6 +52,7 @@ export default async function PortalLayout({
       {/* Contenu principal — décalé de la barre latérale (bureau) ou de la barre du haut (mobile) */}
       <main className="pt-14 lg:pt-0 lg:pl-60 min-h-screen">
         <SousOnglets roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} />
+        {vendeuse && <BarreObjectifs />}
         {children}
       </main>
     </div>

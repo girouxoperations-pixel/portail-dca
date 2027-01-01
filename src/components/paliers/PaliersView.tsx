@@ -7,18 +7,20 @@ import { Gift, ChevronDown, Crown, Settings2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { nomPalier, type ProgresMembre, type NiveauConfig } from '@/lib/paliersCommun'
 import { marquerRemis, nommerLeader, enregistrerNiveaux } from '@/app/(portal)/paliers/actions'
+import type { EtatVoyage } from '@/lib/voyageCommun'
 import CarteCarriere from './CarteCarriere'
+import VoyageHero from './VoyageHero'
 
 const argent = (n: number) => `${Math.round(n).toLocaleString('fr-CA')} $`
 const dateC = (s: string) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
 const carte = 'rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]'
-const prenom = (n: string) => n.split(' ')[0]
 const COULEUR = ['bg-gray-100 text-gray-600', 'bg-sky-50 text-sky-700', 'bg-violet-50 text-violet-700', 'bg-amber-50 text-amber-800']
 
 function ARemettre({ progres, peutModifier }: { progres: ProgresMembre[]; peutModifier: boolean }) {
   const router = useRouter()
   const [enCours, demarrer] = useTransition()
   const [cadeaux, setCadeaux] = useState<Record<string, string>>({})
+  const [tout, setTout] = useState(false)
   const liste = progres.flatMap(p => p.aRemettre.map(palier => ({ p, palier, quand: p.club.find(c => c.palier === palier)?.atteintLe ?? '' })))
     .sort((a, b) => b.quand.localeCompare(a.quand))
   if (!liste.length) return null
@@ -27,7 +29,7 @@ function ARemettre({ progres, peutModifier }: { progres: ProgresMembre[]; peutMo
       <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-tight text-gray-900"><Gift className="h-5 w-5 text-amber-600" /> Trophées à remettre</h2>
       <p className="mb-5 text-[13px] text-gray-500">Paliers du Club atteints dont le trophée et le cadeau n&apos;ont pas encore été remis.</p>
       <div className="divide-y divide-gray-100">
-        {liste.map(({ p, palier, quand }) => {
+        {(tout ? liste : liste.slice(0, 3)).map(({ p, palier, quand }) => {
           const cle = `${p.membre.id}-${palier}`
           return (
             <div key={cle} className="flex flex-wrap items-center gap-3 py-3">
@@ -46,7 +48,43 @@ function ARemettre({ progres, peutModifier }: { progres: ProgresMembre[]; peutMo
           )
         })}
       </div>
+      {liste.length > 3 && <button onClick={() => setTout(!tout)} className="mt-3 text-[13.5px] font-medium text-violet-700">{tout ? 'Voir moins' : `Voir les ${liste.length} trophées`}</button>}
     </section>
+  )
+}
+
+function CarteNiveau({ p, ouvert, ouvrir }: { p: ProgresMembre; ouvert: boolean; ouvrir: () => void }) {
+  const cash = p.prochain?.criteres.find(c => c.format === 'argent')
+  const part = cash?.requis ? Math.min(1, cash.actuel / cash.requis) : 1
+  const faits = p.prochain?.criteres.filter(c => c.ok).length ?? 0
+  return (
+    <button onClick={ouvrir} aria-expanded={ouvert} className={cn(carte, 'flex flex-col p-6 text-left transition hover:shadow-md', ouvert && 'ring-2 ring-violet-600')}>
+      <span className="flex w-full items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block truncate text-[17px] font-semibold text-gray-900">{p.membre.nom}</span>
+          <span className="block text-[13px] text-gray-500">{p.membre.role === 'closer' ? 'Closer' : 'Setter'}{p.niveauAnPasse ? `, ${p.niveauAnPasse.nom} en ${p.annee - 1}` : ''}</span>
+        </span>
+        <span className={cn('shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold', COULEUR[p.niveau.niveau - 1])}>{p.niveau.nom}</span>
+      </span>
+      <span className="mt-5 grid w-full grid-cols-4 gap-1.5" aria-hidden>
+        {[1, 2, 3, 4].map(n => <span key={n} className="h-2 overflow-hidden rounded-full bg-gray-100">
+          <span className="block h-full rounded-full bg-violet-600" style={{ width: n <= p.niveau.niveau ? '100%' : n === p.prochain?.niveau ? `${part * 100}%` : 0 }} />
+        </span>)}
+      </span>
+      <span className="mt-3 text-[13.5px] text-gray-600">
+        {!p.prochain ? 'Niveau le plus haut atteint'
+          : p.prochain.eligible ? <b className="font-semibold text-emerald-700">{p.prochain.nomination ? 'Éligible à Leader' : `Prête pour ${p.prochain.nom}`}</b>
+          : cash && !cash.ok ? <>Encore <b className="font-semibold tabular-nums text-gray-900">{argent(cash.requis - cash.actuel)}</b> cette année pour {p.prochain.nom}</>
+          : `${faits} critères sur ${p.prochain.criteres.length} remplis pour ${p.prochain.nom}`}
+      </span>
+      <span className="mt-5 flex w-full items-end justify-between gap-3 border-t border-gray-100 pt-4">
+        <span>
+          <span className="block text-[20px] font-semibold tracking-tight tabular-nums text-gray-900">{argent(p.cumul)}</span>
+          <span className="block text-[12.5px] text-gray-500">{p.prochainPalier ? `Encore ${argent(p.prochainPalier.reste)} pour le Club ${nomPalier(p.prochainPalier.palier)}` : 'Tous les Clubs atteints'}</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-gray-400 transition', ouvert && 'rotate-180')} />
+      </span>
+    </button>
   )
 }
 
@@ -100,69 +138,54 @@ function Criteres({ niveaux }: { niveaux: NiveauConfig[] }) {
   )
 }
 
-export default function PaliersView({ progres, niveaux, peutModifier }: { progres: ProgresMembre[]; niveaux: NiveauConfig[]; peutModifier: boolean }) {
+export default function PaliersView({ voyage, progres, niveaux, peutModifier }: { voyage: EtatVoyage; progres: ProgresMembre[]; niveaux: NiveauConfig[]; peutModifier: boolean }) {
   const router = useRouter()
   const [enCours, demarrer] = useTransition()
   const [ouverte, setOuverte] = useState<string | null>(null)
   const groupes = (['closer', 'setter'] as const).map(role => ({ role, liste: progres.filter(p => p.membre.role === role).sort((a, b) => b.niveau.niveau - a.niveau.niveau || b.cumul - a.cumul) }))
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8 sm:py-12">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-gray-900">Paliers</h1>
-        <p className="text-[14px] text-gray-500">Le niveau de l&apos;année de chaque fille (il se regagne chaque année), ce qu&apos;il lui manque pour monter, et le Club du cash généré depuis son arrivée.</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-10 px-5 py-8 sm:px-8 sm:py-12">
+      <h1 className="text-[32px] font-semibold tracking-tight text-gray-900">Paliers</h1>
+
+      <VoyageHero v={voyage} peutModifier={peutModifier} />
+
+      <section>
+        <h2 className="text-[26px] font-semibold tracking-tight text-gray-900">Niveaux et Club</h2>
+        <p className="mt-1 text-[14px] text-gray-500">Le niveau se regagne chaque année. Le Club compte le cash généré depuis le 1er janvier 2027. Clique sur une carte pour voir le détail.</p>
+        {groupes.map(({ role, liste }) => {
+          const p = liste.find(x => x.membre.id === ouverte)
+          return (
+            <div key={role} className="mt-7">
+              <h3 className="mb-3 text-[17px] font-semibold text-gray-900">{role === 'closer' ? 'Closers' : 'Setters'}</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {liste.map(x => <CarteNiveau key={x.membre.id} p={x} ouvert={ouverte === x.membre.id} ouvrir={() => setOuverte(ouverte === x.membre.id ? null : x.membre.id)} />)}
+              </div>
+              {p && (
+                <div className="mt-4 space-y-3">
+                  <p className="text-[17px] font-semibold text-gray-900">{p.membre.nom}</p>
+                  <CarteCarriere p={p} toi={false} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    {peutModifier && (
+                      <button disabled={enCours} onClick={() => demarrer(async () => { await nommerLeader(p.membre.id, !p.nommeLeader); router.refresh() })}
+                        className={cn('flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50', p.nommeLeader ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-gray-900 text-white')}>
+                        <Crown className="h-3.5 w-3.5" /> {p.nommeLeader ? 'Retirer la nomination Leader' : 'Nommer Leader'}
+                      </button>
+                    )}
+                    {peutModifier && p.club.filter(c => c.remis).map(c => (
+                      <button key={c.palier} disabled={enCours} onClick={() => demarrer(async () => { await marquerRemis(p.membre.id, c.palier, false); router.refresh() })}
+                        className="rounded-full bg-gray-50 px-3 py-1.5 text-[12px] text-gray-500 ring-1 ring-black/[0.06]">Annuler la remise du Club {nomPalier(c.palier)}</button>
+                    ))}
+                    <Link href={`/${p.membre.role}?u=${p.membre.id}`} className="text-[13px] font-medium text-violet-700">Voir son Mon suivi →</Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </section>
 
       <ARemettre progres={progres} peutModifier={peutModifier} />
-
-      {groupes.map(({ role, liste }) => (
-        <section key={role} className={cn(carte, 'p-6 sm:p-8')}>
-          <h2 className="mb-4 text-[22px] font-semibold tracking-tight text-gray-900">{role === 'closer' ? 'Closers' : 'Setters'}</h2>
-          <div className="divide-y divide-gray-100">
-            {liste.map(p => {
-              const ouvert = ouverte === p.membre.id
-              const manque = p.prochain?.criteres.filter(c => !c.ok) ?? []
-              return (
-                <div key={p.membre.id} className="py-3">
-                  <button onClick={() => setOuverte(ouvert ? null : p.membre.id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-left">
-                    <span className="w-40 text-[15px] font-semibold text-gray-900">{p.membre.nom}</span>
-                    <span className={cn('rounded-full px-2.5 py-0.5 text-[12px] font-semibold', COULEUR[p.niveau.niveau - 1])}>{p.niveau.nom}</span>
-                    <span className="w-32 text-[13.5px] tabular-nums text-gray-700">{argent(p.cumul)}</span>
-                    <span className="min-w-[160px] flex-1">
-                      {p.prochainPalier && <>
-                        <span className="block h-1.5 rounded-full bg-gray-100"><span className="block h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" style={{ width: `${Math.max(2, p.prochainPalier.progres * 100)}%` }} /></span>
-                        <span className="mt-1 block text-[12px] text-gray-500">{argent(p.prochainPalier.reste)} avant le Club {nomPalier(p.prochainPalier.palier)}</span>
-                      </>}
-                    </span>
-                    <span className="w-56 text-[12.5px] text-gray-500">
-                      {p.prochain ? (p.prochain.eligible ? <b className="font-semibold text-emerald-700">{p.prochain.nomination ? 'Éligible à Leader' : `Prête pour ${p.prochain.nom}`}</b> : `${p.prochain.nom} : ${manque.map(c => c.label.split(' (')[0].toLowerCase()).join(', ')}`) : 'Niveau maximum'}
-                    </span>
-                    <ChevronDown className={cn('h-4 w-4 text-gray-400 transition', ouvert && 'rotate-180')} />
-                  </button>
-                  {ouvert && (
-                    <div className="mt-4 space-y-3">
-                      <CarteCarriere p={p} toi={false} />
-                      <div className="flex flex-wrap items-center gap-3">
-                        {peutModifier && (
-                          <button disabled={enCours} onClick={() => demarrer(async () => { await nommerLeader(p.membre.id, !p.nommeLeader); router.refresh() })}
-                            className={cn('flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50', p.nommeLeader ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-gray-900 text-white')}>
-                            <Crown className="h-3.5 w-3.5" /> {p.nommeLeader ? 'Retirer la nomination Leader' : 'Nommer Leader'}
-                          </button>
-                        )}
-                        {peutModifier && p.club.filter(c => c.remis).map(c => (
-                          <button key={c.palier} disabled={enCours} onClick={() => demarrer(async () => { await marquerRemis(p.membre.id, c.palier, false); router.refresh() })}
-                            className="rounded-full bg-gray-50 px-3 py-1.5 text-[12px] text-gray-500 ring-1 ring-black/[0.06]">Annuler la remise du Club {nomPalier(c.palier)}</button>
-                        ))}
-                        <Link href={`/${p.membre.role}?u=${p.membre.id}`} className="text-[13px] font-medium text-violet-700">Voir son Mon suivi →</Link>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      ))}
 
       {peutModifier && <Criteres niveaux={niveaux} />}
     </div>

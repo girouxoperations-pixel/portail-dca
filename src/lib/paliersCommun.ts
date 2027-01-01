@@ -4,6 +4,9 @@ import type { RoleVente } from '@/lib/objectifs'
 /** Paliers du Club : 100 k, 500 k, 1 M, puis aux 500 k jusqu'à 5 M. */
 export const CLUB: number[] = [100_000, 500_000, ...Array.from({ length: 9 }, (_, i) => 1_000_000 + i * 500_000)]
 
+/** Le Club et l'historique des niveaux commencent ici : les données de 2026 sont incomplètes (rien avant mai). */
+export const CLUB_DEPUIS = '2027-01-01'
+
 export interface NiveauConfig {
   role: RoleVente; niveau: number; nom: string
   anciennete_mois: number; cash_cumule: number; cash_moyen_3m: number; mois_atteints: number; nomination: boolean

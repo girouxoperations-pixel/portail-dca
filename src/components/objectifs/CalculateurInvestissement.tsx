@@ -122,7 +122,7 @@ export default function CalculateurInvestissement({ plan, peutModifier, paieMois
   const a = survol !== null ? res.parAnnee[survol] : null
 
   return (
-    <section className="rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+    <section id="investissement" className="scroll-mt-36 lg:scroll-mt-24 rounded-[22px] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">Fais travailler ton argent</h2>

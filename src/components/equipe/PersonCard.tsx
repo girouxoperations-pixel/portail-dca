@@ -60,9 +60,9 @@ function PctBadge({ value, goal }: { value: number; goal: number }) {
 }
 
 function ProgressBar({
-  value, goal, label, format,
+  value, goal, label, format, montrerVide,
 }: {
-  value: number; goal: number; label: string; format: (n: number) => string
+  value: number; goal: number; label: string; format: (n: number) => string; montrerVide: boolean
 }) {
   const p       = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0
   const barColor = p >= 80 ? 'bg-emerald-500' : p >= 50 ? 'bg-amber-400' : 'bg-red-400'
@@ -86,7 +86,7 @@ function ProgressBar({
         />
       </div>
       <p className="text-xs text-gray-400">
-        {goal > 0 ? `Objectif : ${format(goal)}` : <span className="italic">Pas d&apos;objectif fixé</span>}
+        {goal > 0 ? `Objectif : ${format(goal)}` : montrerVide && <span className="italic">Pas d&apos;objectif fixé</span>}
       </p>
     </div>
   )
@@ -382,8 +382,8 @@ export default function PersonCard({
             </div>
           ) : (
             <>
-              <ProgressBar value={actualCash}   goal={targetCash}   label="Cash collecté" format={dollar} />
-              <ProgressBar value={actualCloses} goal={targetCloses} label="Closes"         format={n => String(n)} />
+              <ProgressBar value={actualCash}   goal={targetCash}   label="Cash collecté" format={dollar} montrerVide={isAdmin} />
+              <ProgressBar value={actualCloses} goal={targetCloses} label="Closes"         format={n => String(n)} montrerVide={isAdmin} />
               {projectedCash !== null && projectedCash > 0 && (
                 <div className="mt-1 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
@@ -429,9 +429,9 @@ export default function PersonCard({
             </div>
           ) : (
             <>
-              <ProgressBar value={actualCash}  goal={targetCash}  label="Cash collecté"    format={dollar} />
-              <ProgressBar value={actualRdv}   goal={targetRdv}   label="Deals settés"     format={n => String(n)} />
-              <ProgressBar value={actualCalls} goal={targetCalls} label="Appels tentatives" format={n => String(n)} />
+              <ProgressBar value={actualCash}  goal={targetCash}  label="Cash collecté"    format={dollar} montrerVide={isAdmin} />
+              <ProgressBar value={actualRdv}   goal={targetRdv}   label="Deals settés"     format={n => String(n)} montrerVide={isAdmin} />
+              <ProgressBar value={actualCalls} goal={targetCalls} label="Appels tentatives" format={n => String(n)} montrerVide={isAdmin} />
               {projectedCash !== null && projectedCash > 0 && (
                 <div className="mt-1 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">

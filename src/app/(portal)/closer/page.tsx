@@ -6,6 +6,8 @@ import CloserView from '@/components/closer/CloserView'
 import { dateQC } from '@/lib/dates'
 import { allRows } from '@/lib/supabase/fetchAll'
 import TableauDeBordMembre from '@/components/objectifs/TableauDeBordMembre'
+import MonVoyage from '@/components/paliers/MonVoyage'
+import MonArgent from '@/components/paliers/MonArgent'
 import ApercuMembres from '@/components/objectifs/ApercuMembres'
 import SanteDepartement from '@/components/departement/SanteDepartement'
 
@@ -109,6 +111,8 @@ export default async function CloserPage({ searchParams }: { searchParams: Promi
   return (
     <>
     {apercu && <ApercuMembres base="/closer" membres={listeClosers ?? []} actif={apercu} />}
+    <MonVoyage userId={cibleId} nom={prenomCible} role="closer" />
+    <MonArgent userId={cibleId} nom={prenomCible} role="closer" />
     <CloserView
         tableauDeBord={<TableauDeBordMembre userId={cibleId} role="closer" d={params.d} />}
       entrees={entrees ?? []}

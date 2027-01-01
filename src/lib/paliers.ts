@@ -1,6 +1,6 @@
 // Paliers de carrière (Recrue → Confirmée → Senior → Leader) et Club du cash généré (100 k → 5 M).
 // Le cash compté est le cash collecté (hors taxes, ventes non remboursées) des ventes où la fille est
-// closer (closers) ou setter (setters), récurrents compris, depuis son arrivée.
+// closer (closers) ou setter (setters), récurrents compris. Le Club compte à partir du 1er janvier 2027.
 
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
@@ -8,7 +8,7 @@ import { fenetre, cibleDe, type ObjectifRow, type RoleVente } from '@/lib/object
 
 type DB = ReturnType<typeof createAdminClient>
 
-import { CLUB, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
+import { CLUB, CLUB_DEPUIS, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
 export { CLUB, nomPalier, type NiveauConfig, type Critere, type PalierClub, type ProgresMembre } from '@/lib/paliersCommun'
 
 const d = (s: string) => new Date(s + 'T00:00:00Z')
@@ -53,6 +53,7 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
     let cumul = 0
     const atteintLe = new Map<number, string>()
     for (const v of ventes) {
+      if (v.date < CLUB_DEPUIS) continue
       cumul += v.cash
       for (const p of CLUB) if (cumul >= p && !atteintLe.has(p)) atteintLe.set(p, v.date)
     }
@@ -104,7 +105,7 @@ export async function chargerPaliers(db: DB, membres: { id: string; nom: string;
 
     const an = Number(aujourdhui.slice(0, 4))
     const cetteAnnee = evaluer(an, aujourdhui)
-    const anPasse = debut && debut < `${an}-01-01` ? evaluer(an - 1, `${an - 1}-12-31`).actuel : null
+    const anPasse = an - 1 >= Number(CLUB_DEPUIS.slice(0, 4)) && debut && debut < `${an}-01-01` ? evaluer(an - 1, `${an - 1}-12-31`).actuel : null
     const actuel = cetteAnnee.actuel
     const suivant = cfg.find(n => n.niveau > actuel.niveau)
     const prochain = suivant ? {
