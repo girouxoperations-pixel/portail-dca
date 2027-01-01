@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo } from 'react'
+import { useState, useTransition, useMemo, useEffect } from 'react'
 import { Plus, Trash2, Check, ChevronLeft, ChevronRight, AlertCircle, X, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { savePLMonth } from './actions'
@@ -35,35 +35,35 @@ export type PLMonthRecord = {
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
-const MOIS = [
+export const MOIS = [
   'Janvier','Février','Mars','Avril','Mai','Juin',
   'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
 ]
 
-function fmt(n: number) {
+export function fmt(n: number) {
   return new Intl.NumberFormat('fr-CA', {
     style: 'currency', currency: 'CAD', minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(n)
 }
 
-function pct(n: number) { return `${(n * 100).toFixed(1)} %` }
+export function pct(n: number) { return `${(n * 100).toFixed(1)} %` }
 function uid() { return Math.random().toString(36).slice(2, 8) }
 
-const EMPTY_DATA = (): PLData => ({
+const DEPENSES_DEFAUT: Record<'front' | 'backend', string[]> = {
+  front:   ['Ads Spend', 'Brice', 'CRM', 'Frais TD'],
+  backend: ['ElevenLabs', 'Logiciels IA', 'Frais TD'],
+}
+
+const EMPTY_DATA = (segment: 'front' | 'backend' = 'front'): PLData => ({
   revenu: 0, cashCollect: 0,
-  depenses: [
-    { id: uid(), label: 'Ads Spend', ht: 0, ttc: 0 },
-    { id: uid(), label: 'Brice',     ht: 0, ttc: 0 },
-    { id: uid(), label: 'CRM',       ht: 0, ttc: 0 },
-    { id: uid(), label: 'Frais TD',  ht: 0, ttc: 0 },
-  ],
+  depenses: DEPENSES_DEFAUT[segment].map(label => ({ id: uid(), label, ht: 0, ttc: 0 })),
   payeEquipe: [],
   impotPercent: 0, rosaDepensePerso: 0, samDepensePerso: 0,
   rosaPercent: 0.60, samPercent: 0.40, notes: '',
   refundsFromPrevMonths: [],
 })
 
-function compute(d: PLData) {
+export function compute(d: PLData) {
   const depHT   = d.depenses.reduce((s, x) => s + (Number(x.ht)      || 0), 0)
   const depTTC  = d.depenses.reduce((s, x) => s + (Number(x.ttc)     || 0), 0)
   const paye    = d.payeEquipe.reduce((s, x) => s + (Number(x.amount) || 0), 0)
@@ -685,8 +685,14 @@ function MonthDetail({ data, onChange }: {
 
 // ── Main ──────────────────────────────────────────────────────────────
 
-export default function PLView({ initialMonths }: { initialMonths: PLMonthRecord[] }) {
+export default function PLView({ initialMonths, segment = 'front', onMonthsChange }: {
+  initialMonths:   PLMonthRecord[]
+  segment?:        'front' | 'backend'
+  onMonthsChange?: (months: PLMonthRecord[]) => void
+}) {
   const [months,    setMonths]    = useState<PLMonthRecord[]>(initialMonths)
+  // Garde le parent (vue Total business) à jour avec ce qui est saisi ici
+  useEffect(() => { onMonthsChange?.(months) }, [months, onMonthsChange])
   const [currentId, setCurrentId] = useState<string>(() =>
     initialMonths.length > 0 ? initialMonths[initialMonths.length - 1].id : ''
   )
@@ -712,18 +718,19 @@ export default function PLView({ initialMonths }: { initialMonths: PLMonthRecord
 
   function addMonth() {
     const last      = sorted[sorted.length - 1]
-    const nextMonth = last ? (last.month === 12 ? 1 : last.month + 1) : 7
-    const nextYear  = last ? (last.month === 12 ? last.year + 1 : last.year) : 2026
+    const now       = new Date()
+    const nextMonth = last ? (last.month === 12 ? 1 : last.month + 1) : now.getMonth() + 1
+    const nextYear  = last ? (last.month === 12 ? last.year + 1 : last.year) : now.getFullYear()
     const id        = `${nextYear}-${String(nextMonth).padStart(2, '0')}`
     if (months.some(m => m.id === id)) { setCurrentId(id); return }
-    setMonths(ms => [...ms, { id, year: nextYear, month: nextMonth, data: EMPTY_DATA() }])
+    setMonths(ms => [...ms, { id, year: nextYear, month: nextMonth, data: EMPTY_DATA(segment) }])
     setCurrentId(id)
   }
 
   function handleSave() {
     if (!current) return
     startT(async () => {
-      await savePLMonth(current.year, current.month, current.data)
+      await savePLMonth(current.year, current.month, current.data, segment)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     })

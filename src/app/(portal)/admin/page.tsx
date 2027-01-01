@@ -63,6 +63,7 @@ export default async function AdminPage() {
     { data: orgChart },
     { data: plMonths },
     { data: refundEntries },
+    { data: plMonthsBackend },
   ] = await Promise.all([
     db.from('profiles')
       .select('id, full_name, email, role, roles, avatar_url, created_at')
@@ -74,6 +75,7 @@ export default async function AdminPage() {
       .select('entry_date, is_refunded, refunded_at')
       .neq('close_type', 'recurring')
       .not('notes', 'ilike', 'Récurrent%')),
+    db.from('pl_months_backend').select('id, year, month, data').order('year').order('month'),
   ])
 
   const refundStats = buildRefundStats(refundEntries ?? [])
@@ -86,6 +88,7 @@ export default async function AdminPage() {
       isOwner={isOwner}
       orgChartData={orgChart?.data ?? DEFAULT_TREE}
       plMonths={plMonths ?? []}
+      plMonthsBackend={plMonthsBackend ?? []}
       refundStats={refundStats}
     />
   )

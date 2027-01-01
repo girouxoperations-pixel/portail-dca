@@ -11,7 +11,8 @@ import {
 } from '@/app/(portal)/admin/actions'
 import { PALIERS, dollar, getPalier } from '@/lib/constants'
 import OrgChartView                     from '@/app/(portal)/admin/organigramme/OrgChartView'
-import PLView,       { type PLMonthRecord } from '@/app/(portal)/admin/pl/PLView'
+import { type PLMonthRecord } from '@/app/(portal)/admin/pl/PLView'
+import PLSection from '@/app/(portal)/admin/pl/PLSection'
 import RefundStatsView from '@/components/admin/RefundStats'
 
 // ── Types ────────────────────────────────────────────────────────────
@@ -430,6 +431,7 @@ export default function AdminView({
   isOwner = false,
   orgChartData,
   plMonths,
+  plMonthsBackend,
   refundStats,
 }: {
   membres:       Membre[]
@@ -438,6 +440,7 @@ export default function AdminView({
   isOwner?:      boolean
   orgChartData:  unknown
   plMonths:      PLMonthRecord[]
+  plMonthsBackend: PLMonthRecord[]
   refundStats:   RefundStats
 }) {
   const [activeTab,   setActiveTab]   = useState<Tab>('membres')
@@ -621,7 +624,7 @@ export default function AdminView({
 
       {/* ── TAB : P&L ──────────────────────────────────────────────────── */}
       {activeTab === 'pl' && (
-        <PLView initialMonths={plMonths} />
+        <PLSection frontMonths={plMonths} backendMonths={plMonthsBackend} />
       )}
 
       {/* ── TAB : REMBOURSEMENTS ───────────────────────────────────────── */}
