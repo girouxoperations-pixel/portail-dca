@@ -8,7 +8,9 @@ import {
   LayoutList, LayoutGrid, Upload, AlertTriangle,
 } from 'lucide-react'
 import ImportRecurrentsModal from '@/components/recurrents/ImportRecurrentsModal'
-import { BoutonPerdu, NotePerdu } from '@/components/recurrents/Perdu'
+import { BoutonPerdu } from '@/components/recurrents/Perdu'
+import TableauPerdus from '@/components/recurrents/TableauPerdus'
+import type { SuiviPerdu } from '@/lib/perdus'
 import { cn }          from '@/lib/utils'
 import { dollar, MOIS_FR, formatDate } from '@/lib/constants'
 import Badge           from '@/components/ui/Badge'
@@ -68,6 +70,7 @@ const jamaisRecu = (d: Deal) => d.recurring_occurrences.filter(o => !o.recu).red
 
 interface Props {
   deals:         Deal[]
+  suiviPerdus:   Record<string, SuiviPerdu>
   profiles:      Profile[]
   isAdmin:       boolean
   initialFiltre?: string
@@ -1116,7 +1119,7 @@ function toValidFiltre(s: string | undefined): Filtre {
   return 'retard'
 }
 
-export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre }: Props) {
+export default function RecurrentsView({ deals, suiviPerdus, profiles, isAdmin, initialFiltre }: Props) {
   const now = new Date()
   const [mois,  setMois]     = useState(now.getMonth() + 1)
   const [annee, setAnnee]    = useState(now.getFullYear())
@@ -1249,7 +1252,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
   }, [deals])
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className={cn('p-6 mx-auto space-y-6', filtre === 'perdus' ? 'max-w-7xl' : 'max-w-5xl')}>
 
       <PageHeader
         titre="Versements"
@@ -1392,67 +1395,16 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
 
       {/* ── Vue filtrée : Perdus ── */}
       {filtre === 'perdus' && (
-        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between gap-4">
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">
-                Perdus — {perdusDeals.length} entente{perdusDeals.length !== 1 ? 's' : ''}
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">Versements qu&apos;on ne collectera pas. Ils ne comptent plus dans les retards ni les montants à recevoir.</p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-sm font-bold tabular-nums text-gray-900">{dollar(perdusDeals.reduce((s, d) => s + jamaisRecu(d), 0))}</p>
-              <p className="text-xs text-gray-500">jamais reçus, avant taxes</p>
-            </div>
-          </div>
-          {perdusDeals.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm text-gray-400">{search ? 'Aucun récurrent perdu pour cette recherche' : 'Aucun récurrent perdu'}</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide whitespace-nowrap">
-                    <th className="px-4 py-2.5 text-left">Cliente · Closer</th>
-                    <th className="px-4 py-2.5 text-left">Note</th>
-                    <th className="px-4 py-2.5 text-left">Perdu le</th>
-                    <th className="px-4 py-2.5 text-right">Versements reçus</th>
-                    <th className="px-4 py-2.5 text-right">Jamais reçu</th>
-                    <th className="px-4 py-2.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.05]">
-                  {perdusDeals.map(d => (
-                    <tr key={d.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
-                        <Link href={`/recurrents/${d.id}`} className="font-medium text-gray-900 hover:text-violet-600 transition-colors">{d.client_name}</Link>
-                        <div className="text-xs text-gray-500 mt-0.5">{d.closer_id ? profileMap.get(d.closer_id) ?? 'Ancienne closer' : '—'}</div>
-                      </td>
-                      <td className="px-4 py-3 min-w-[220px] max-w-[320px]"><NotePerdu dealId={d.id} cliente={d.client_name} note={d.notes} /></td>
-                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                        {d.annule_le ? new Date(d.annule_le).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Toronto' }) : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-gray-600 whitespace-nowrap">{dollar(payePerdu(d))}</td>
-                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">{dollar(jamaisRecu(d))}</td>
-                      <td className="px-4 py-3 text-right">
-                        {isAdmin && (
-                          <button
-                            onClick={() => { if (confirm(`Remettre l'entente de ${d.client_name} dans les récurrents actifs ?`)) startTransition(async () => { await reactiverDeal(d.id) }) }}
-                            disabled={pending}
-                            className="text-xs px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium transition-colors disabled:opacity-40"
-                          >
-                            Réactiver
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <TableauPerdus
+          recherche={!!search.trim()}
+          peutModifier={isAdmin}
+          lignes={perdusDeals.map(d => ({
+            id: d.id, cliente: d.client_name, note: d.notes, perduLe: d.annule_le,
+            closer: d.closer_id ? profileMap.get(d.closer_id) ?? 'Ancienne closer' : 'Sans closer',
+            versements: payePerdu(d), jamaisRecu: jamaisRecu(d),
+            ...(suiviPerdus[d.id] ?? { paye: null, reste: null, acces: 'inconnu' as const, derniereVisite: null }),
+          }))}
+        />
       )}
 
       {/* ── Vue filtrée : Aujourd'hui ── */}
