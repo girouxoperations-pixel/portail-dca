@@ -7,6 +7,7 @@ import { Search, Check, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { relanceeRecemment, type ClienteRisque, type Niveau } from '@/lib/risque'
 import { noterRelance, annulerRelance } from '@/app/(portal)/a-risque/actions'
+import TextoPret from '@/components/ui/TextoPret'
 
 const carte = 'rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]'
 const PASTILLE: Record<Niveau, string> = { rouge: 'bg-[#ff3b30]', orange: 'bg-[#ff9500]', jaune: 'bg-[#ffcc00]', ok: 'bg-[#34c759]' }
@@ -68,6 +69,9 @@ function Ligne({ c }: { c: ClienteRisque }) {
             <button disabled={enCours} onClick={() => agir(() => noterRelance(c.id, note))} className="h-9 rounded-full bg-gray-900 px-4 text-[13px] font-medium text-white disabled:opacity-50">Enregistrer</button>
             <button onClick={() => setOuvert(false)} className="h-9 rounded-full px-3 text-[13px] text-gray-500 hover:bg-gray-100">Annuler</button>
           </div>
+        )}
+        {!recente && c.niveau !== 'ok' && (
+          <div className="mt-2"><TextoPret raison={c.raisons[0]?.texte} nomCliente={c.nom} nomCsm={c.csmNom} contactId={c.contactGhl} telephone={c.telephone} /></div>
         )}
         {erreur && <p className="mt-1 text-[12px] text-red-600">{erreur}</p>}
       </div>
