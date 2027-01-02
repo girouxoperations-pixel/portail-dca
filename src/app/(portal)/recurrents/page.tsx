@@ -3,6 +3,7 @@ import { createClient }    from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import RecurrentsView      from '@/components/recurrents/RecurrentsView'
 import { allRows } from '@/lib/supabase/fetchAll'
+import { chargerPerdus } from '@/lib/perdus'
 
 export default async function RecurrentsPage({
   searchParams,
@@ -42,9 +43,14 @@ export default async function RecurrentsPage({
     ).sort((a, b) => a.date_attendue.localeCompare(b.date_attendue)),
   }))
 
+  // Les autres onglets doivent s'afficher même si ces chiffres sont indisponibles
+  const suiviPerdus = await chargerPerdus(db, (deals ?? []).filter(d => !d.actif && d.raison_annulation === '__PERDU__'))
+    .catch(e => { console.error('chargerPerdus', e); return {} })
+
   return (
     <RecurrentsView
       deals={dealsNorm}
+      suiviPerdus={suiviPerdus}
       profiles={profiles ?? []}
       isAdmin={role === 'admin' || role === 'csm' || role === 'head_csm'}
       initialFiltre={filtre ?? 'retard'}
