@@ -103,7 +103,7 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   const bilan = pire === 'bon' ? 'La journée va bien' : pire === 'moyen' ? `À surveiller : ${quoi}` : pire === 'retard' ? `Journée faible : ${quoi}` : 'Journée calme'
 
   const petits: [string, string, string?][] = [
-    ['Valeur vendue', argent(a.deals.reduce((t, d) => t + d.valeur, 0))],
+    ['Cash collecté des ventes', argent(a.deals.reduce((t, d) => t + d.paye, 0))],
     ['Appels des setters', tot('appels').toLocaleString('fr-CA'), `${tot('contacts')} contact${s(tot('contacts'))}`],
     ...(a.jourWebi ? [['Confirmations webinaire', String(tot('confirmations'))] as [string, string]] : []),
     ['Absentes', String(absentes), a.annules ? `${a.annules} annulé${s(a.annules)}` : undefined],
