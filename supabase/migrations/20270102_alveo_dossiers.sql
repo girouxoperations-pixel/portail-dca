@@ -90,3 +90,31 @@ begin
   return jsonb_build_object('ok', true, 'dossier', v_dos.id, 'nouveau', v_nouveau, 'deal_trouve', v_deal is not null);
 end $$;
 revoke all on function public.enregistrer_defaut_alveo(text, numeric, text, boolean, text) from public, anon, authenticated;
+
+-- ── Ajout : étape « En discussion » (l'élève a répondu) ─────────────
+alter table public.alveo_dossiers drop constraint if exists alveo_dossiers_etape_check;
+alter table public.alveo_dossiers add constraint alveo_dossiers_etape_check
+  check (etape in ('avisee','relancee','discussion','entente','regle','suspendu','collection','ferme'));
+alter table public.alveo_dossiers add column if not exists repondu_le timestamptz;
+alter table public.alveo_dossier_evenements drop constraint if exists alveo_dossier_evenements_type_check;
+alter table public.alveo_dossier_evenements add constraint alveo_dossier_evenements_type_check
+  check (type in ('defaut','courriel','relance','repondu','entente','regle','suspendu','collection','ferme','reouvert','note'));
+
+create or replace function public.marquer_reponse_alveo(p_courriel text, p_sujet text, p_recu timestamptz default now())
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_dos alveo_dossiers%rowtype; v_cle text;
+begin
+  select * into v_dos from alveo_dossiers
+   where lower(trim(courriel)) = lower(trim(p_courriel))
+     and etape in ('avisee','relancee','suspendu')
+     and ouvert_le <= p_recu
+   order by ouvert_le desc limit 1;
+  if v_dos.id is null then return jsonb_build_object('ok', true, 'dossier', null); end if;
+  v_cle := 'courriel:' || v_dos.id || ':' || to_char(p_recu, 'YYYYMMDDHH24MISS');
+  insert into alveo_dossier_evenements (dossier_id, type, detail, source, cle)
+  values (v_dos.id, 'repondu', 'Réponse reçue par courriel : ' || coalesce(left(p_sujet, 150), ''), 'make', v_cle)
+  on conflict (cle) do nothing;
+  update alveo_dossiers set etape = 'discussion', repondu_le = p_recu, derniere_action = now() where id = v_dos.id;
+  return jsonb_build_object('ok', true, 'dossier', v_dos.id, 'nom', v_dos.client_name);
+end $$;
+revoke all on function public.marquer_reponse_alveo(text, text, timestamptz) from public, anon, authenticated;

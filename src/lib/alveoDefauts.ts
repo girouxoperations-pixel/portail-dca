@@ -17,7 +17,7 @@ export type Dossier = {
   client_name: string
   alveo_deal_id: string | null
   courriel: string | null
-  etape: 'avisee' | 'relancee' | 'entente' | 'regle' | 'suspendu' | 'collection' | 'ferme'
+  etape: 'avisee' | 'relancee' | 'discussion' | 'entente' | 'regle' | 'suspendu' | 'collection' | 'ferme'
   montant_du: number
   nb_defauts: number
   solde_alveo: number | null
@@ -25,6 +25,7 @@ export type Dossier = {
   ouvert_le: string
   derniere_action: string
   ferme_le: string | null
+  repondu_le?: string | null
   note: string | null
   evenements: Evenement[]
 }
@@ -35,7 +36,7 @@ export const SUSPENSION_J = 7   // suggérer la suspension après 7 jours sans r
 export const COLLECTION_J = 30  // suggérer la collection après 30 jours
 
 export const ETAPE_LABEL: Record<Dossier['etape'], string> = {
-  avisee: 'Élève avisée', relancee: 'Relancée', entente: 'Entente confirmée', regle: 'Réglé',
+  avisee: 'Élève avisée', relancee: 'Relancée', discussion: 'En discussion', entente: 'Entente confirmée', regle: 'Réglé',
   suspendu: 'Accès suspendu', collection: 'En collection', ferme: 'Fermé',
 }
 export const ouvert = (d: Dossier) => d.etape !== 'regle' && d.etape !== 'ferme'
@@ -55,6 +56,8 @@ export function prochaineAction(d: Etat, maintenant: number): Prochaine | null {
       return maintenant >= ouvertLe + SUSPENSION_J * JOUR
         ? { type: 'suspendu', label: 'Suspendre', action: "Suspendre l'accès : aucun règlement après 7 jours", echeance: ouvertLe + SUSPENSION_J * JOUR }
         : { type: 'entente', label: 'Entente', action: 'Obtenir une date de régularisation', echeance: ouvertLe + SUSPENSION_J * JOUR }
+    case 'discussion':
+      return { type: 'entente', label: 'Entente', action: "Elle a répondu : obtenir une date de régularisation", echeance: dernier + RELANCE_J * JOUR }
     case 'entente': {
       const due = d.entente_le ? new Date(d.entente_le + 'T23:59:00').getTime() : dernier + RELANCE_J * JOUR
       return { type: 'regle', label: 'Réglé', action: 'Confirmer avec Alveo que le paiement est passé', echeance: due }

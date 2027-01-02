@@ -505,7 +505,7 @@ export async function supprimerCreance(id: string) {
 // ── Paiements sautés (dossiers de défaut) ─────────────────────────────
 
 const ETAPE_PAR_ACTION: Record<string, string | null> = {
-  relance: 'relancee', entente: 'entente', regle: 'regle',
+  relance: 'relancee', repondu: 'discussion', entente: 'entente', regle: 'regle',
   suspendu: 'suspendu', collection: 'collection', ferme: 'ferme', note: null, reouvert: 'avisee',
 }
 
@@ -528,6 +528,7 @@ export async function actionDossierAlveo(dossierId: string, type: string, detail
   if (type === 'entente') maj.entente_le = ententeLe || null
   if (type === 'regle' || type === 'ferme') maj.ferme_le = new Date().toISOString()
   if (type === 'reouvert') { maj.ferme_le = null; maj.entente_le = null }
+  if (type === 'repondu') maj.repondu_le = new Date().toISOString()
   if (type === 'note' && detail.trim()) maj.note = detail.trim()
   const { error: e2 } = await db.from('alveo_dossiers').update(maj).eq('id', dossierId)
   if (e2) throw new Error(e2.message)

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { AlertTriangle, ChevronRight, Clock, Mail, Phone, Handshake, CheckCircle2, Lock, Gavel, Archive, StickyNote, RotateCcw, Zap } from 'lucide-react'
+import { MessageCircleReply, AlertTriangle, ChevronRight, Clock, Mail, Phone, Handshake, CheckCircle2, Lock, Gavel, Archive, StickyNote, RotateCcw, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { actionDossierAlveo } from '@/app/(portal)/alveo/actions'
 import { type Dossier, type Prochaine, ETAPE_LABEL, ouvert, jours, prochaineAction, JOUR } from '@/lib/alveoDefauts'
@@ -17,11 +17,12 @@ type Profile = { id: string; full_name: string | null }
 const ETAPES: { cle: Dossier['etape']; label: string }[] = [
   { cle: 'avisee',     label: 'Élève avisée' },
   { cle: 'relancee',   label: 'Relancée' },
+  { cle: 'discussion', label: 'A répondu' },
   { cle: 'entente',    label: 'Entente' },
   { cle: 'regle',      label: 'Réglé' },
 ]
 const ETAPE_COULEUR: Record<Dossier['etape'], string> = {
-  avisee: 'bg-amber-50 text-amber-700', relancee: 'bg-orange-50 text-orange-700', entente: 'bg-sky-50 text-sky-700',
+  avisee: 'bg-amber-50 text-amber-700', relancee: 'bg-orange-50 text-orange-700', discussion: 'bg-violet-50 text-violet-700', entente: 'bg-sky-50 text-sky-700',
   regle: 'bg-emerald-50 text-emerald-700', suspendu: 'bg-red-50 text-red-700', collection: 'bg-red-100 text-red-800',
   ferme: 'bg-gray-100 text-gray-500',
 }
@@ -29,6 +30,7 @@ const EVT: Record<string, { label: string; icone: typeof Mail; couleur: string }
   defaut:     { label: 'Prélèvement refusé',   icone: AlertTriangle, couleur: 'text-red-500' },
   courriel:   { label: 'Avis envoyé',          icone: Mail,          couleur: 'text-violet-500' },
   relance:    { label: 'Relance',              icone: Phone,         couleur: 'text-orange-500' },
+  repondu:    { label: 'Elle a répondu',       icone: MessageCircleReply, couleur: 'text-violet-600' },
   entente:    { label: 'Entente confirmée',    icone: Handshake,     couleur: 'text-sky-500' },
   regle:      { label: 'Réglé avec Alveo',     icone: CheckCircle2,  couleur: 'text-emerald-500' },
   suspendu:   { label: 'Accès suspendu',       icone: Lock,          couleur: 'text-red-500' },
@@ -44,7 +46,7 @@ const dateHeure = (s: string) => new Date(s).toLocaleString('fr-CA', { day: 'num
 
 // ── Composant ─────────────────────────────────────────────────────────
 
-export default function DefautsSection({ dossiers, membres, initial = null }: { dossiers: Dossier[]; membres: Profile[]; initial?: string | null }) {
+export default function DefautsSection({ dossiers, membres, initial = null, initialAction = null }: { dossiers: Dossier[]; membres: Profile[]; initial?: string | null; initialAction?: string | null }) {
   const [filtre, setFiltre] = useState<'ouverts' | 'a_faire' | 'regles' | 'tous'>(dossiers.find(d => d.id === initial && !ouvert(d)) ? 'tous' : 'ouverts')
   const [choisi, setChoisi] = useState<string | null>(initial)
   const maintenant = useMemo(() => Date.now(), [dossiers]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,7 +163,7 @@ export default function DefautsSection({ dossiers, membres, initial = null }: { 
 
         {/* Détail */}
         {dossierChoisi && (
-          <Detail key={dossierChoisi.id} d={dossierChoisi} p={prochaineAction(dossierChoisi, maintenant)} noms={noms} maintenant={maintenant} onFermer={() => setChoisi(null)} />
+          <Detail key={dossierChoisi.id} modeInitial={dossierChoisi.id === initial ? initialAction : null} d={dossierChoisi} p={prochaineAction(dossierChoisi, maintenant)} noms={noms} maintenant={maintenant} onFermer={() => setChoisi(null)} />
         )}
       </div>
     </div>
@@ -178,9 +180,9 @@ function Chiffre({ label, valeur, sous, alerte }: { label: string; valeur: strin
   )
 }
 
-function Detail({ d, p, noms, maintenant, onFermer }: { d: Dossier; p: Prochaine | null; noms: Map<string, string>; maintenant: number; onFermer: () => void }) {
+function Detail({ d, p, noms, maintenant, onFermer, modeInitial = null }: { d: Dossier; p: Prochaine | null; noms: Map<string, string>; maintenant: number; onFermer: () => void; modeInitial?: string | null }) {
   const [pending, start] = useTransition()
-  const [mode, setMode] = useState<string | null>(null)
+  const [mode, setMode] = useState<string | null>(modeInitial)
   const [texte, setTexte] = useState('')
   const [date, setDate] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -199,6 +201,7 @@ function Detail({ d, p, noms, maintenant, onFermer }: { d: Dossier; p: Prochaine
   }
 
   const actions: { type: string; label: string; icone: typeof Mail }[] = ouvert(d) ? [
+    { type: 'repondu',    label: 'Elle a répondu',  icone: MessageCircleReply },
     { type: 'relance',    label: 'Relancée',        icone: Phone },
     { type: 'entente',    label: 'Entente',         icone: Handshake },
     { type: 'regle',      label: 'Réglé',           icone: CheckCircle2 },
@@ -206,7 +209,7 @@ function Detail({ d, p, noms, maintenant, onFermer }: { d: Dossier; p: Prochaine
     { type: 'collection', label: 'Collection',      icone: Gavel },
     { type: 'ferme',      label: 'Fermer',          icone: Archive },
     { type: 'note',       label: 'Note',            icone: StickyNote },
-  ].filter(a => a.type !== d.etape.replace('relancee', 'relance')) : [
+  ].filter(a => a.type !== d.etape.replace('relancee', 'relance').replace('discussion', 'repondu')) : [
     { type: 'reouvert', label: 'Rouvrir', icone: RotateCcw },
     { type: 'note',     label: 'Note',    icone: StickyNote },
   ]
@@ -280,8 +283,9 @@ function Detail({ d, p, noms, maintenant, onFermer }: { d: Dossier; p: Prochaine
             </label>
           )}
           <textarea value={texte} onChange={e => setTexte(e.target.value)} rows={2}
-            placeholder={mode === 'note' ? 'Note…' : 'Détail (optionnel) : appel, texto, réponse de l\u2019élève…'}
+            placeholder={mode === 'note' ? 'Note…' : mode === 'repondu' ? 'Ce qu\u2019elle a dit (Circle, courriel, texto)…' : 'Détail (optionnel) : appel, texto, réponse de l\u2019élève…'}
             className="w-full px-3 py-2 rounded-[12px] border border-black/[0.1] text-sm resize-none focus:outline-none focus:ring-2 focus:ring-violet-400" />
+          {mode === 'repondu' && <p className="text-[11px] text-gray-500">Les courriels automatiques s&apos;arrêtent pour ce dossier.</p>}
           {mode === 'collection' && <p className="text-[11px] text-gray-500">Le deal sera aussi marqué « en collection » dans le Tracker.</p>}
           {erreur && <p className="text-xs text-red-600">{erreur}</p>}
           <div className="flex gap-2">

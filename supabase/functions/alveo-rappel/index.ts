@@ -21,6 +21,7 @@ function prochaine(d: D, t: number): { quoi: string; echeance: number } | null {
     case "relancee": return t >= ouvert + SUSPENSION_J * JOUR
       ? { quoi: "suspendre l'accès", echeance: ouvert + SUSPENSION_J * JOUR }
       : { quoi: "obtenir une date de régularisation", echeance: ouvert + SUSPENSION_J * JOUR };
+    case "discussion": return { quoi: "elle a répondu : obtenir une date de régularisation", echeance: dernier + RELANCE_J * JOUR };
     case "entente": return { quoi: "confirmer avec Alveo que c'est réglé", echeance: d.entente_le ? new Date(d.entente_le + "T23:59:00").getTime() : dernier + RELANCE_J * JOUR };
     case "suspendu": return t >= ouvert + COLLECTION_J * JOUR
       ? { quoi: "envoyer en collection", echeance: ouvert + COLLECTION_J * JOUR }
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
   if (!dus.length) return rep({ ok: true, envoyer: false, n: 0, texte: "" });
   const lignes = dus.map(({ d, p }) => {
     const jour = Math.floor((t - new Date(d.ouvert_le).getTime()) / JOUR);
-    return `• *${d.client_name}* : ${p!.quoi} (jour ${jour}) · ${argent(Number(d.montant_du))} <${PORTAIL}/paiements-sautes?d=${d.id}|Ouvrir>`;
+    return `• *${d.client_name}* : ${p!.quoi} (jour ${jour}) · ${argent(Number(d.montant_du))} <${PORTAIL}/paiements-sautes?d=${d.id}|Ouvrir>${["avisee", "relancee", "suspendu"].includes(d.etape) ? ` · <${PORTAIL}/paiements-sautes?d=${d.id}&action=repondu|Elle a répondu>` : ""}`;
   });
   const texte = `<@${JACINTHE}> ${dus.length} dossier${dus.length > 1 ? "s" : ""} Alveo à traiter aujourd'hui :\n${lignes.join("\n")}`;
   return rep({ ok: true, envoyer: true, n: dus.length, texte });
