@@ -16,6 +16,9 @@
 //   le courriel devient la version « balance » : les Opportunités se débloquent une fois la balance (X $ + taxes) payée.
 //   La balance est calculée à la préparation (affichée dans Slack) et recalculée juste avant l'envoi.
 // Réussite closing : si examen_resultats.objectif est rempli (ex. la date de la rencontre avec la coach), il s'ajoute au point 2.
+// M4 (réussite closing) : la coach écrit « mardi » ou « mercredi » après le ✅ dans le récap. À l'envoi du courriel, le M4 est booké
+//   dans le calendrier GHL « Meeting #4 » (Jacinthe) au prochain créneau (mardi 19 h / mercredi 12 h, au moins 12 h plus tard)
+//   et la date s'ajoute au point 2 du courriel. Si le booking échoue, le courriel part sans date et une alerte Slack est publiée.
 // Réglage : ?setup=modele&type=setting|closing&url=... (fond du certificat), ?setup=police (Open Sans).
 // Test : ?apercu=1&nom=...&type=... renvoie un PDF de test en base64 ; ?courriel=1&nom=&type=&decision=&points=&objectif=&balance= renvoie le courriel.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -140,6 +143,56 @@ const MAX_POINT: Record<string, number> = { setting: 6, closing: 8 };
 const OBJECTIF_CLOSING = "L’objectif va être de travailler ton step 1 pour améliorer ta facilité à creuser afin que ce soit plus fluide.";
 // Balance de formation : sous ce montant (arrondis), on considère la formation payée
 const SEUIL_BALANCE = 5;
+// M4 avec Jacinthe après la réussite closing
+const CAL_M4 = "csi9WXLrDrOYXHVhgUhA";          // calendrier GHL « Meeting #4 »
+const JACINTHE_GHL = "Fu3NwRmfITauTFTUi1I2";
+// Clé GHL qui peut créer des rendez-vous : intégration « Claude - Appels setting » (calendars/events.write)
+const CAL_AUTH = { Authorization: `Bearer ${Deno.env.get("GHL_CLE_APPELS") ?? TOKEN}`, Version: "2021-04-15" };
+const CRENEAUX_M4: Record<string, { jour: number; h: number; label: string }> = {
+  mardi: { jour: 2, h: 19, label: "mardi 19 h" },
+  mercredi: { jour: 3, h: 12, label: "mercredi 12 h" },
+};
+const choixM4 = (t: string): string | null =>
+  /mercredi|\bmer\b|\b12\s*h/i.test(t) ? "mercredi" : /mardi|\bmar\b|\b19\s*h/i.test(t) ? "mardi" : null;
+function decalageToronto(d: Date): string {
+  const v = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", timeZoneName: "longOffset" })
+    .formatToParts(d).find(p => p.type === "timeZoneName")?.value ?? "GMT-05:00";
+  return v.replace("GMT", "") || "+00:00";
+}
+// Prochain mardi 19 h ou mercredi 12 h (heure de Montréal) à partir de « apres »
+function prochainCreneau(choix: string, apres: Date): Date {
+  const c = CRENEAUX_M4[choix];
+  const jours = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  for (let i = 0; i < 15; i++) {
+    const jour = new Date(apres.getTime() + i * 86400000);
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" })
+      .formatToParts(jour).map(x => [x.type, x.value]));
+    if (jours.indexOf(p.weekday) !== c.jour) continue;
+    const local = `${p.year}-${p.month}-${p.day}T${String(c.h).padStart(2, "0")}:00:00`;
+    const t = new Date(local + decalageToronto(new Date(local + "Z")));
+    if (t.getTime() >= apres.getTime()) return t;
+  }
+  throw new Error("aucun créneau M4 trouvé");
+}
+const dateM4 = (d: Date) => new Intl.DateTimeFormat("fr-CA", { timeZone: "America/Toronto", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })
+  .format(d).replace(/\s*h\s*00$/, " h").replace(/ (\d{1,2}) h (\d{2})$/, " $1 h $2").replace(/ à /, " à ");
+// Booke le M4 dans GHL (ou reprend un M4 déjà booké pour cette élève)
+async function bookerM4(contactId: string, nom: string, choix: string): Promise<{ id: string; debut: Date }> {
+  const { data: existant } = await sb.from("csm_rdv_ghl").select("id, debut").eq("contact_id", contactId).eq("etape", "m4")
+    .gt("debut", new Date().toISOString()).not("statut", "in", "(cancelled,invalid,supprime)").order("debut").limit(1);
+  if (existant?.length) return { id: existant[0].id, debut: new Date(existant[0].debut) };
+  const cal = await ghl(`/calendars/${CAL_M4}`, { headers: CAL_AUTH }).catch(() => null);
+  const duree = Number(cal?.calendar?.slotDuration ?? 60) * (cal?.calendar?.slotDurationUnit === "hours" ? 60 : 1) || 60;
+  const debut = prochainCreneau(choix, new Date(Date.now() + 12 * 3600000));
+  const fin = new Date(debut.getTime() + duree * 60000);
+  const j = await ghl(`/calendars/events/appointments`, { method: "POST", headers: { ...CAL_AUTH, "Content-Type": "application/json" },
+    body: JSON.stringify({ calendarId: CAL_M4, locationId: LOCATION, contactId, assignedUserId: JACINTHE_GHL,
+      startTime: debut.toISOString(), endTime: fin.toISOString(), title: `Digital Closing & ${nom}`,
+      appointmentStatus: "confirmed", ignoreFreeSlotValidation: true, toNotify: true }) });
+  const id = j?.id ?? j?.event?.id ?? j?.appointment?.id;
+  if (!id) throw new Error("GHL n'a pas confirmé le rendez-vous M4");
+  return { id, debut };
+}
 const TAXES = 1.14975; // TPS 5 % + TVQ 9,975 %
 const argent = (n: number) => new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" }).format(n);
 // Balance avant taxes à réclamer (0 si payé au complet, Alveo / financement, ou paiements introuvables)
@@ -181,6 +234,7 @@ function courriel(r: any): { sujet: string; html: string } {
       P(`<strong>1. L’onglet « Opportunités » se débloquera dès que ta formation sera payée au complet.</strong> Il reste une balance de <strong>${argent(balance)} + taxes</strong> (${argent(balance * TAXES)} taxes incluses) à payer sur ta formation. Dès qu’elle sera réglée, on t’ouvre l’accès à l’onglet « Opportunités » dans l’application Circle. C’est là que tu retrouveras les opportunités des entreprises qui recherchent des closers.`),
       P("Pour régler ta balance, réponds simplement à ce courriel et on te fera parvenir les informations de paiement."),
       P("<strong>2. Une rencontre avec ta coach.</strong> Avec ta coach, vous allez faire le point sur ton parcours et bâtir ton plan de match pour la suite : comment te positionner, quelles opportunités viser et comment te préparer pour tes premières entrevues."
+        + (r.m4_debut ? ` Ta rencontre est prévue le <strong>${dateM4(new Date(r.m4_debut))}</strong>.` : "")
         + (r.objectif ? " <strong>" + esc(String(r.objectif)) + "</strong>" : "")),
       P("Tu trouveras en pièce jointe ta certification de Closer."),
       P("Bon succès!"),
@@ -197,6 +251,7 @@ function courriel(r: any): { sujet: string; html: string } {
       P("<strong>Les prochaines étapes</strong>"),
       P("<strong>1. L’onglet « Opportunités » est maintenant débloqué.</strong> Tu y as accès dès aujourd’hui dans l’application Circle. C’est là que tu retrouveras les opportunités des entreprises qui recherchent des closers."),
       P("<strong>2. Une rencontre avec ta coach.</strong> Avec ta coach, vous allez faire le point sur ton parcours et bâtir ton plan de match pour la suite : comment te positionner, quelles opportunités viser et comment te préparer pour tes premières entrevues."
+        + (r.m4_debut ? ` Ta rencontre est prévue le <strong>${dateM4(new Date(r.m4_debut))}</strong>.` : "")
         + (r.objectif ? " <strong>" + esc(String(r.objectif)) + "</strong>" : "")),
       P("Tu trouveras en pièce jointe ta certification de Closer."),
       P("Bon succès!"),
@@ -254,7 +309,7 @@ function courriel(r: any): { sujet: string; html: string } {
 }
 
 // ---------- Lecture du récap ----------
-type Ligne = { nomRecap: string; decision: "reussi" | "reprise"; points: number[]; typeEntete: string };
+type Ligne = { nomRecap: string; decision: "reussi" | "reprise"; points: number[]; typeEntete: string; m4: string | null };
 function lireRecap(brut: string): Ligne[] {
   const t = brut.replace(/:white_check_mark:|:heavy_check_mark:|✔️|✔/g, "✅").replace(/:x:|:heavy_multiplication_x:|✖️|✖/g, "❌")
     .replace(/<@[^>]+>/g, "").replace(/\*/g, "");
@@ -273,7 +328,7 @@ function lireRecap(brut: string): Ligne[] {
     const decision = l.includes("✅") && !l.includes("❌") ? "reussi" : "reprise";
     // Numéros 1 à 8 : le type (setting 1-6, closing 1-8) est validé une fois l'élève retrouvée
     const points = decision === "reprise" ? [...new Set((apres.match(/\b[1-8]\b/g) ?? []).map(Number))].sort((a, b) => a - b) : [];
-    res.push({ nomRecap: nom, decision, points, typeEntete: typeCourant });
+    res.push({ nomRecap: nom, decision, points, typeEntete: typeCourant, m4: decision === "reussi" ? choixM4(l.slice(i + 1)) : null });
   }
   return res;
 }
@@ -346,9 +401,11 @@ async function remplirLot(lot: { id: string; jeton: string }, lignes: Ligne[]) {
       const url = await publierPdf(e.nom, e.type);
       let infoBalance = "";
       if (e.type === "closing") {
+        ligne.m4_choix = l.m4;
+        infoBalance += l.m4 ? ` · 📅 _M4 ${CRENEAUX_M4[l.m4].label} (booké à l'envoi)_` : " · ⚠️ _pas de choix M4 (mardi ou mercredi) : à booker à la main_";
         const b = await balanceEleve(e.nom, e.email);
         ligne.balance_ht = b.balance;
-        infoBalance = b.balance > 0
+        infoBalance += b.balance > 0
           ? ` · 💳 _balance ${argent(b.balance)} + tx : version « Opportunités après paiement »_`
           : b.note ? ` · ⚠️ _${b.note}_` : "";
       }
@@ -413,6 +470,19 @@ async function envoyerUn(r: any) {
     const b = await balanceEleve(r.nom, r.email);
     r.balance_ht = b.balance;
     if (r.id) await sb.from("examen_resultats").update({ balance_ht: b.balance }).eq("id", r.id);
+    if (r.m4_choix && CRENEAUX_M4[r.m4_choix]) {
+      if (!r.m4_debut) {
+        try {
+          const m4 = await bookerM4(c.id, r.nom, r.m4_choix);
+          r.m4_rdv_id = m4.id; r.m4_debut = m4.debut.toISOString();
+          if (r.id) await sb.from("examen_resultats").update({ m4_rdv_id: r.m4_rdv_id, m4_debut: r.m4_debut }).eq("id", r.id);
+        } catch (e) {
+          console.error("EXAMENS M4 non booké", r.nom, String(e));
+          await fetch(ALERTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+            text: `⚠️ *M4 non booké* — *${r.nom}* (${r.email}) — ${CRENEAUX_M4[r.m4_choix].label}\nRaison : ${String(e).replace(/^Error:\s*/, "").slice(0, 200)}\nLe courriel de réussite part sans date : booke son M4 à la main dans GHL (Meeting #4).` }) }).catch(() => {});
+        }
+      }
+    }
   }
   const { sujet, html } = courriel(r);
   await ghl(`/conversations/messages`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -508,6 +578,14 @@ Deno.serve(async (req: Request) => {
   if (q.get("renvoyer")) return await renvoyer(q.get("renvoyer")!, q.get("t") ?? "");
   if (q.get("key") !== CLE) return new Response("Non autorisé", { status: 401 });
   if (q.get("run") === "1") return json(await envoyerDus());
+  if (q.get("test_m4") === "1") {
+    const cal = await ghl(`/calendars/${CAL_M4}`, { headers: CAL_AUTH }).then(j => ({ ok: true, nom: j?.calendar?.name, duree: j?.calendar?.slotDuration, unite: j?.calendar?.slotDurationUnit })).catch(e => ({ ok: false, erreur: String(e).slice(0, 300) }));
+    // Appel vide : 422/400 = permission OK (rien n'est créé), 401/403 = la clé ne peut pas créer de rendez-vous
+    const ecriture = await fetch(GHL + "/calendars/events/appointments", { method: "POST", headers: { ...H, ...CAL_AUTH, "Content-Type": "application/json" }, body: "{}" })
+      .then(async r => ({ status: r.status, reponse: (await r.text()).slice(0, 300) }));
+    const maintenant = new Date(Date.now() + 12 * 3600000);
+    return json({ calendrier: cal, ecriture, prochains: { mardi: dateM4(prochainCreneau("mardi", maintenant)), mercredi: dateM4(prochainCreneau("mercredi", maintenant)) } });
+  }
   if (q.get("test_alerte") === "1") {
     await fetch(ALERTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: q.get("texte") ?? "Test" }) });
     return json({ ok: true });
@@ -536,7 +614,7 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, pdf: btoa(s) });
     }
     if (q.get("lire") === "1") return json({ lignes: lireRecap(await req.text()) });
-    if (q.get("courriel") === "1") return json(courriel({ nom: q.get("nom") ?? "Marie Test", type: q.get("type") ?? "setting", decision: q.get("decision") ?? "reussi", objectif: q.get("objectif") ?? null, balance_ht: Number(q.get("balance") ?? 0), points: (q.get("points") ?? "").split(",").filter(Boolean).map(Number) }));
+    if (q.get("courriel") === "1") return json(courriel({ nom: q.get("nom") ?? "Marie Test", type: q.get("type") ?? "setting", decision: q.get("decision") ?? "reussi", objectif: q.get("objectif") ?? null, balance_ht: Number(q.get("balance") ?? 0), m4_debut: q.get("m4") ?? null, points: (q.get("points") ?? "").split(",").filter(Boolean).map(Number) }));
 
     const brut = await req.text();
     let corps = brut;
