@@ -23,7 +23,6 @@ exception when others then
   return null;
 end $$;
 revoke execute on function noter_heure_rdv() from public, anon, authenticated;
-drop trigger if exists noter_heure_rdv on setter_entries;
 create trigger noter_heure_rdv after insert or update of rdv_booked on setter_entries for each row execute function noter_heure_rdv();
 
 -- Historique de départ, compté dans #rdv-setters (12 journées du 30 nov. au 12 déc., 3 samedis de novembre et le matin du 2 janvier).
