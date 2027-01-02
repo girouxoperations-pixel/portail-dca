@@ -1,5 +1,6 @@
 'use client'
-// Les chiffres de la journée, en haut du Dashboard. Les appels restants suivent l'heure sans recharger la page.
+// La journée en un seul panneau : son état, quatre chiffres avec leur détail dessous, puis les mesures secondaires.
+// Les appels restants et le rythme suivent l'heure sans recharger la page.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
@@ -8,43 +9,61 @@ import type { Aujourdhui, Provenance } from '@/lib/aujourdhui'
 const TZ = 'America/Toronto'
 const argent = (n: number) => `${Math.round(n).toLocaleString('fr-CA')} $`
 const s = (n: number) => (n > 1 ? 's' : '')
-const heure = (iso: string) => new Intl.DateTimeFormat('fr-CA', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso))
-const jourLong = (j: string) => new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(j + 'T00:00:00Z'))
-const carte = 'rounded-[22px] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]'
+const heure = (iso: string) => new Intl.DateTimeFormat('fr-CA', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(iso)).replace(/\s/g, '\u00a0')
+const jourCourt = (j: string) => new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(j + 'T00:00:00Z'))
 const COULEUR: Record<Provenance, string> = {
   'Nouvelles ventes, webinaire': 'bg-violet-700', 'Nouvelles ventes, VSL': 'bg-violet-400', 'Nouvelles ventes, autre': 'bg-gray-400',
   'Versements récurrents': 'bg-emerald-600', Alveo: 'bg-amber-500',
 }
+const COURT: Record<Provenance, string> = {
+  'Nouvelles ventes, webinaire': 'Ventes webinaire', 'Nouvelles ventes, VSL': 'Ventes VSL', 'Nouvelles ventes, autre': 'Autres ventes',
+  'Versements récurrents': 'Récurrents', Alveo: 'Alveo',
+}
 
-/** Liste courte : les premières lignes, puis un bouton pour voir le reste. */
-function Liste<T>({ items, max, vide, ligne }: { items: T[]; max: number; vide: string; ligne: (x: T) => React.ReactNode }) {
-  const [tout, setTout] = useState(false)
-  if (!items.length) return <p className="mt-5 text-[14px] text-gray-500">{vide}</p>
+// ── État de la journée ────────────────────────────────────────────────
+type Etat = 'bon' | 'moyen' | 'retard' | 'neutre'
+const PASTILLE: Record<Etat, string> = { bon: 'bg-emerald-600', moyen: 'bg-amber-500', retard: 'bg-red-600', neutre: 'bg-gray-300' }
+const TEXTE: Record<Etat, string> = { bon: 'text-emerald-700', moyen: 'text-amber-800', retard: 'text-red-700', neutre: 'text-gray-600' }
+
+/** Journée des setters : de 9 h à 20 h. Part déjà écoulée, 0 à 1. */
+function partJournee(t: number) {
+  const p = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(t)).split(':').map(Number)
+  return Math.min(1, Math.max(0, (p[0] + p[1] / 60 - 9) / 11))
+}
+function etatDe(reel: number, cible: number, part: number): Etat {
+  if (!cible) return 'neutre'
+  if (reel >= cible * part) return 'bon'
+  return reel >= cible * part * 0.7 || cible * part - reel < 1 ? 'moyen' : 'retard'
+}
+
+function Colonne({ titre, valeur, sur, etat, note, children }: { titre: string; valeur: string; sur?: string; etat: Etat; note: string; children?: React.ReactNode }) {
   return (
-    <>
-      <ul className="mt-4 divide-y divide-black/[0.05]">{(tout ? items : items.slice(0, max)).map(ligne)}</ul>
-      {items.length > max && <button type="button" onClick={() => setTout(!tout)} className="mt-2 text-[13px] font-medium text-violet-700 hover:underline">{tout ? 'Voir moins' : `Voir les ${items.length}`}</button>}
-    </>
+    <div className="min-w-0 border-black/[0.07] px-5 py-5 max-md:border-t md:max-xl:[&:nth-child(even)]:border-l md:max-xl:[&:nth-child(n+3)]:border-t xl:border-l xl:first:border-l-0">
+      <h3 className="text-[13px] font-medium text-gray-600">{titre}</h3>
+      <p className="mt-1 flex items-baseline gap-1.5">
+        <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-gray-900">{valeur}</span>
+        {sur && <span className="text-[14px] tabular-nums text-gray-500">{sur}</span>}
+      </p>
+      <p className={cn('mt-2 flex items-center gap-1.5 text-[12.5px] font-medium', TEXTE[etat])}><span className={cn('h-2 w-2 shrink-0 rounded-full', PASTILLE[etat])} />{note}</p>
+      {children && <div className="mt-4 border-t border-black/[0.06] pt-2">{children}</div>}
+    </div>
   )
 }
 
-function Chiffre({ titre, valeur, suite, lien }: { titre: string; valeur: string; suite?: string; lien?: { href: string; label: string } }) {
+/** Les premières lignes, puis un bouton pour voir le reste. */
+function Lignes<T>({ items, max, ligne }: { items: T[]; max: number; ligne: (x: T) => React.ReactNode }) {
+  const [tout, setTout] = useState(false)
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[15px] font-semibold text-gray-700">{titre}</h3>
-        {lien && <Link href={lien.href} className="shrink-0 text-[13px] font-medium text-violet-700 hover:underline">{lien.label}</Link>}
-      </div>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
-        <span className="text-[48px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-gray-900 sm:text-[56px]">{valeur}</span>
-        {suite && <span className="text-[16px] tabular-nums text-gray-500">{suite}</span>}
-      </p>
+      <ul>{(tout ? items : items.slice(0, max)).map(ligne)}</ul>
+      {items.length > max && <button type="button" onClick={() => setTout(!tout)} className="mt-1 text-[12.5px] font-medium text-violet-700 hover:underline">{tout ? 'Voir moins' : `Voir les ${items.length}`}</button>}
     </>
   )
 }
 
 export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   const [tic, setTic] = useState<number | null>(null)
+  const [paiements, setPaiements] = useState(false)
   useEffect(() => { const t = setInterval(() => setTic(Date.now()), 20_000); return () => clearInterval(t) }, [])
   const maintenant = Math.max(tic ?? 0, Date.parse(a.maintenant))
 
@@ -55,105 +74,104 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   const restants = a.appels.filter(x => Date.parse(x.debut) > maintenant)
   const passes = a.appels.length - restants.length
   const absentes = a.appels.filter(x => x.absente).length
-  const parCloser = [...new Set(restants.map(x => x.closer ?? 'Sans closer'))].map(c => ({ c, n: restants.filter(x => (x.closer ?? 'Sans closer') === c).length })).sort((x, y) => y.n - x.n)
-
-  const tot = (k: 'rdv' | 'cible' | 'appels' | 'contacts' | 'confirmations' | 'rebook') => a.setters.reduce((t, x) => t + x[k], 0)
+  const tot = (k: 'rdv' | 'cible' | 'appels' | 'contacts' | 'confirmations') => a.setters.reduce((t, x) => t + x[k], 0)
   const maxRdv = Math.max(1, ...a.setters.map(x => x.rdv))
   const attendu = a.attendus.reduce((t, x) => t + x.montant, 0)
-  const valeur = a.deals.reduce((t, d) => t + d.valeur, 0)
 
-  const petits: { l: string; v: string; d: string }[] = [
-    { l: 'Versements encore attendus', v: argent(attendu), d: a.attendus.length ? a.attendus.map(x => x.client).join(', ') : 'Rien d’autre de prévu aujourd’hui' },
-    { l: 'Valeur vendue', v: argent(valeur), d: a.deals.length ? `${argent(a.deals.reduce((t, d) => t + d.paye, 0))} déjà payés` : 'Aucune vente pour l’instant' },
-    { l: 'Appels des setters', v: tot('appels').toLocaleString('fr-CA'), d: `${tot('contacts')} contact${s(tot('contacts'))}` },
-    ...(a.jourWebi ? [{ l: 'Confirmations au webinaire', v: String(tot('confirmations')), d: a.setters.filter(x => x.confirmations).map(x => `${x.nom} ${x.confirmations}`).join(', ') || 'Aucune pour l’instant' }] : []),
-    { l: 'Absentes et annulations', v: String(absentes + a.annules), d: `${absentes} absente${s(absentes)}, ${a.annules} annulé${s(a.annules)}` },
-    ...(a.prochaine ? [{ l: 'Prochaine journée d’appels', v: `${a.prochaine.rdv} RDV`, d: jourLong(a.prochaine.jour) }] : []),
+  // Deals : jugés selon la part des appels déjà passés. RDV : selon l'heure, sauf les jours de webinaire et le dimanche.
+  const dimanche = new Date(a.jour + 'T00:00:00Z').getUTCDay() === 0
+  const etatDeals: Etat = !a.appels.length && !a.deals.length ? 'neutre' : etatDe(a.deals.length, a.cibleDeals, a.appels.length ? passes / a.appels.length : 1)
+  const etatRdv: Etat = a.jourWebi || dimanche ? 'neutre' : etatDe(tot('rdv'), tot('cible'), partJournee(maintenant))
+  const mot = (e: Etat, reel: number, cible: number) => (e === 'bon' ? (reel >= cible ? 'Objectif atteint' : 'Dans le rythme') : e === 'moyen' ? 'Un peu sous le rythme' : 'En retard sur le rythme')
+  const juges = [{ n: 'deals', e: etatDeals }, { n: 'rendez-vous', e: etatRdv }].filter(x => x.e !== 'neutre')
+  const pire: Etat = juges.some(x => x.e === 'retard') ? 'retard' : juges.some(x => x.e === 'moyen') ? 'moyen' : juges.length ? 'bon' : 'neutre'
+  const quoi = juges.filter(x => x.e === pire).map(x => x.n).join(' et ')
+  const bilan = pire === 'bon' ? 'La journée va bien' : pire === 'moyen' ? `À surveiller : ${quoi}` : pire === 'retard' ? `En retard : ${quoi}` : 'Journée calme'
+
+  const petits: [string, string, string?][] = [
+    ['Valeur vendue', argent(a.deals.reduce((t, d) => t + d.valeur, 0))],
+    ['Appels des setters', tot('appels').toLocaleString('fr-CA'), `${tot('contacts')} contact${s(tot('contacts'))}`],
+    ...(a.jourWebi ? [['Confirmations webinaire', String(tot('confirmations'))] as [string, string]] : []),
+    ['Absentes', String(absentes), a.annules ? `${a.annules} annulé${s(a.annules)}` : undefined],
+    ...(a.prochaine ? [['Prochains appels', `${a.prochaine.rdv} RDV`, jourCourt(a.prochaine.jour)] as [string, string, string]] : []),
   ]
 
   return (
-    <section aria-label="Aujourd’hui" className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className={carte}>
-          <Chiffre titre="Cash collecté" valeur={argent(a.cash.total)} suite={`${a.cash.paiements.length} paiement${s(a.cash.paiements.length)}, avant taxes`} lien={{ href: '/cash', label: 'Cash' }} />
-          {a.cash.total > 0 && parts.length > 0 && (
+    <section aria-label="Aujourd’hui" className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-black/[0.07] px-5 py-3.5 max-md:border-b-0">
+        <h2 className={cn('flex items-center gap-2 text-[15px] font-semibold', TEXTE[pire])}><span className={cn('h-2.5 w-2.5 rounded-full', PASTILLE[pire])} />{bilan}</h2>
+        <p className="text-[12.5px] tabular-nums text-gray-500">{heure(new Date(maintenant).toISOString())}{a.agendaMaj && `, GHL à jour à ${heure(a.agendaMaj)}`}</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
+        <Colonne titre="Cash collecté" valeur={argent(a.cash.total)} etat={attendu ? 'neutre' : a.cash.total ? 'bon' : 'neutre'} note={attendu ? `${argent(attendu)} encore attendus` : a.cash.total ? 'Tous les versements reçus' : 'Rien de prévu'}>
+          {(parts.length > 0 || a.attendus.length > 0) && (
             <>
-              <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>{parts.map(([p, x]) => <span key={p} className={COULEUR[p]} style={{ width: `${(x.montant / a.cash.total) * 100}%` }} />)}</div>
-              <ul className="mt-3 space-y-1.5">
+              <ul>
                 {parts.map(([p, x]) => (
-                  <li key={p} className="flex items-center justify-between gap-3 text-[14px]">
-                    <span className="flex items-center gap-2 text-gray-700"><span className={cn('h-2.5 w-2.5 rounded-full', COULEUR[p])} />{p} <span className="text-gray-500">({x.nb})</span></span>
+                  <li key={p} className="flex items-center justify-between gap-2 py-1.5 text-[13px]">
+                    <span className="flex min-w-0 items-center gap-2 text-gray-700"><span className={cn('h-2 w-2 shrink-0 rounded-full', COULEUR[p])} /><span className="truncate">{COURT[p]} ({x.nb})</span></span>
                     <span className="font-semibold tabular-nums text-gray-900">{argent(x.montant)}</span>
                   </li>
                 ))}
               </ul>
+              {paiements && (
+                <ul className="mt-1 border-t border-black/[0.06] pt-1">
+                  {a.cash.paiements.map(p => <li key={p.id} className="flex justify-between gap-2 py-1 text-[12.5px]"><span className="truncate text-gray-700">{p.client}</span><span className="tabular-nums text-gray-700">{argent(p.montant)}</span></li>)}
+                  {a.attendus.map((x, i) => <li key={`a${i}`} className="flex justify-between gap-2 py-1 text-[12.5px]"><span className="truncate text-gray-500">{x.client} (attendu)</span><span className="tabular-nums text-gray-500">{argent(x.montant)}</span></li>)}
+                </ul>
+              )}
+              <button type="button" aria-expanded={paiements} onClick={() => setPaiements(!paiements)} className="mt-1 text-[12.5px] font-medium text-violet-700 hover:underline">{paiements ? 'Cacher les noms' : 'Voir les noms'}</button>
             </>
           )}
-          <Liste items={a.cash.paiements} max={4} vide="Aucun paiement reçu pour l’instant." ligne={p => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-gray-900">{p.client}</span><span className="block truncate text-[12.5px] text-gray-500">{[p.provenance, p.closer && `closer ${p.closer}`].filter(Boolean).join(', ')}</span></span>
-              <span className="shrink-0 text-[14px] tabular-nums text-gray-700">{argent(p.montant)}</span>
-            </li>
-          )} />
-        </div>
+        </Colonne>
 
-        <div className={carte}>
-          <Chiffre titre="Deals closés" valeur={String(a.deals.length)} suite={a.cibleDeals ? `sur ${a.cibleDeals} visés` : undefined} />
-          <Liste items={a.deals} max={6} vide="Aucun deal closé pour l’instant." ligne={d => (
-            <li key={d.id} className="flex items-start justify-between gap-3 py-3">
-              <span className="min-w-0">
-                <span className="block truncate text-[15px] font-semibold text-gray-900">{d.client}</span>
-                <span className="block text-[13px] text-gray-600">Closer : <b className="font-semibold text-gray-900">{d.closer ?? 'à confirmer'}</b> · Setter : <b className="font-semibold text-gray-900">{d.setter ?? 'à confirmer'}</b></span>
-              </span>
-              <span className="shrink-0 text-right"><span className="block text-[15px] font-semibold tabular-nums text-gray-900">{argent(d.valeur)}</span><span className="block text-[12.5px] tabular-nums text-gray-500">{argent(d.paye)} payés{d.source ? `, ${d.source}` : ''}</span></span>
+        <Colonne titre="Deals closés" valeur={String(a.deals.length)} sur={a.cibleDeals ? `/ ${a.cibleDeals}` : undefined} etat={etatDeals}
+          note={etatDeals !== 'neutre' ? mot(etatDeals, a.deals.length, a.cibleDeals) : a.closersEnConge ? 'Closers en congé' : a.appels.length || a.deals.length ? 'Aucun objectif fixé' : 'Aucun appel aujourd’hui'}>
+          {a.deals.length > 0 && <Lignes items={a.deals} max={4} ligne={d => (
+            <li key={d.id} className="py-1.5">
+              <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[13px] font-semibold text-gray-900">{d.client}</span><span className="shrink-0 text-[13px] font-semibold tabular-nums text-gray-900">{argent(d.valeur)}</span></span>
+              <span className="block truncate text-[12px] text-gray-600">Closer {d.closer ?? 'à confirmer'}, setter {d.setter ?? 'à confirmer'}</span>
+              {d.paye < d.valeur && <span className="block text-[12px] tabular-nums text-gray-600">{argent(d.paye)} payés</span>}
             </li>
-          )} />
-        </div>
+          )} />}
+        </Colonne>
 
-        <div className={carte}>
-          <Chiffre titre="Rendez-vous bookés" valeur={String(tot('rdv'))} suite={tot('cible') ? `sur ${tot('cible')} visés` : undefined} />
-          <ul className="mt-5 space-y-4">
-            {a.setters.map(x => {
-              const ok = x.cible > 0 && x.rdv >= x.cible
-              return (
-                <li key={x.id}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-[15px] font-semibold text-gray-900">{x.nom}</span>
-                    <span className="text-[14px] tabular-nums text-gray-500"><b className="text-[19px] font-semibold text-gray-900">{x.rdv}</b>{x.cible > 0 && ` / ${x.cible}`}</span>
-                  </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden><div className={cn('h-full rounded-full', ok ? 'bg-emerald-600' : 'bg-violet-600')} style={{ width: `${Math.min(1, x.rdv / (x.cible || maxRdv)) * 100}%` }} /></div>
-                  <p className="mt-1 text-[12.5px] tabular-nums text-gray-500">{x.appels} appel{s(x.appels)}, {x.contacts} contact{s(x.contacts)}{x.rebook > 0 && `, ${x.rebook} rebook${s(x.rebook)}`}</p>
-                </li>
-              )
-            })}
+        <Colonne titre="Rendez-vous bookés" valeur={String(tot('rdv'))} sur={tot('cible') ? `/ ${tot('cible')}` : undefined} etat={etatRdv}
+          note={etatRdv !== 'neutre' ? mot(etatRdv, tot('rdv'), tot('cible')) : a.jourWebi ? 'Jour de confirmations' : 'Total de la journée'}>
+          <ul>
+            {a.setters.map(x => (
+              <li key={x.id} className="grid grid-cols-[74px_1fr_44px] items-center gap-2 py-1.5 text-[13px]" title={`${x.appels} appels, ${x.contacts} contacts${x.rebook ? `, ${x.rebook} rebooks` : ''}`}>
+                <span className="truncate text-gray-800">{x.nom}</span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-gray-100" aria-hidden><span className={cn('block h-full rounded-full', x.cible && x.rdv >= x.cible ? 'bg-emerald-600' : 'bg-violet-600')} style={{ width: `${Math.min(1, x.rdv / (x.cible || maxRdv)) * 100}%` }} /></span>
+                <span className="text-right tabular-nums text-gray-500"><b className="font-semibold text-gray-900">{x.rdv}</b>{x.cible > 0 && ` / ${x.cible}`}</span>
+              </li>
+            ))}
           </ul>
-        </div>
+        </Colonne>
 
-        <div className={carte}>
-          <Chiffre titre="Appels de vente restants" valeur={String(restants.length)} suite={a.appels.length ? `sur ${a.appels.length} aujourd’hui` : undefined} lien={{ href: '/plan', label: 'Plan du jour' }} />
-          {a.appels.length > 0 && (
+        <Colonne titre="Appels de vente restants" valeur={String(restants.length)} sur={a.appels.length ? `/ ${a.appels.length}` : undefined} etat="neutre"
+          note={!a.appels.length ? 'Rien à l’agenda aujourd’hui' : restants.length ? `${passes} déjà passé${s(passes)}` : 'Tous les appels sont passés'}>
+          {restants.length > 0 ? (
             <>
-              <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-gray-100" aria-hidden><div className="h-full rounded-full bg-violet-600" style={{ width: `${(passes / a.appels.length) * 100}%` }} /></div>
-              <p className="mt-2 text-[13px] text-gray-600">{passes} déjà commencé{s(passes)} ou passé{s(passes)}{parCloser.length > 0 && `. À venir : ${parCloser.map(x => `${x.c} ${x.n}`).join(', ')}`}</p>
+              <Lignes items={restants} max={4} ligne={r => (
+                <li key={r.id} className="flex items-baseline gap-2.5 py-1.5 text-[13px]" title={r.setter ? `Setter : ${r.setter}` : undefined}>
+                  <span className="w-[54px] shrink-0 font-semibold tabular-nums text-gray-900">{heure(r.debut)}</span>
+                  <span className="min-w-0 flex-1 truncate text-gray-800">{r.prospect}</span>
+                  <span className="shrink-0 text-[12px] text-gray-600">{r.closer ?? '?'}</span>
+                </li>
+              )} />
+              <Link href="/plan" className="mt-1 block text-[12.5px] font-medium text-violet-700 hover:underline">Plan du jour</Link>
             </>
-          )}
-          <Liste items={restants} max={5} vide={a.appels.length ? 'Les appels de la journée sont tous passés.' : 'Aucun appel à l’agenda aujourd’hui.'} ligne={r => (
-            <li key={r.id} className="flex items-center gap-4 py-2.5">
-              <span className="w-[62px] shrink-0 text-[15px] font-semibold tabular-nums text-gray-900">{heure(r.debut)}</span>
-              <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-gray-900">{r.prospect}</span><span className="block truncate text-[12.5px] text-gray-500">{[r.closer && `closer ${r.closer}`, r.setter && `setter ${r.setter}`].filter(Boolean).join(', ')}</span></span>
-            </li>
-          )} />
-          {restants.length === 0 && a.prochaine && <p className="mt-3 text-[15px] text-gray-700">Prochaine journée d&apos;appels : <b className="font-semibold text-gray-900">{jourLong(a.prochaine.jour)}, {a.prochaine.rdv} RDV</b></p>}
-          {a.agendaMaj && <p className="mt-4 text-[12.5px] text-gray-500">Agenda GHL mis à jour à {heure(a.agendaMaj)}</p>}
-        </div>
+          ) : a.prochaine ? <p className="py-1.5 text-[13px] text-gray-700">Prochaine journée : <b className="font-semibold text-gray-900">{jourCourt(a.prochaine.jour)}, {a.prochaine.rdv} RDV</b></p> : null}
+        </Colonne>
       </div>
 
-      <dl className={cn(carte, 'grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-3', petits.length > 5 ? 'xl:grid-cols-6' : 'xl:grid-cols-5')}>
-        {petits.map(x => (
-          <div key={x.l} className="min-w-0">
-            <dt className="text-[13px] text-gray-600">{x.l}</dt>
-            <dd className="mt-1 text-[22px] font-semibold tracking-tight tabular-nums text-gray-900">{x.v}</dd>
-            <dd className="mt-0.5 line-clamp-2 text-[12.5px] text-gray-500" title={x.d}>{x.d}</dd>
+      <dl className="flex flex-wrap gap-x-8 gap-y-2 border-t border-black/[0.07] bg-gray-50/70 px-5 py-3 text-[13px]">
+        {petits.map(([l, v, d]) => (
+          <div key={l} className="flex items-baseline gap-1.5">
+            <dt className="text-gray-600">{l}</dt>
+            <dd className="tabular-nums text-gray-500"><b className="font-semibold text-gray-900">{v}</b>{d && ` (${d})`}</dd>
           </div>
         ))}
       </dl>
