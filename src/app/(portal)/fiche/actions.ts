@@ -1,10 +1,11 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { risqueDe, normNom, type Niveau } from '@/lib/risque'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export interface ResultatRecherche {
-  clientes: { nom: string; email: string | null; sources: string[]; derniere: string | null; rembourse?: number | null }[]
+  clientes: { nom: string; email: string | null; sources: string[]; derniere: string | null; rembourse?: number | null; risque?: { niveau: Niveau; raison: string | null } | null }[]
   membres: { id: string; nom: string; role: string }[]
 }
 
@@ -34,6 +35,9 @@ export async function rechercher(q: string): Promise<ResultatRecherche> {
     for (const r of rembs ?? []) parNom.set(norm(r.client_name ?? ''), (parNom.get(norm(r.client_name ?? '')) ?? 0) + Number(r.montant_rembourse ?? 0) / 1.14975)
     for (const c of liste) { const m = parNom.get(norm(c.nom)); c.rembourse = m != null ? Math.round(m * 100) / 100 : null }
   }
+  // Niveau de risque (clientes actives dans leurs 92 jours)
+  const risques = await risqueDe(db, liste.map(c => c.nom)).catch(() => new Map())
+  for (const c of liste) { const r = risques.get(normNom(c.nom)); c.risque = r ? { niveau: r.niveau, raison: r.raisons[0]?.texte ?? null } : null }
   return {
     clientes: liste,
     membres: (membres ?? []).map(m => ({ id: m.id, nom: m.full_name ?? '', role: m.role ?? '' })),

@@ -5,6 +5,7 @@ import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { genPeriodes } from '@/lib/payroll'
 import { compterARegler } from '@/lib/rapport'
+import { chargerRisques, relanceeRecemment, type ClienteRisque } from '@/lib/risque'
 
 type DB = ReturnType<typeof createAdminClient>
 
@@ -146,6 +147,17 @@ export async function chargerAlertes(db: DB, userId: string, role: string, aujou
     if (n) a.push({ cle: `rapport-${aujourdhui}-${n}`, ton: 'orange', titre: `Rapport : ${n} chose${n > 1 ? 's' : ''} à régler`, detail: jours > 1 ? `Sur ${jours} jours pas encore vérifiés.` : 'Sur une journée pas encore vérifiée.', lien: '/rapport', action: 'Voir le rapport' })
   }
   if (aAssocier) a.push({ cle: `associer-${aAssocier}`, ton: 'orange', titre: `${aAssocier} paiement${aAssocier > 1 ? 's' : ''} reçu${aAssocier > 1 ? 's' : ''} à associer`, detail: 'Virements pas encore rattachés à une vente ou à un récurrent.', lien: '/depot', action: 'Associer' })
+
+  // Clientes à risque (rouge) pas encore relancées dans les 3 derniers jours — une CSM voit les siennes
+  {
+    const { clientes } = await chargerRisques(db).catch(() => ({ clientes: [] as ClienteRisque[] }))
+    const siennes = clientes.some(c => c.csmId === userId)
+    const rouges = clientes.filter(c => c.niveau === 'rouge' && !relanceeRecemment(c) && (role === 'csm' && siennes ? c.csmId === userId : true))
+    if (rouges.length) a.push({ cle: `risque-${aujourdhui}-${rouges.length}`, ton: 'rouge',
+      titre: `${rouges.length} cliente${rouges.length > 1 ? 's' : ''} à risque à relancer`,
+      detail: `${rouges.slice(0, 3).map(c => c.nom).join(', ')}${rouges.length > 3 ? '…' : ''} : ne se connecte plus, accès pas activé ou paiement en retard.`,
+      lien: '/a-risque', action: 'Voir la liste' })
+  }
 
   const ordre = { rouge: 0, orange: 1, violet: 2, vert: 3 }
   return a.filter(x => !(masquees ?? []).some(m => m.cle === x.cle)).sort((x, y) => ordre[x.ton] - ordre[y.ton])

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NOM_NIVEAU, PASTILLE_NIVEAU, type Niveau } from '@/lib/risque'
 import { useRouter } from 'next/navigation'
 import { Search, User, Users, CornerDownLeft, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -12,7 +13,7 @@ import Commande from '@/components/portal/Commande'
 
 const SOURCES: Record<string, string> = { vente: 'Vente', csm: 'Suivi CSM', recurrent: 'Récurrent', alveo: 'Alveo', paiement: 'Paiement' }
 
-type Ligne = { cle: string; titre: string; sous: string; href: string; type: 'cliente' | 'membre' | 'page'; rembourse?: number | null }
+type Ligne = { cle: string; titre: string; sous: string; href: string; type: 'cliente' | 'membre' | 'page'; rembourse?: number | null; risque?: { niveau: Niveau; raison: string | null } | null }
 
 export function ouvrirRecherche() { window.dispatchEvent(new Event('sc-recherche')) }
 
@@ -77,6 +78,7 @@ export default function Recherche({ roles }: { roles: string[] }) {
       sous: [c.email, c.sources.map(s => SOURCES[s] ?? s).join(' · ')].filter(Boolean).join(' — '),
       href: `/fiche?nom=${encodeURIComponent(c.nom)}`,
       rembourse: c.rembourse ?? null,
+      risque: c.risque ?? null,
     })),
     ...res.membres.map(m => ({
       cle: 'm' + m.id, titre: m.nom, type: 'membre' as const, sous: `Équipe · ${m.role}`,
@@ -129,6 +131,12 @@ export default function Recherche({ roles }: { roles: string[] }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium">{l.titre}</p>
                   <p className={cn('truncate text-[12px]', i === sel ? 'text-white/70' : 'text-gray-500')}>{l.sous}</p>
+                  {l.risque && (
+                    <p className={cn('mt-0.5 flex items-center gap-1.5 truncate text-[12px] font-medium', i === sel ? 'text-white' : 'text-gray-800')}>
+                      <span className={cn('h-2 w-2 shrink-0 rounded-full', PASTILLE_NIVEAU[l.risque.niveau])} />
+                      {NOM_NIVEAU[l.risque.niveau]}{l.risque.raison ? <span className={cn('font-normal', i === sel ? 'text-white/80' : 'text-gray-500')}> · {l.risque.raison}</span> : null}
+                    </p>
+                  )}
                 </div>
                 {l.rembourse != null && (
                   <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums', i === sel ? 'bg-white/20 text-white' : 'bg-[#ff3b30]/10 text-[#c93400]')}>
