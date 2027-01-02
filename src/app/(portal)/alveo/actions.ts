@@ -563,3 +563,40 @@ export async function actionDossierAlveo(dossierId: string, type: string, detail
   }
   revalidatePath('/', 'layout')
 }
+
+// Envoi d'un courriel préparé par la séquence (mise en demeure ou courriel des deux options), après relecture
+const ENVOI_ALVEO = 'https://hook.us2.make.com/ctg997gf0jgi9dvlugpcgbngogr0dtj2' // Make « Portail — Courriels Alveo (envoi) »
+
+export async function envoyerBrouillonAlveo(dossierId: string, adresse: string) {
+  const { userId } = await requireAdminOrCsm()
+  const db = createAdminClient()
+  const { data: d, error } = await db.from('alveo_dossiers').select('id, client_name, courriel, brouillon, md_envoyee_le, c6_envoye_le').eq('id', dossierId).single()
+  if (error || !d) throw new Error(error?.message ?? 'Dossier introuvable')
+  const b = d.brouillon as { n: string; a: string | null; sujet: string; html: string; envoye_le?: string } | null
+  if (!b || b.envoye_le) throw new Error('Aucun courriel à envoyer pour ce dossier')
+  const a = b.a || d.courriel
+  if (!a) throw new Error("Courriel de l'élève inconnu")
+  let html = b.html
+  if (b.n === '5') {
+    if (!adresse.trim()) throw new Error("Ajoute l'adresse postale du contrat avant d'envoyer la mise en demeure")
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    html = html.replace('[ADRESSE]', esc(adresse.trim()))
+  }
+  const r = await fetch(ENVOI_ALVEO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'envoyer', a, sujet: b.sujet, html }) })
+  const t = await r.text()
+  let ok = false
+  try { ok = r.ok && JSON.parse(t).ok === true } catch { ok = false }
+  if (!ok) throw new Error(`L'envoi n'a pas été confirmé par Make (${t.slice(0, 80)}). Rien n'est marqué comme envoyé.`)
+
+  const now = new Date().toISOString()
+  await db.from('alveo_dossiers').update({
+    brouillon: { ...b, html, envoye_le: now },
+    ...(b.n === '5' ? { md_envoyee_le: now } : { c6_envoye_le: now }),
+    derniere_action: now,
+  }).eq('id', dossierId)
+  await db.from('alveo_dossier_evenements').insert({
+    dossier_id: dossierId, type: b.n === '5' ? 'mise_en_demeure' : 'courriel', source: 'portail', par: userId,
+    detail: b.n === '5' ? `Mise en demeure envoyée à ${a}` : `Courriel des deux options envoyé à ${a}`,
+  })
+  revalidatePath('/', 'layout')
+}

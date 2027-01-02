@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { MessageCircleReply, FileText, Send, Calculator, Percent, Wallet, BellRing, AlertTriangle, ChevronRight, Clock, Mail, Phone, Handshake, CheckCircle2, Lock, Gavel, Archive, StickyNote, RotateCcw, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { actionDossierAlveo } from '@/app/(portal)/alveo/actions'
+import { actionDossierAlveo, envoyerBrouillonAlveo } from '@/app/(portal)/alveo/actions'
 import { type Dossier, type Prochaine, ETAPE_LABEL, ouvert, jours, prochaineAction, prochainAuto, tachesRecouvrement, JOUR, H } from '@/lib/alveoDefauts'
 
 export type { Dossier } from '@/lib/alveoDefauts'
@@ -283,7 +283,7 @@ function Detail({ d, p, noms, maintenant, onFermer, modeInitial = null }: { d: D
         <div className="rounded-xl border border-violet-100 bg-violet-50/50 p-3">
           <p className="text-[11px] font-medium text-violet-600 uppercase tracking-wide flex items-center gap-1"><Clock size={11} /> Prochaine étape</p>
           <p className="text-sm text-gray-900 mt-1">{p.action}</p>
-          {p.type !== 'auto' && (
+          {!['auto', 'md_envoyee', 'c6_envoye'].includes(p.type) && (
             <button disabled={pending} onClick={() => ouvrir(p.type)}
               className="mt-2.5 w-full py-2 rounded-full bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold disabled:opacity-50">
               {p.label}
@@ -291,6 +291,9 @@ function Detail({ d, p, noms, maintenant, onFermer, modeInitial = null }: { d: D
           )}
         </div>
       )}
+
+      {/* Courriel préparé à relire et envoyer */}
+      {d.brouillon && !(d.brouillon as any).envoye_le && <Brouillon d={d} />}
 
       {/* Séquence de courriels */}
       {(enSequence || d.c1_le) && <Sequence d={d} />}
@@ -372,6 +375,40 @@ function Detail({ d, p, noms, maintenant, onFermer, modeInitial = null }: { d: D
   )
 }
 
+function Brouillon({ d }: { d: Dossier }) {
+  const b = d.brouillon!
+  const [adresse, setAdresse] = useState('')
+  const [pending, start] = useTransition()
+  const [erreur, setErreur] = useState<string | null>(null)
+  const a = b.a || d.courriel
+  function envoyer() {
+    if (b.n === '5' && !adresse.trim()) { setErreur("Ajoute l'adresse postale du contrat."); return }
+    if (!confirm(`Envoyer « ${b.sujet} » à ${a} ?`)) return
+    setErreur(null)
+    start(async () => {
+      try { await envoyerBrouillonAlveo(d.id, adresse) } catch (e) { setErreur(e instanceof Error ? e.message : 'Erreur') }
+    })
+  }
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
+      <p className="text-[11px] font-medium text-amber-700 uppercase tracking-wide flex items-center gap-1"><FileText size={11} /> {b.n === '5' ? 'Mise en demeure prête' : 'Courriel des deux options prêt'}</p>
+      <p className="text-xs text-gray-700"><span className="text-gray-400">À :</span> {a} · <span className="text-gray-400">Objet :</span> {b.sujet}</p>
+      <div className="max-h-64 overflow-y-auto rounded-lg bg-white border border-gray-100 p-3 text-xs text-gray-800 leading-relaxed [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-2"
+        dangerouslySetInnerHTML={{ __html: b.n === '5' ? b.html.replace('[ADRESSE]', adresse.trim() ? adresse.replace(/</g, '&lt;') : '<mark>[adresse à compléter]</mark>') : b.html }} />
+      {b.n === '5' && (
+        <input value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="Adresse postale du contrat"
+          className="w-full px-3 py-2 rounded-[12px] border border-black/[0.1] text-sm bg-white" />
+      )}
+      {erreur && <p className="text-xs text-red-600">{erreur}</p>}
+      <button onClick={envoyer} disabled={pending}
+        className="w-full py-2 rounded-full bg-gray-900 hover:bg-gray-700 text-white text-sm font-semibold disabled:opacity-50">
+        {pending ? 'Envoi…' : `Envoyer à ${a}`}
+      </button>
+      <p className="text-[10px] text-gray-400">Part de info@shecloses.ca, avec info@shecloses.ca en copie cachée.</p>
+    </div>
+  )
+}
+
 function Sequence({ d }: { d: Dossier }) {
   const auto = prochainAuto(d)
   const lignes: { n: string; label: string; le: string | null; prevu?: number }[] = [
@@ -380,9 +417,9 @@ function Sequence({ d }: { d: Dossier }) {
     { n: '3', label: 'Dernier rappel', le: d.c3_le ?? null },
     { n: 'A', label: 'Fiche demandée à Alveo', le: d.fiche_demandee_le ?? null },
     { n: '4', label: 'Avis de recouvrement', le: d.c4_le ?? null },
-    { n: '5', label: 'Mise en demeure (brouillon)', le: d.c5_pret_le ?? null },
+    { n: '5', label: 'Mise en demeure', le: d.md_envoyee_le ?? null },
   ]
-  if (d.resiliation_le) lignes.push({ n: '6', label: 'Les deux options (brouillon)', le: d.c6_pret_le ?? null })
+  if (d.resiliation_le) lignes.push({ n: '6', label: 'Les deux options', le: d.c6_envoye_le ?? null })
   return (
     <div>
       <p className="text-[11px] font-medium text-gray-400 uppercase tracking-wide mb-2">Courriels</p>

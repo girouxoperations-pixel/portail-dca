@@ -4,8 +4,8 @@
 //   2  Relance courte            -> 24 h après le 1, automatique
 //   3  Dernier rappel + A (fiche demandée à Alveo) -> 48 h après le 2, automatique
 //   4  Avis de recouvrement      -> 72 h après le 3, automatique dès que capital confirmé + % + accès retirés
-//   5  Mise en demeure           -> 10 jours après le 4 : brouillon dans info@ + alerte Samuel / Rosalie
-//   6  Les deux options          -> quand Jacinthe choisit « Elle veut résilier » : brouillon + alerte
+//   5  Mise en demeure           -> 10 jours après le 4 : préparée dans le dossier (portail) + alerte Samuel / Rosalie
+//   6  Les deux options          -> quand Jacinthe choisit « Elle veut résilier » : préparé dans le dossier + alerte
 // Une réponse de l'élève (étape « discussion ») arrête tout.
 // GET ?key=...                 -> passe sur tous les dossiers
 // GET ?key=...&apercu=<id>&n=2 -> renvoie le courriel n de ce dossier, sans rien envoyer
@@ -89,7 +89,7 @@ function courriel(n: string, d: D, c: any, deal0: D | null): Courriel {
     }
     case "5": return { mode: "brouillon", a: d.courriel, sujet: "Mise en demeure — solde impayé pour services de formation", html: p(
       `<strong>MISE EN DEMEURE</strong>`, dateFr(new Date()), `SOUS TOUTES RÉSERVES`, `Par courriel et/ou courrier recommandé`,
-      `À : ${esc(d.client_name)}`, `Adresse : [À COMPLÉTER — adresse du contrat]`,
+      `À : ${esc(d.client_name)}`, `Adresse : [ADRESSE]`,
       `Objet : Mise en demeure — solde impayé pour services de formation`,
       `Madame ${esc(d.client_name)},`,
       `Par la présente, Gestion Rosalie Cyr Inc. vous met formellement en demeure de régulariser votre dossier concernant le contrat signé le ${deal?.deal_date ? dateFr(deal.deal_date + "T12:00:00") : "[date du contrat]"} pour notre programme, financé par l'entremise d'Alveo.`,
@@ -127,7 +127,9 @@ async function envoyer(c: Courriel): Promise<{ ok: boolean; lien?: string; erreu
     const r = await fetch(ENVOI, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
     const t = await r.text();
     if (!r.ok) return { ok: false, erreur: `Make ${r.status} ${t.slice(0, 200)}` };
-    try { const j = JSON.parse(t); return { ok: true, lien: j.lien }; } catch { return { ok: true }; }
+    // Make répond « Accepted » quand le scénario n'a pas confirmé l'envoi (erreur ou file d'attente) : ce n'est pas un envoi.
+    try { const j = JSON.parse(t); return j.ok === true ? { ok: true } : { ok: false, erreur: "réponse Make : " + t.slice(0, 200) }; }
+    catch { return { ok: false, erreur: "Make n'a pas confirmé l'envoi (" + t.slice(0, 100) + ")" }; }
   } catch (e) { return { ok: false, erreur: String(e) }; }
 }
 async function slack(texte: string) {
@@ -148,7 +150,14 @@ async function etape(d: D, col: string, n: string, c: any, deal: D | null, maj: 
   const now = new Date().toISOString();
   const { data: pris } = await sb.from("alveo_dossiers").update({ [col]: now }).eq("id", d.id).is(col, null).select("id");
   if (!pris?.length) return "déjà fait";
-  const r = await envoyer(courriel(n, d, c, deal));
+  const m = courriel(n, d, c, deal);
+  if (m.mode === "brouillon") {
+    await sb.from("alveo_dossiers").update({ brouillon: { n, a: m.a, sujet: m.sujet, html: m.html, prepare_le: now }, ...maj, derniere_action: now }).eq("id", d.id);
+    await evt(d.id, "brouillon", detail);
+    d[col] = now;
+    return { brouillon: n };
+  }
+  const r = await envoyer(m);
   if (!r.ok) {
     await sb.from("alveo_dossiers").update({ [col]: null }).eq("id", d.id);
     await slack(`⚠️ Courriel ${n} Alveo non envoyé pour *${d.client_name}* : ${r.erreur}. ${lien(d)}`);
@@ -169,9 +178,9 @@ async function traiter(d: D) {
   if (d.resiliation_le && !d.c6_pret_le && d.courriel) {
     const c = await calcul(d.id);
     if (c && !c.manque.length) {
-      const r = await etape(d, "c6_pret_le", "6", c, deal, {}, "Courriel 6 (les deux options) préparé en brouillon dans info@shecloses.ca");
+      const r = await etape(d, "c6_pret_le", "6", c, deal, {}, "Courriel 6 (les deux options) préparé : à relire et envoyer depuis le dossier");
       fait.push(r);
-      if (typeof r === "object") await slack(`<@${JACINTHE}> Le courriel des deux options pour *${d.client_name}* est prêt en brouillon dans info@shecloses.ca (solde ${argent(c.solde)} $). Relis-le et envoie-le. ${lien(d)}`);
+      if (typeof r === "object") await slack(`<@${JACINTHE}> Le courriel des deux options pour *${d.client_name}* est prêt dans le dossier (solde ${argent(c.solde)} $). Relis-le et clique « Envoyer ». ${lien(d)}`);
     }
   }
 
@@ -201,9 +210,9 @@ async function traiter(d: D) {
 
   if (d.etape === "recouvrement" && d.c4_le && !d.c5_pret_le && t >= ts(d.c4_le)! + 10 * JOUR) {
     const c = await calcul(d.id);
-    const r = await etape(d, "c5_pret_le", "5", c, deal, { etape: "mise_en_demeure" }, "Mise en demeure préparée en brouillon dans info@shecloses.ca");
+    const r = await etape(d, "c5_pret_le", "5", c, deal, { etape: "mise_en_demeure" }, "Mise en demeure préparée : à compléter et envoyer depuis le dossier");
     fait.push(r);
-    if (typeof r === "object") await slack(`<@${SAMUEL}> <@${ROSALIE}> La mise en demeure de *${d.client_name}* est prête en brouillon dans info@shecloses.ca (${argent(c.solde)} $, aucune réponse 10 jours après l'avis de recouvrement). Ajoutez l'adresse du contrat, validez et envoyez-la. ${lien(d)}`);
+    if (typeof r === "object") await slack(`<@${SAMUEL}> <@${ROSALIE}> La mise en demeure de *${d.client_name}* est prête dans le dossier (${argent(c.solde)} $, aucune réponse 10 jours après l'avis de recouvrement). Ajoutez l'adresse du contrat, relisez et cliquez « Envoyer ». ${lien(d)}`);
   }
   return fait;
 }

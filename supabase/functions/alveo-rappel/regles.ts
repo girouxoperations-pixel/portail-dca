@@ -55,6 +55,7 @@ export type Dossier = {
   pct_source?: string | null
   acces_retire_le?: string | null
   calcul?: Calcul | null
+  brouillon?: { n: string; a: string | null; sujet: string; html: string; prepare_le: string } | null
   evenements: Evenement[]
 }
 
@@ -109,7 +110,7 @@ export function prochaineAction(d: Etat, maintenant: number): Prochaine | null {
   if (!ouvert(d)) return null
 
   if (d.resiliation_le && d.c6_pret_le && !d.c6_envoye_le)
-    return { type: 'c6_envoye', label: 'Envoyé', action: 'Relire et envoyer le courriel des deux options (brouillon dans info@)', echeance: t(d.c6_pret_le)! }
+    return { type: 'c6_envoye', label: 'Envoyé', action: 'Relire et envoyer le courriel des deux options (prêt dans le dossier)', echeance: t(d.c6_pret_le)! }
 
   switch (d.etape) {
     case 'discussion':
@@ -123,7 +124,7 @@ export function prochaineAction(d: Etat, maintenant: number): Prochaine | null {
     case 'mise_en_demeure':
       return d.md_envoyee_le
         ? { type: 'collection', label: 'Collection', action: 'Mise en demeure sans réponse : envoyer en collection', echeance: t(d.md_envoyee_le)! + COLLECTION_J * JOUR }
-        : { type: 'md_envoyee', label: 'Envoyée', action: "Ajouter l'adresse, valider et envoyer la mise en demeure (brouillon dans info@)", echeance: t(d.c5_pret_le) ?? dernier }
+        : { type: 'md_envoyee', label: 'Envoyée', action: "Ajouter l'adresse, relire et envoyer la mise en demeure (prête dans le dossier)", echeance: t(d.c5_pret_le) ?? dernier }
     case 'suspendu':
       return { type: 'regle', label: 'Réglé', action: 'Attendre la régularisation (accès suspendu)', echeance: Infinity }
     case 'collection':
