@@ -59,7 +59,7 @@ export default function TableauPerdus({ lignes, recherche, peutModifier }: { lig
       {visibles.length === 0 ? (
         <p className="px-5 py-10 text-center text-sm text-gray-500">{recherche ? 'Aucun récurrent perdu pour cette recherche' : acces ? 'Aucune cliente perdue n’a encore accès à Circle' : 'Aucun récurrent perdu'}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="whitespace-nowrap bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-500">
