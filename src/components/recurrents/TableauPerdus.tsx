@@ -2,7 +2,7 @@
 // Onglet « Perdus » : argent, accès à Circle et note de chaque cliente.
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { dollar } from '@/lib/constants'
 import { reactiverDeal } from '@/app/(portal)/recurrents/actions'
@@ -13,7 +13,20 @@ export interface LignePerdu extends SuiviPerdu {
   id: string; cliente: string; closer: string; note: string | null; perduLe: string | null
   versements: number; jamaisRecu: number
 }
-type Tri = 'reste' | 'visite' | 'perdu'
+type Tri = 'cliente' | 'note' | 'paye' | 'reste' | 'acces' | 'visite' | 'perdu'
+
+/** Valeur de tri de chaque colonne. null = vide, toujours à la fin. */
+const VALEUR: Record<Tri, (l: LignePerdu) => string | number | null> = {
+  cliente: l => l.cliente, note: l => l.note?.trim() || null, paye: l => l.paye, reste: l => du(l),
+  acces:   l => ({ oui: 2, inconnu: 1, non: 0 })[l.acces],
+  visite:  l => (l.derniereVisite ? Date.parse(l.derniereVisite) : null), perdu: l => (l.perduLe ? Date.parse(l.perduLe) : null),
+}
+function comparer(a: LignePerdu, b: LignePerdu, par: Tri, desc: boolean) {
+  const x = VALEUR[par](a), y = VALEUR[par](b)
+  if (x === null || y === null) return Number(x === null) - Number(y === null)
+  const c = typeof x === 'string' ? x.localeCompare(String(y), 'fr', { sensitivity: 'base', numeric: true }) : x - Number(y)
+  return desc ? -c : c
+}
 
 const jour = (s: string | null) => (s ? new Date(s).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Toronto' }) : '—')
 const du = (l: LignePerdu) => l.reste ?? l.jamaisRecu
@@ -25,16 +38,18 @@ export default function TableauPerdus({ lignes, recherche, peutModifier }: { lig
 
   const avecAcces = lignes.filter(l => l.acces === 'oui')
   const total = (l: LignePerdu[]) => l.reduce((t, x) => t + du(x), 0)
-  const val = (l: LignePerdu) => (tri?.par === 'reste' ? du(l) : Date.parse((tri?.par === 'visite' ? l.derniereVisite : l.perduLe) ?? '1970-01-01'))
   // Par défaut : celles qui ont encore accès en premier, puis le plus gros montant
   const visibles = [...(acces ? avecAcces : lignes)].sort((a, b) => tri
-    ? (val(a) - val(b)) * (tri.desc ? -1 : 1)
+    ? comparer(a, b, tri.par, tri.desc) || du(b) - du(a)
     : Number(b.acces === 'oui') - Number(a.acces === 'oui') || du(b) - du(a))
+  // Premier clic : A à Z pour le texte, le plus grand ou le plus récent pour le reste ; deuxième clic : l'inverse
+  const trier = (par: Tri) => setTri(t => ({ par, desc: t?.par === par ? !t.desc : par !== 'cliente' && par !== 'note' }))
 
   const entete = (par: Tri, label: string, droite = false) => (
-    <th className={cn('px-4 py-2.5', droite ? 'text-right' : 'text-left')} aria-sort={tri?.par === par ? (tri.desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" onClick={() => setTri(t => ({ par, desc: t?.par === par ? !t.desc : true }))} className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-gray-900">
-        {label}{tri?.par === par && (tri.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
+    <th className={cn('px-1.5 py-1', droite ? 'text-right' : 'text-left')} aria-sort={tri?.par === par ? (tri.desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" onClick={() => trier(par)} title={`Trier par ${label.toLowerCase()}`}
+        className={cn('inline-flex items-center gap-1 rounded-lg px-1.5 py-1.5 uppercase tracking-wide transition-colors hover:bg-black/[0.05] hover:text-gray-900', tri?.par === par && 'text-gray-900')}>
+        {label}{tri?.par === par ? (tri.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />) : <ArrowUpDown size={12} className="text-gray-400" />}
       </button>
     </th>
   )
@@ -63,37 +78,37 @@ export default function TableauPerdus({ lignes, recherche, peutModifier }: { lig
           <table className="w-full text-sm">
             <thead>
               <tr className="whitespace-nowrap bg-gray-50 text-xs font-medium uppercase tracking-wide text-gray-500">
-                <th className="px-4 py-2.5 text-left">Cliente</th>
-                <th className="px-4 py-2.5 text-left">Note</th>
-                <th className="px-4 py-2.5 text-right">Payé</th>
+                {entete('cliente', 'Cliente')}
+                {entete('note', 'Note')}
+                {entete('paye', 'Payé', true)}
                 {entete('reste', 'Reste', true)}
-                <th className="px-4 py-2.5 text-left">Accès Circle</th>
+                {entete('acces', 'Accès Circle')}
                 {entete('visite', 'Dernière visite')}
                 {entete('perdu', 'Perdu le')}
-                <th className="px-4 py-2.5"><span className="sr-only">Action</span></th>
+                <th className="px-3 py-2.5"><span className="sr-only">Action</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.05]">
               {visibles.map(l => (
-                <tr key={l.id} className="transition-colors hover:bg-gray-50">
-                  <td className="min-w-[150px] px-4 py-3">
+                <tr key={l.id} className="hover:bg-gray-50">
+                  <td className="min-w-[150px] px-3 py-3">
                     <Link href={`/recurrents/${l.id}`} className="font-medium text-gray-900 transition-colors hover:text-violet-600">{l.cliente}</Link>
                     <span className="mt-0.5 block text-xs text-gray-500">{l.closer}</span>
                   </td>
-                  <td className="min-w-[210px] max-w-[300px] px-4 py-3"><NotePerdu dealId={l.id} cliente={l.cliente} note={l.note} /></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">
+                  <td className="min-w-[170px] max-w-[280px] px-3 py-3"><NotePerdu dealId={l.id} cliente={l.cliente} note={l.note} /></td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-gray-700">
                     {l.paye === null ? '—' : dollar(l.paye)}
-                    {l.versements > 0 && <span className="mt-0.5 block text-xs text-gray-500">dont {dollar(l.versements)} en versements</span>}
+                    {l.versements > 0 && <span className="mt-0.5 block text-xs text-gray-500">versements : {dollar(l.versements)}</span>}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-gray-900">{dollar(du(l))}</td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-gray-900">{dollar(du(l))}</td>
+                  <td className="whitespace-nowrap px-3 py-3">
                     <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', l.acces === 'oui' ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-600')}>
                       {l.acces === 'oui' ? 'Encore accès' : l.acces === 'non' ? 'Pas d’accès' : 'À vérifier'}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-600">{jour(l.derniereVisite)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-600">{jour(l.perduLe)}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 text-gray-600">{jour(l.derniereVisite)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-gray-600">{jour(l.perduLe)}</td>
+                  <td className="px-3 py-3 text-right">
                     {peutModifier && (
                       <button type="button" disabled={enCours}
                         onClick={() => { if (confirm(`Remettre l'entente de ${l.cliente} dans les récurrents actifs ?`)) demarrer(async () => { await reactiverDeal(l.id) }) }}
