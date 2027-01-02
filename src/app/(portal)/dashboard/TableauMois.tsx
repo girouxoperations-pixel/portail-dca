@@ -8,6 +8,7 @@ import {
 import { chargerVersements, chargerCashParDeal, planSemaine } from '@/lib/planSemaine'
 import { allRows } from '@/lib/supabase/fetchAll'
 import { chargerAujourdhui } from '@/lib/aujourdhui'
+import { compterAAssocier } from '@/lib/paiementsAAssocier'
 import { chargerSanteDepartement } from '@/lib/santeDepartement'
 import TableauMoisView, { type LigneMembre, type Prevision, type AFaire } from '@/components/dashboard/TableauMoisView'
 
@@ -104,7 +105,7 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
       chargerSanteDepartement(db, 'closer', 'mois', aujourdhui),
       chargerSanteDepartement(db, 'setter', 'mois', aujourdhui),
       allRows(db.from('recurring_occurrences').select('montant_attendu, recurring_deals!inner(annule_le, rembourse_le)').lt('date_attendue', aujourdhui).gte('date_attendue', plus(aujourdhui, -90)).eq('recu', false)),
-      db.from('paiements_recus').select('id', { count: 'exact', head: true }).in('statut', ['a_associer', 'backend_a_confirmer', 'ghl_ambigu']),
+      compterAAssocier(db),
       db.from('actions_rosalie').select('client_name, montant_ttc').eq('statut', 'a_faire'),
       db.from('objectifs_vente').select('user_id').eq('periode', 'jour').eq('debut', aujourdhui),
     ])

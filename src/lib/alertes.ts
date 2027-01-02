@@ -4,6 +4,7 @@
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { genPeriodes } from '@/lib/payroll'
+import { compterAAssocier } from '@/lib/paiementsAAssocier'
 import { compterARegler } from '@/lib/rapport'
 import { chargerRisques, relanceeRecemment, type ClienteRisque } from '@/lib/risque'
 import { aTraiter, type Dossier } from '@/lib/alveoDefauts'
@@ -65,7 +66,7 @@ export async function chargerAlertes(db: DB, userId: string, role: string, aujou
     allRows(db.from('closer_entries').select('entry_date, scheduled_calls, show_calls').gte('entry_date', plus(aujourdhui, -17)).lt('entry_date', aujourdhui)),
     db.from('clotures_mois').select('mois'),
     db.from('cash_monthly_snapshots').select('month_key'),
-    db.from('paiements_recus').select('id', { count: 'exact', head: true }).in('statut', ['a_associer', 'backend_a_confirmer', 'ghl_ambigu']),
+    compterAAssocier(db),
     allRows(db.from('paye_entries').select('period_label, closer_id, setter_id, csm_id, commission, commission_setter').in('period_label', genPeriodes(new Date(aujourdhui + 'T12:00:00Z')).filter(p => p.end < aujourdhui).slice(0, 2).map(p => p.label))),
     allRows(db.from('paie_validations').select('period_label, user_id, valide_le, approuve_le')),
     db.from('paies').select('period_label, statut'),
