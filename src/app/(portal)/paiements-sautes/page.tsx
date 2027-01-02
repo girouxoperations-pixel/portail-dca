@@ -21,7 +21,11 @@ export default async function PaiementsSautesPage({ searchParams }: { searchPara
     allRows(db.from('alveo_dossier_evenements').select('*').order('cree_le', { ascending: true })),
     db.from('profiles').select('id, full_name').or('role.in.(admin,csm,head_csm),roles.ov.{admin,csm,head_csm}'),
   ])
-  const liste = ((dossiers ?? []) as Dossier[]).map(d => ({ ...d, evenements: ((evenements ?? []) as Dossier['evenements']).filter(e => e.dossier_id === d.id) }))
+  const liste = await Promise.all(((dossiers ?? []) as Dossier[]).map(async d => ({
+    ...d,
+    calcul: ['regle', 'ferme'].includes(d.etape) ? d.calcul : ((await db.rpc('calcul_alveo', { p_id: d.id })).data ?? d.calcul),
+    evenements: ((evenements ?? []) as Dossier['evenements']).filter(e => e.dossier_id === d.id),
+  })))
   const { d, action } = await searchParams
 
   return (

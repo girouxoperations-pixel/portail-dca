@@ -1,6 +1,6 @@
 // Réception des prélèvements Alveo refusés -> dossier de suivi (onglet Alveo › Paiements sautés).
 // Appelée par Make (scénario « Paiements-Principal », branche « Prélèvement refusé »).
-// POST ?key=...  JSON { payeur, montant, reference, courriel_envoye, courriel }
+// POST ?key=...  JSON { payeur, montant, reference, courriel_envoye, courriel, prenom }
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CLE = "Av-7czQIbZWss_TRknDFogmqneV2BSdWmAN";
@@ -36,6 +36,7 @@ Deno.serve(async (req) => {
     p_reference: String(corps.reference ?? "").trim() || null,
     p_courriel_envoye: vrai(corps.courriel_envoye),
     p_courriel: courriel,
+    p_prenom: String(corps.prenom ?? "").trim() || null,
   });
   if (error) return rep({ ok: false, erreur: error.message }, 500);
   return rep(data);

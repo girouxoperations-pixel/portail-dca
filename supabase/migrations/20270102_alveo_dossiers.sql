@@ -118,3 +118,16 @@ begin
   return jsonb_build_object('ok', true, 'dossier', v_dos.id, 'nom', v_dos.client_name);
 end $$;
 revoke all on function public.marquer_reponse_alveo(text, text, timestamptz) from public, anon, authenticated;
+
+-- ── Ajout : séquence de courriels (migrations alveo_sequence_courriels, calcul_alveo_inscription,
+--    alveo_dossiers_envois_manuels, appliquées en production le 2 janvier 2027) ──────────────────
+-- Colonnes : csm_client_id, prenom, date_prevue, montant_refuse, c1_le … c6_pret_le, fiche_demandee_le,
+--   fiche_total, fiche_solde_avant, capital_alveo, capital_source, capital_confirme_le, pct_formation,
+--   pct_source, pct_le, acces_retire_le, alerte_c4_le, calcul (jsonb), md_envoyee_le, c6_envoye_le.
+-- Étapes ajoutées : recouvrement, mise_en_demeure. Types d'événements ajoutés : fiche, capital, pourcentage,
+--   acces_retire, recouvrement, mise_en_demeure, resiliation, brouillon, alerte.
+-- Fonctions : lier_dossier_alveo_csm(uuid), calcul_alveo(uuid, date) (méthode des remboursements, six services,
+--   grille 4 000 $ ou 5 000 $, TPS 5 %, TVQ 9,975 %), enregistrer_defaut_alveo(... p_prenom) et
+--   marquer_reponse_alveo (arrête aussi la séquence en recouvrement).
+-- Tâche pg_cron « alveo-sequence » : '17 * * * *' → edge function alveo-sequence.
+-- Définitions complètes : voir l'historique des migrations Supabase (list_migrations).

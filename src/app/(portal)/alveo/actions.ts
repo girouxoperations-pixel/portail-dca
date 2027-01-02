@@ -507,33 +507,57 @@ export async function supprimerCreance(id: string) {
 const ETAPE_PAR_ACTION: Record<string, string | null> = {
   relance: 'relancee', repondu: 'discussion', entente: 'entente', regle: 'regle',
   suspendu: 'suspendu', collection: 'collection', ferme: 'ferme', note: null, reouvert: 'avisee',
+  capital: null, pourcentage: null, acces_retire: null, resiliation: 'discussion', md_envoyee: null, c6_envoye: null,
 }
+// Type d'événement inscrit dans l'historique pour chaque action
+const EVT_PAR_ACTION: Record<string, string> = { md_envoyee: 'mise_en_demeure', c6_envoye: 'courriel' }
 
-export async function actionDossierAlveo(dossierId: string, type: string, detail: string, ententeLe?: string | null) {
+export async function actionDossierAlveo(dossierId: string, type: string, detail: string, ententeLe?: string | null, valeur?: number | null) {
   const { userId } = await requireAdminOrCsm()
   if (!(type in ETAPE_PAR_ACTION)) throw new Error('Action inconnue')
   const db = createAdminClient()
+  const now = new Date().toISOString()
 
   const { data: dos, error: e0 } = await db.from('alveo_dossiers').select('id, alveo_deal_id').eq('id', dossierId).single()
   if (e0 || !dos) throw new Error(e0?.message ?? 'Dossier introuvable')
 
+  const maj: Record<string, unknown> = { derniere_action: now }
+  let texte = detail.trim()
+  if (type === 'capital') {
+    if (valeur == null || !(valeur >= 0)) throw new Error('Montant du capital invalide')
+    Object.assign(maj, { capital_alveo: valeur, capital_confirme_le: now })
+    texte = `Capital versé par Alveo confirmé : ${valeur.toFixed(2)} $` + (texte ? ` — ${texte}` : '')
+  }
+  if (type === 'pourcentage') {
+    if (valeur == null || valeur < 0 || valeur > 100) throw new Error('Le % doit être entre 0 et 100')
+    Object.assign(maj, { pct_formation: Math.round(valeur), pct_source: 'portail', pct_le: now })
+    texte = `% de formation complété (Circle) : ${Math.round(valeur)} %` + (texte ? ` — ${texte}` : '')
+  }
+  if (type === 'acces_retire') { maj.acces_retire_le = now; texte = texte || "Accès retirés dans Circle" }
+  if (type === 'resiliation') { maj.resiliation_le = now; texte = texte || "Elle veut résilier : courriel des deux options en préparation" }
+  if (type === 'md_envoyee') { maj.md_envoyee_le = now; texte = texte || 'Mise en demeure envoyée' }
+  if (type === 'c6_envoye') { maj.c6_envoye_le = now; texte = texte || 'Courriel des deux options envoyé' }
+
   const { error: e1 } = await db.from('alveo_dossier_evenements').insert({
-    dossier_id: dossierId, type, detail: detail.trim() || null, source: 'portail', par: userId,
+    dossier_id: dossierId, type: EVT_PAR_ACTION[type] ?? type, detail: texte || null, source: 'portail', par: userId,
   })
   if (e1) throw new Error(e1.message)
 
-  const maj: Record<string, unknown> = { derniere_action: new Date().toISOString() }
   const etape = ETAPE_PAR_ACTION[type]
   if (etape) maj.etape = etape
   if (type === 'entente') maj.entente_le = ententeLe || null
-  if (type === 'regle' || type === 'ferme') maj.ferme_le = new Date().toISOString()
+  if (type === 'regle' || type === 'ferme') maj.ferme_le = now
   if (type === 'reouvert') { maj.ferme_le = null; maj.entente_le = null }
-  if (type === 'repondu') maj.repondu_le = new Date().toISOString()
-  if (type === 'note' && detail.trim()) maj.note = detail.trim()
+  if (type === 'repondu') maj.repondu_le = now
+  if (type === 'note' && texte) maj.note = texte
   const { error: e2 } = await db.from('alveo_dossiers').update(maj).eq('id', dossierId)
   if (e2) throw new Error(e2.message)
 
-  // Garde le Tracker Alveo à jour
+  // Garde le calcul et le Tracker Alveo à jour
+  if (['capital', 'pourcentage'].includes(type)) {
+    const { data: c } = await db.rpc('calcul_alveo', { p_id: dossierId })
+    if (c) await db.from('alveo_dossiers').update({ calcul: c }).eq('id', dossierId)
+  }
   if (dos.alveo_deal_id && (type === 'collection' || type === 'regle')) {
     await db.from('alveo_deals').update({ en_collection: type === 'collection' }).eq('id', dos.alveo_deal_id)
   }
