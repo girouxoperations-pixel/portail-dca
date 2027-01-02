@@ -1,0 +1,3 @@
+-- Appliquée en production le 2 janv. 2027 (migration balance_formation) :
+-- fonction balance_formation(p_nom, p_email) -> jsonb {trouve, financement, contrat, paye, balance} (avant taxes)
+-- et colonne examen_resultats.balance_ht. Utilisée par la fonction examen-resultats (version « balance » du courriel de réussite closing).
