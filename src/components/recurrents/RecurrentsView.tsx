@@ -60,7 +60,7 @@ interface Deal {
   recurring_occurrences: Occurrence[]
 }
 
-type Filtre = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'par_mois' | 'tout'
+type Filtre = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'par_mois' | 'perdus' | 'tout'
 
 interface Props {
   deals:         Deal[]
@@ -1118,7 +1118,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
 // ── Vue principale ─────────────────────────────────────────────────────
 
 function toValidFiltre(s: string | undefined): Filtre {
-  if (s === 'aujourdhui' || s === 'semaine' || s === 'mois' || s === 'par_mois' || s === 'tout') return s
+  if (s === 'aujourdhui' || s === 'semaine' || s === 'mois' || s === 'par_mois' || s === 'perdus' || s === 'tout') return s
   return 'retard'
 }
 
@@ -1236,7 +1236,11 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
   }, [filteredDeals])
 
   const actifsDeals   = filteredDeals.filter(d => d.actif)
+  // Perdus : du plus récent au plus ancien
   const perdusDeals   = filteredDeals.filter(d => !d.actif && d.raison_annulation === '__PERDU__')
+    .sort((a, b) => (b.annule_le ?? '').localeCompare(a.annule_le ?? ''))
+  const payePerdu     = (d: Deal) => d.recurring_occurrences.filter(o => o.recu).reduce((s, o) => s + (o.montant_recu ?? 0), 0)
+  const jamaisRecu    = (d: Deal) => d.recurring_occurrences.filter(o => !o.recu).reduce((s, o) => s + o.montant_attendu, 0)
   const annulésDeals  = filteredDeals.filter(d => !d.actif && d.raison_annulation && d.raison_annulation !== '__PERDU__')
   const inactifsDeals = filteredDeals.filter(d => !d.actif && !d.raison_annulation)
 
@@ -1313,13 +1317,14 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
       )}
 
       {/* ── Filtres rapides ── */}
-      <div className="flex gap-1 bg-black/[0.05] p-1 rounded-full w-fit">
+      <div className="flex flex-wrap gap-1 bg-black/[0.05] p-1 rounded-[20px] w-fit">
         {([
           { key: 'retard',    label: 'En retard',     count: enRetard.length      },
           { key: 'aujourdhui', label: "Aujourd'hui",   count: occsAujourdhui.length },
           { key: 'semaine',   label: 'Cette semaine',  count: occsSemaine.length   },
           { key: 'mois',      label: 'Ce mois',        count: curMoisFilter.length },
           { key: 'par_mois',  label: 'Par mois',       count: occsMois.length      },
+          { key: 'perdus',    label: 'Perdus',         count: perdusDeals.length   },
           { key: 'tout',      label: 'Tout voir',      count: 0                    },
         ] as const).map(f => (
           <button
@@ -1384,6 +1389,69 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
                 <tbody>
                   {enRetard.map(({ occ, deal }) => (
                     <OccurrenceRow key={occ.id} occ={occ} deal={deal} profileMap={profileMap} profiles={profiles} isAdmin={isAdmin} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Vue filtrée : Perdus ── */}
+      {filtre === 'perdus' && (
+        <div className="rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-bold text-gray-900">
+                Perdus — {perdusDeals.length} entente{perdusDeals.length !== 1 ? 's' : ''}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">Versements qu&apos;on ne collectera pas. Ils ne comptent plus dans les retards ni les montants à recevoir.</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-sm font-bold tabular-nums text-gray-900">{dollar(perdusDeals.reduce((s, d) => s + jamaisRecu(d), 0))}</p>
+              <p className="text-xs text-gray-500">jamais reçus, avant taxes</p>
+            </div>
+          </div>
+          {perdusDeals.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-gray-400">{search ? 'Aucun récurrent perdu pour cette recherche' : 'Aucun récurrent perdu'}</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <th className="px-4 py-2.5 text-left">Cliente · Closer</th>
+                    <th className="px-4 py-2.5 text-left">Perdu le</th>
+                    <th className="px-4 py-2.5 text-right">Versements reçus</th>
+                    <th className="px-4 py-2.5 text-right">Jamais reçu</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.05]">
+                  {perdusDeals.map(d => (
+                    <tr key={d.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3">
+                        <Link href={`/recurrents/${d.id}`} className="font-medium text-gray-900 hover:text-violet-600 transition-colors">{d.client_name}</Link>
+                        <div className="text-xs text-gray-500 mt-0.5">{d.closer_id ? profileMap.get(d.closer_id) ?? 'Ancienne closer' : '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                        {d.annule_le ? new Date(d.annule_le).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Toronto' }) : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-gray-600 whitespace-nowrap">{dollar(payePerdu(d))}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-gray-900 whitespace-nowrap">{dollar(jamaisRecu(d))}</td>
+                      <td className="px-4 py-3 text-right">
+                        {isAdmin && (
+                          <button
+                            onClick={() => { if (confirm(`Remettre l'entente de ${d.client_name} dans les récurrents actifs ?`)) startTransition(async () => { await reactiverDeal(d.id) }) }}
+                            disabled={pending}
+                            className="text-xs px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium transition-colors disabled:opacity-40"
+                          >
+                            Réactiver
+                          </button>
+                        )}
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -1845,76 +1913,6 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
           </div>
         )}
       </div>
-
-      {/* ── Deals perdus ── */}
-      {perdusDeals.length > 0 && (
-        <div>
-          <button
-            onClick={() => setShowInactifs(v => !v)}
-            className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 font-medium transition-colors mb-3"
-          >
-            {showInactifs ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            Ententes perdues ({perdusDeals.length})
-          </button>
-          {showInactifs && (
-            <div className="rounded-xl border border-red-200 overflow-hidden">
-              <div className="px-4 py-2.5 bg-red-600 flex items-center justify-between">
-                <span className="text-xs font-bold text-white uppercase tracking-wide">Récurrents perdus</span>
-                <span className="text-xs font-bold text-white tabular-nums">
-                  {dollar(perdusDeals.reduce((s, d) => s + d.montant_mensuel * (d.versements_total ?? d.recurring_occurrences.length), 0))} attendu total
-                </span>
-              </div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-[11px] font-semibold uppercase tracking-wide text-red-400 bg-red-50 border-b border-red-100">
-                    <th className="px-4 py-2.5 text-left">Cliente</th>
-                    <th className="px-4 py-2.5 text-left">Perdu le</th>
-                    <th className="px-4 py-2.5 text-right">Reçu</th>
-                    <th className="px-4 py-2.5 text-right">Attendu</th>
-                    <th className="px-4 py-2.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-red-50">
-                  {perdusDeals.map(d => {
-                    const reçu   = d.recurring_occurrences.filter(o => o.recu).reduce((s, o) => s + (o.montant_recu ?? 0), 0)
-                    const attendu = (d.versements_total ?? d.recurring_occurrences.length) * d.montant_mensuel
-                    return (
-                      <tr key={d.id} className="hover:bg-red-50/40 transition-colors">
-                        <td className="px-4 py-3">
-                          <Link href={`/recurrents/${d.id}`} className="font-medium text-gray-700 hover:text-violet-600 transition-colors">
-                            {d.client_name}
-                          </Link>
-                          <div className="text-[11px] text-gray-400 mt-0.5">
-                            {d.closer_id ? profileMap.get(d.closer_id) : '—'}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
-                          {d.annule_le
-                            ? new Date(d.annule_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-                            : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs font-semibold text-green-700 tabular-nums">{dollar(reçu)}</td>
-                        <td className="px-4 py-3 text-right text-xs text-gray-400 tabular-nums">{dollar(attendu)}</td>
-                        <td className="px-4 py-3 text-right">
-                          {isAdmin && (
-                            <button
-                              onClick={() => { startTransition(async () => { await reactiverDeal(d.id) }) }}
-                              disabled={pending}
-                              className="text-[11px] px-2 py-1 rounded bg-green-50 text-green-600 hover:bg-green-100 font-medium transition-colors disabled:opacity-40"
-                            >
-                              Réactiver
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* ── Deals annulés ── */}
       {annulésDeals.length > 0 && (
