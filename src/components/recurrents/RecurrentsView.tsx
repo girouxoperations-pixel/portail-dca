@@ -8,6 +8,7 @@ import {
   LayoutList, LayoutGrid, Upload, AlertTriangle,
 } from 'lucide-react'
 import ImportRecurrentsModal from '@/components/recurrents/ImportRecurrentsModal'
+import { BoutonPerdu, NotePerdu } from '@/components/recurrents/Perdu'
 import { cn }          from '@/lib/utils'
 import { dollar, MOIS_FR, formatDate } from '@/lib/constants'
 import Badge           from '@/components/ui/Badge'
@@ -61,6 +62,9 @@ interface Deal {
 }
 
 type Filtre = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'par_mois' | 'perdus' | 'tout'
+
+/** Versements de l'entente qui n'ont pas été reçus. */
+const jamaisRecu = (d: Deal) => d.recurring_occurrences.filter(o => !o.recu).reduce((s, o) => s + o.montant_attendu, 0)
 
 interface Props {
   deals:         Deal[]
@@ -547,6 +551,7 @@ function OccurrenceRow({ occ, deal, profileMap, profiles, isAdmin }: {
                   >
                     Montant différent ▾
                   </button>
+                  {isAdmin && deal.actif && <BoutonPerdu dealId={deal.id} cliente={deal.client_name} note={deal.notes} jamaisRecu={jamaisRecu(deal)} />}
                   {isAdmin && (
                     <button
                       onClick={handleSupprimerOcc}
@@ -909,18 +914,7 @@ function DealCard({ deal, profileMap, profiles, isAdmin }: {
               Annuler
             </button>
           )}
-          {isAdmin && deal.actif && (
-            <button
-              onClick={() => {
-                if (!confirm('Marquer cette entente comme perdue ?')) return
-                startTransition(async () => { await annulerDealAvecRaison(deal.id, '__PERDU__') })
-              }}
-              disabled={pending}
-              className="px-2.5 py-1 rounded text-[11px] font-medium bg-red-50 text-red-500 hover:bg-red-100 transition-colors disabled:opacity-40"
-            >
-              Perdu
-            </button>
-          )}
+          {isAdmin && deal.actif && <BoutonPerdu dealId={deal.id} cliente={deal.client_name} note={deal.notes} jamaisRecu={jamaisRecu(deal)} />}
           {isAdmin && !deal.actif && (
             <button
               onClick={handleToggleActif} disabled={pending}
@@ -1240,7 +1234,6 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
   const perdusDeals   = filteredDeals.filter(d => !d.actif && d.raison_annulation === '__PERDU__')
     .sort((a, b) => (b.annule_le ?? '').localeCompare(a.annule_le ?? ''))
   const payePerdu     = (d: Deal) => d.recurring_occurrences.filter(o => o.recu).reduce((s, o) => s + (o.montant_recu ?? 0), 0)
-  const jamaisRecu    = (d: Deal) => d.recurring_occurrences.filter(o => !o.recu).reduce((s, o) => s + o.montant_attendu, 0)
   const annulésDeals  = filteredDeals.filter(d => !d.actif && d.raison_annulation && d.raison_annulation !== '__PERDU__')
   const inactifsDeals = filteredDeals.filter(d => !d.actif && !d.raison_annulation)
 
@@ -1422,6 +1415,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
                 <thead>
                   <tr className="bg-gray-50 text-xs font-medium text-gray-500 uppercase tracking-wide whitespace-nowrap">
                     <th className="px-4 py-2.5 text-left">Cliente · Closer</th>
+                    <th className="px-4 py-2.5 text-left">Note</th>
                     <th className="px-4 py-2.5 text-left">Perdu le</th>
                     <th className="px-4 py-2.5 text-right">Versements reçus</th>
                     <th className="px-4 py-2.5 text-right">Jamais reçu</th>
@@ -1435,6 +1429,7 @@ export default function RecurrentsView({ deals, profiles, isAdmin, initialFiltre
                         <Link href={`/recurrents/${d.id}`} className="font-medium text-gray-900 hover:text-violet-600 transition-colors">{d.client_name}</Link>
                         <div className="text-xs text-gray-500 mt-0.5">{d.closer_id ? profileMap.get(d.closer_id) ?? 'Ancienne closer' : '—'}</div>
                       </td>
+                      <td className="px-4 py-3 min-w-[220px] max-w-[320px]"><NotePerdu dealId={d.id} cliente={d.client_name} note={d.notes} /></td>
                       <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
                         {d.annule_le ? new Date(d.annule_le).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Toronto' }) : '—'}
                       </td>
