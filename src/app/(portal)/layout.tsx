@@ -47,7 +47,7 @@ export default async function PortalLayout({
   const badges: Record<string, number> = {}
   if (estGestion([profile.role, ...roles])) {
     const { data: dossiers } = await createAdminClient().from('alveo_dossiers')
-      .select('etape, ouvert_le, derniere_action, entente_le').not('etape', 'in', '(regle,ferme)')
+      .select('*').not('etape', 'in', '(regle,ferme)')
     const n = aTraiter((dossiers ?? []) as Pick<Dossier, 'etape' | 'ouvert_le' | 'derniere_action' | 'entente_le'>[]).length
     if (n) badges['/paiements-sautes'] = n
   }

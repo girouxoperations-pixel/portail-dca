@@ -90,3 +90,44 @@ begin
   return jsonb_build_object('ok', true, 'dossier', v_dos.id, 'nouveau', v_nouveau, 'deal_trouve', v_deal is not null);
 end $$;
 revoke all on function public.enregistrer_defaut_alveo(text, numeric, text, boolean, text) from public, anon, authenticated;
+
+-- ── Ajout : étape « En discussion » (l'élève a répondu) ─────────────
+alter table public.alveo_dossiers drop constraint if exists alveo_dossiers_etape_check;
+alter table public.alveo_dossiers add constraint alveo_dossiers_etape_check
+  check (etape in ('avisee','relancee','discussion','entente','regle','suspendu','collection','ferme'));
+alter table public.alveo_dossiers add column if not exists repondu_le timestamptz;
+alter table public.alveo_dossier_evenements drop constraint if exists alveo_dossier_evenements_type_check;
+alter table public.alveo_dossier_evenements add constraint alveo_dossier_evenements_type_check
+  check (type in ('defaut','courriel','relance','repondu','entente','regle','suspendu','collection','ferme','reouvert','note'));
+
+create or replace function public.marquer_reponse_alveo(p_courriel text, p_sujet text, p_recu timestamptz default now())
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_dos alveo_dossiers%rowtype; v_cle text;
+begin
+  select * into v_dos from alveo_dossiers
+   where lower(trim(courriel)) = lower(trim(p_courriel))
+     and etape in ('avisee','relancee','suspendu')
+     and ouvert_le <= p_recu
+   order by ouvert_le desc limit 1;
+  if v_dos.id is null then return jsonb_build_object('ok', true, 'dossier', null); end if;
+  v_cle := 'courriel:' || v_dos.id || ':' || to_char(p_recu, 'YYYYMMDDHH24MISS');
+  insert into alveo_dossier_evenements (dossier_id, type, detail, source, cle)
+  values (v_dos.id, 'repondu', 'Réponse reçue par courriel : ' || coalesce(left(p_sujet, 150), ''), 'make', v_cle)
+  on conflict (cle) do nothing;
+  update alveo_dossiers set etape = 'discussion', repondu_le = p_recu, derniere_action = now() where id = v_dos.id;
+  return jsonb_build_object('ok', true, 'dossier', v_dos.id, 'nom', v_dos.client_name);
+end $$;
+revoke all on function public.marquer_reponse_alveo(text, text, timestamptz) from public, anon, authenticated;
+
+-- ── Ajout : séquence de courriels (migrations alveo_sequence_courriels, calcul_alveo_inscription,
+--    alveo_dossiers_envois_manuels, appliquées en production le 2 janvier 2027) ──────────────────
+-- Colonnes : csm_client_id, prenom, date_prevue, montant_refuse, c1_le … c6_pret_le, fiche_demandee_le,
+--   fiche_total, fiche_solde_avant, capital_alveo, capital_source, capital_confirme_le, pct_formation,
+--   pct_source, pct_le, acces_retire_le, alerte_c4_le, calcul (jsonb), md_envoyee_le, c6_envoye_le.
+-- Étapes ajoutées : recouvrement, mise_en_demeure. Types d'événements ajoutés : fiche, capital, pourcentage,
+--   acces_retire, recouvrement, mise_en_demeure, resiliation, brouillon, alerte.
+-- Fonctions : lier_dossier_alveo_csm(uuid), calcul_alveo(uuid, date) (méthode des remboursements, six services,
+--   grille 4 000 $ ou 5 000 $, TPS 5 %, TVQ 9,975 %), enregistrer_defaut_alveo(... p_prenom) et
+--   marquer_reponse_alveo (arrête aussi la séquence en recouvrement).
+-- Tâche pg_cron « alveo-sequence » : '17 * * * *' → edge function alveo-sequence.
+-- Définitions complètes : voir l'historique des migrations Supabase (list_migrations).

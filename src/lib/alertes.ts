@@ -164,7 +164,7 @@ export async function chargerAlertes(db: DB, userId: string, role: string, aujou
   // Paiements Alveo sautés dont la prochaine action est due
   {
     const { data: dos } = await db.from('alveo_dossiers')
-      .select('id, client_name, etape, ouvert_le, derniere_action, entente_le').not('etape', 'in', '(regle,ferme)')
+      .select('*').not('etape', 'in', '(regle,ferme)')
     const dus = aTraiter((dos ?? []) as (Dossier & { id: string })[])
     if (dus.length) a.push({ cle: `alveo-${aujourdhui}-${dus.map(x => `${x.d.id.slice(0, 8)}${x.p!.type}`).join('|')}`.slice(0, 190), ton: 'rouge',
       titre: `${dus.length} paiement${dus.length > 1 ? 's' : ''} Alveo sauté${dus.length > 1 ? 's' : ''} à traiter`,
