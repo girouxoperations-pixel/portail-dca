@@ -12,7 +12,7 @@ const num = (v: unknown) => Number(v ?? 0) || 0
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const plus = (s: string, n: number) => { const x = new Date(s + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const dow = (s: string) => new Date(s + 'T00:00:00Z').getUTCDay()
-function debutJour(jour: string) {
+export function debutJour(jour: string) {
   const off = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' })
     .formatToParts(new Date(jour + 'T12:00:00Z')).find(p => p.type === 'timeZoneName')?.value ?? 'GMT-5'
   return new Date(Date.parse(jour + 'T00:00:00Z') - Number(off.replace('GMT', '') || 0) * 3600000).toISOString()

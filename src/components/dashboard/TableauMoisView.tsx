@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, ChevronDown, ArrowUpRight, Presentation } fr
 import { cn } from '@/lib/utils'
 import type { BlocObjectif, Fenetre, RoleVente } from '@/lib/objectifs'
 import type { PlanSemaine } from '@/lib/planSemaine'
+import AujourdhuiView from '@/components/dashboard/AujourdhuiView'
+import type { Aujourdhui } from '@/lib/aujourdhui'
 import CartePlanSemaine from '@/components/objectifs/CartePlanSemaine'
 
 export interface LigneMembre {
@@ -248,8 +250,12 @@ function Semaine({ lignes, semaine }: { lignes: LigneMembre[]; semaine: { debut:
   )
 }
 
-export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetreMois, semaine, entreprise, lignes, prevision, aFaire = [] }: {
+const dateLongue = (j: string) => new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(j + 'T00:00:00Z'))
+
+export default function TableauMoisView({ prenom: moi, aujourdhui, journee, mois, moisCourant, fenetreMois, semaine, entreprise, lignes, prevision, aFaire = [] }: {
   prenom: string
+  aujourdhui: string
+  journee: Aujourdhui | null
   mois: string
   moisCourant: string
   fenetreMois: Fenetre
@@ -261,9 +267,10 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
 }) {
   const router = useRouter()
   const courant = mois === moisCourant
+  const TitreMois = courant ? 'h2' : 'h1'
   useEffect(() => {
     if (!courant) return
-    const t = setInterval(() => router.refresh(), 120_000)
+    const t = setInterval(() => router.refresh(), 60_000)
     return () => clearInterval(t)
   }, [router, courant])
 
@@ -277,10 +284,27 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
 
   return (
     <div className="mx-auto max-w-7xl px-5 sm:px-8 py-8 sm:py-12 space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {courant && (
+        <>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[13px] font-medium text-gray-500">Bonjour {moi} 👋</p>
+              <h1 className="mt-1 text-[34px] sm:text-[40px] leading-tight font-semibold tracking-[-0.03em] text-gray-900 first-letter:uppercase">{dateLongue(aujourdhui)}</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link href="/dashboard?vue=reunion" className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-gray-800"><Presentation size={14} /> Réunion du matin</Link>
+              <Link href="/dashboard?vue=details" className="rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.06] hover:bg-gray-100">Vue détaillée</Link>
+            </div>
+          </div>
+          {journee ? <AujourdhuiView a={journee} /> : <p className={cn(carte, 'p-6 text-[14px] text-gray-600')}>Les chiffres de la journée n&apos;ont pas pu être chargés. Recharge la page.</p>}
+          <SectionAFaire items={aFaire} />
+        </>
+      )}
+
+      <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', courant && 'pt-6')}>
         <div>
-          <p className="text-[13px] font-medium text-gray-500">{courant ? `Bonjour ${moi} 👋` : 'Historique'}</p>
-          <h1 className="mt-1 text-[34px] sm:text-[40px] leading-tight font-semibold tracking-[-0.03em] text-gray-900 first-letter:uppercase">{titre}</h1>
+          {!courant && <p className="text-[13px] font-medium text-gray-500">Historique</p>}
+          <TitreMois className={cn('leading-tight font-semibold tracking-[-0.03em] text-gray-900 first-letter:uppercase', courant ? 'text-[28px] sm:text-[32px]' : 'mt-1 text-[34px] sm:text-[40px]')}>{titre}</TitreMois>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.05]">
@@ -290,12 +314,9 @@ export default function TableauMoisView({ prenom: moi, mois, moisCourant, fenetr
               ? <span className="rounded-full p-1.5 text-gray-300"><ChevronRight size={16} /></span>
               : <Link href={`/dashboard?m=${decaleMois(mois, 1)}`} aria-label="Mois suivant" className="rounded-full p-1.5 text-gray-500 hover:bg-black/[0.05] hover:text-gray-900"><ChevronRight size={16} /></Link>}
           </div>
-          {courant && <Link href="/dashboard?vue=reunion" className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-gray-800"><Presentation size={14} /> Réunion du matin</Link>}
-          <Link href="/dashboard?vue=details" className="rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.06] hover:bg-gray-100">Vue détaillée</Link>
+          {!courant && <Link href="/dashboard?vue=details" className="rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 ring-1 ring-black/[0.06] hover:bg-gray-100">Vue détaillée</Link>}
         </div>
       </div>
-
-      {courant && <SectionAFaire items={aFaire} />}
 
       {/* L'entreprise ce mois-ci */}
       <section className={cn(carte, 'p-6 sm:p-8')}>

@@ -7,6 +7,7 @@ import {
 } from '@/lib/objectifs'
 import { chargerVersements, chargerCashParDeal, planSemaine } from '@/lib/planSemaine'
 import { allRows } from '@/lib/supabase/fetchAll'
+import { chargerAujourdhui } from '@/lib/aujourdhui'
 import { chargerSanteDepartement } from '@/lib/santeDepartement'
 import TableauMoisView, { type LigneMembre, type Prevision, type AFaire } from '@/components/dashboard/TableauMoisView'
 
@@ -29,6 +30,8 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
     .filter(p => { const r = [p.role, ...((p.roles ?? []) as string[])]; return !r.includes('admin') && (r.includes('closer') || r.includes('setter')) })
     .map(p => { const r = [p.role, ...((p.roles ?? []) as string[])]; return { id: p.id as string, nom: (p.full_name ?? '?') as string, role: (r.includes('setter') ? 'setter' : 'closer') as RoleVente } })
   const ids = membres.map(m => m.id)
+  // Lancé tout de suite, attendu à la fin ; le reste du Dashboard s'affiche même si ces chiffres échouent
+  const journeeP = estCourant ? chargerAujourdhui(db, aujourdhui, membres).catch(e => { console.error('chargerAujourdhui', e); return null }) : Promise.resolve(null)
 
   const debut = estCourant && fS.debut < fM.debut ? fS.debut : fM.debut
   const fin = estCourant && fS.fin > fM.fin ? fS.fin : fM.fin
@@ -136,6 +139,8 @@ export default async function TableauMois({ mois, prenom }: { mois?: string; pre
   return (
     <TableauMoisView
       prenom={prenom}
+      aujourdhui={aujourdhui}
+      journee={await journeeP}
       mois={choisi}
       moisCourant={moisCourant}
       fenetreMois={fM}
