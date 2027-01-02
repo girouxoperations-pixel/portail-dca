@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import CarteRemboursement from '@/components/ui/CarteRemboursement'
+import CarteRisque from '@/components/ui/CarteRisque'
+import type { RisqueCliente } from '@/lib/risque'
 import type { RembProfil } from '@/lib/remboursementsProfil'
 import Link from 'next/link'
 import {
@@ -27,6 +29,7 @@ interface Followup {
 
 interface Props {
   remboursements?: RembProfil[]
+  risque?: RisqueCliente | null
   client:      CsmClient
   cashEntry:   CashEntry | null
   followup:    Followup | null
@@ -198,7 +201,7 @@ function dollar(n: number) {
   return new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(n)
 }
 
-export default function CsmClientDetail({ client: c, cashEntry, followup, closerName, remboursements = [] }: Props) {
+export default function CsmClientDetail({ client: c, cashEntry, followup, closerName, remboursements = [], risque = null }: Props) {
   const todayStr = today()
   const due = computeDueDates(c.enrollment_date, c.onboarding_date)
   const dayN = Math.floor((new Date(todayStr).getTime() - new Date(c.enrollment_date + 'T00:00').getTime()) / 86400000)
@@ -282,6 +285,8 @@ export default function CsmClientDetail({ client: c, cashEntry, followup, closer
           <TheoryInput value={c.theory_pct} onSave={v => updateTheory(c.id, v)} />
         </div>
       </div>
+
+      <CarteRisque risque={risque} />
 
       <CarteRemboursement remboursements={remboursements} />
 

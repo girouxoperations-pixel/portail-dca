@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { todayQC } from '@/lib/dates'
 import FicheCliente, { type Fiche } from '@/components/fiche/FicheCliente'
 import { remboursementsDe } from '@/lib/remboursementsProfil'
+import { risqueDe, normNom } from '@/lib/risque'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,6 @@ export default async function FichePage({ searchParams }: { searchParams: Promis
   const { nom } = await searchParams
   if (!nom) redirect('/dashboard')
   const db = createAdminClient()
-  const [{ data }, remboursements] = await Promise.all([db.rpc('fiche_cliente', { n: nom }), remboursementsDe(db, { nom })])
-  return <FicheCliente nom={nom} fiche={data as Fiche} aujourdhui={todayQC()} remboursements={remboursements} />
+  const [{ data }, remboursements, risques] = await Promise.all([db.rpc('fiche_cliente', { n: nom }), remboursementsDe(db, { nom }), risqueDe(db, [nom]).catch(() => new Map())])
+  return <FicheCliente nom={nom} fiche={data as Fiche} aujourdhui={todayQC()} remboursements={remboursements} risque={risques.get(normNom(nom)) ?? null} />
 }

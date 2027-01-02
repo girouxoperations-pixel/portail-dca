@@ -4,6 +4,8 @@ import { Mail, Phone, CalendarDays, AlertTriangle, CheckCircle2, Circle, Search 
 import { cn } from '@/lib/utils'
 import { ouvrirRecherche } from '@/components/portal/Recherche'
 import CarteRemboursement from '@/components/ui/CarteRemboursement'
+import CarteRisque from '@/components/ui/CarteRisque'
+import type { RisqueCliente } from '@/lib/risque'
 import type { RembProfil } from '@/lib/remboursementsProfil'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,7 +37,7 @@ function Section({ titre, sous, children, vide }: { titre: string; sous?: string
   )
 }
 
-export default function FicheCliente({ nom, fiche, aujourdhui, remboursements = [] }: { nom: string; fiche: Fiche; aujourdhui: string; remboursements?: RembProfil[] }) {
+export default function FicheCliente({ nom, fiche, aujourdhui, remboursements = [], risque = null }: { nom: string; fiche: Fiche; aujourdhui: string; remboursements?: RembProfil[]; risque?: RisqueCliente | null }) {
   const f = fiche
   const ventes = f.ventes.filter(v => !recurrent(v))
   const contrat = ventes.reduce((t, v) => t + Number(v.contrat ?? 0), 0)
@@ -92,6 +94,8 @@ export default function FicheCliente({ nom, fiche, aujourdhui, remboursements = 
       {rien ? (
         <div className={cn(carte, 'p-10 text-center text-[14px] text-gray-500')}>Aucune donnée trouvée pour « {nom} ».</div>
       ) : (<>
+        <CarteRisque risque={risque} />
+
         <CarteRemboursement remboursements={remboursements} />
 
         {/* Résumé */}

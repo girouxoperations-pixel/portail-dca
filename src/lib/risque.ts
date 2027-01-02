@@ -34,3 +34,24 @@ export async function chargerRisques(db: DB): Promise<{ clientes: ClienteRisque[
 
 /** Relancée dans les 3 derniers jours : on la garde dans la liste, mais en bas. */
 export const relanceeRecemment = (c: ClienteRisque) => !!c.relance && Date.now() - new Date(c.relance.le).getTime() < 3 * 86_400_000
+
+export const NOM_NIVEAU: Record<Niveau, string> = { rouge: 'À appeler', orange: 'À surveiller', jaune: 'Léger', ok: 'Tout va bien' }
+export const PASTILLE_NIVEAU: Record<Niveau, string> = { rouge: 'bg-[#ff3b30]', orange: 'bg-[#ff9500]', jaune: 'bg-[#ffcc00]', ok: 'bg-[#34c759]' }
+export const normNom = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\s]+/g, ' ').trim()
+
+export interface RisqueCliente { id: string; niveau: Niveau; jour: number; raisons: { niveau: Niveau; texte: string }[]; derniereConnexion: string | null }
+
+/** Niveau de risque de quelques clientes (par nom). Seules les clientes actives dans leurs 92 jours en ont un. */
+export async function risqueDe(db: DB, noms: string[]): Promise<Map<string, RisqueCliente>> {
+  const m = new Map<string, RisqueCliente>()
+  const liste = [...new Set(noms.filter(Boolean))]
+  if (!liste.length) return m
+  const { data } = await db.rpc('clientes_a_risque', { p_noms: liste })
+  for (const r of (data ?? []) as any[]) {
+    const k = normNom(r.nom ?? '')
+    const avant = m.get(k)
+    if (avant && avant.jour <= r.jour) continue // deux fiches au même nom : on garde l'inscription la plus récente
+    m.set(k, { id: r.id, niveau: r.niveau, jour: r.jour, raisons: r.raisons ?? [], derniereConnexion: r.derniere_connexion })
+  }
+  return m
+}

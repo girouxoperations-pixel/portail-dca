@@ -17,7 +17,8 @@ grant select on public.circle_membres to lecture_ia, lecture_ia_admin;
 
 -- Une ligne par cliente active dans ses 92 jours, avec ses signaux d'alerte.
 -- niveau : rouge (à appeler aujourd'hui) · orange (à surveiller) · jaune (léger) · ok
-create or replace function public.clientes_a_risque()
+drop function if exists public.clientes_a_risque();
+create or replace function public.clientes_a_risque(p_noms text[] default null)
 returns table (id uuid, nom text, csm_id uuid, csm_nom text, jour integer, email text,
                derniere_connexion timestamptz, jours_sans_connexion integer, participation integer,
                niveau text, score integer, raisons jsonb)
@@ -32,6 +33,7 @@ as $$
     from csm_clients c
     where c.status = 'active' and c.enrollment_date is not null
       and c.enrollment_date between (select ajd from auj) - 92 and (select ajd from auj)
+      and (p_noms is null or norm_nom(c.name) in (select norm_nom(x) from unnest(p_noms) x))
   ),
   cm as (
     select m.*, lower(m.email) as courriel, norm_nom(m.nom) as k, count(*) over (partition by norm_nom(m.nom)) as homonymes
@@ -100,7 +102,7 @@ as $$
               from signaux s where s.id = a.id), '[]'::jsonb)
   from avec a
 $$;
-revoke all on function public.clientes_a_risque() from public, anon, authenticated;
+revoke all on function public.clientes_a_risque(text[]) from public, anon, authenticated;
 
 -- Synchro Circle toutes les heures (la fonction ne fait rien tant que le secret CIRCLE_API_TOKEN n'est pas ajouté).
 select cron.schedule('circle-sync', '12 * * * *',
