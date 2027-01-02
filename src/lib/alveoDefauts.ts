@@ -1,7 +1,7 @@
 // Paiements Alveo sautés : règles partagées (page, menu, alertes).
 // Les mêmes règles sont recopiées dans l'edge function alveo-rappel (rappel Slack du matin).
 // Séquence (edge function alveo-sequence) : courriel 1 → +24 h courriel 2 → +48 h courriel 3 et demande de fiche à Alveo
-// → +72 h courriel 4 (dès que capital confirmé, % et accès retirés) → +10 jours mise en demeure en brouillon.
+// → +72 h courriel 4 (dès que capital confirmé et % connu ; les accès ne sont retirés que sur décision) → +10 jours mise en demeure en brouillon.
 
 export type Evenement = {
   id: string
@@ -99,8 +99,6 @@ export function tachesRecouvrement(d: Etat): Prochaine[] {
       : { type: 'capital', label: 'Entrer le capital', action: "Entrer le capital versé par Alveo (fiche pas encore lue)", echeance: c3 + 72 * H })
   if (d.pct_formation == null)
     l.push({ type: 'pourcentage', label: 'Entrer le %', action: 'Entrer le % complété dans Circle (pas lu automatiquement)', echeance: c3 + 12 * H })
-  if (!d.acces_retire_le)
-    l.push({ type: 'acces_retire', label: 'Accès retirés', action: "Retirer l'accès de l'élève dans Circle, puis le confirmer ici", echeance: c3 + 48 * H })
   return l.sort((a, b) => a.echeance - b.echeance)
 }
 

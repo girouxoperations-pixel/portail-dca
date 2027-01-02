@@ -336,7 +336,7 @@ function Detail({ d, p, noms, maintenant, onFermer, modeInitial = null }: { d: D
             placeholder={mode === 'note' ? 'Note…' : mode === 'repondu' ? 'Ce qu\u2019elle a dit (Circle, courriel, texto)…' : 'Détail (optionnel) : appel, texto, réponse de l\u2019élève…'}
             className="w-full px-3 py-2 rounded-[12px] border border-black/[0.1] text-sm resize-none focus:outline-none focus:ring-2 focus:ring-violet-400" />
           {mode === 'resiliation' && <p className="text-[11px] text-gray-500">Les courriels automatiques s&apos;arrêtent. Le courriel des deux options est préparé en brouillon dans info@ dès que le capital et le % sont connus.</p>}
-          {mode === 'acces_retire' && <p className="text-[11px] text-gray-500">À confirmer une fois l&apos;accès retiré dans Circle : l&apos;avis de recouvrement l&apos;indique à l&apos;élève.</p>}
+          {mode === 'acces_retire' && <p className="text-[11px] text-gray-500">Seulement si vous décidez de retirer l&apos;accès. Retire-le dans Circle, puis confirme ici. Si c&apos;est fait avant l&apos;avis de recouvrement, l&apos;avis le mentionne.</p>}
           {mode === 'repondu' && <p className="text-[11px] text-gray-500">Les courriels automatiques s&apos;arrêtent pour ce dossier.</p>}
           {mode === 'collection' && <p className="text-[11px] text-gray-500">Le deal sera aussi marqué « en collection » dans le Tracker.</p>}
           {erreur && <p className="text-xs text-red-600">{erreur}</p>}
@@ -452,7 +452,6 @@ function Recouvrement({ d, maintenant, onAction }: { d: Dossier; maintenant: num
   const lignes = [
     { fait: !!d.capital_confirme_le, type: 'capital', texte: d.capital_confirme_le ? `Capital Alveo : ${dollar(Number(d.capital_alveo))}` : d.capital_alveo != null ? `Capital lu sur la fiche : ${dollar(Number(d.capital_alveo))} (à confirmer)` : d.fiche_demandee_le ? 'Capital : en attente de la fiche Alveo' : 'Capital : fiche pas encore demandée' },
     { fait: d.pct_formation != null, type: 'pourcentage', texte: d.pct_formation != null ? `Formation complétée : ${d.pct_formation} %${d.pct_source === 'circle' ? ' (lu dans Circle)' : ''}` : '% de formation : lu automatiquement dans Circle' },
-    { fait: !!d.acces_retire_le, type: 'acces_retire', texte: d.acces_retire_le ? `Accès retirés le ${dateCourte(d.acces_retire_le)}` : 'Accès Circle : à retirer avant l\u2019avis' },
   ]
   return (
     <div className="rounded-xl border border-gray-100 p-3 space-y-3">

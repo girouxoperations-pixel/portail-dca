@@ -3,7 +3,7 @@
 //   1  Avis de défaut            -> envoyé par Make (Paiements-Principal) dès l'avis d'Alveo
 //   2  Relance courte            -> 24 h après le 1, automatique
 //   3  Dernier rappel + A (fiche demandée à Alveo) -> 48 h après le 2, automatique
-//   4  Avis de recouvrement      -> 72 h après le 3, automatique dès que capital confirmé + % + accès retirés
+//   4  Avis de recouvrement      -> 72 h après le 3, automatique dès que capital confirmé + % (l'accès n'est retiré que sur décision)
 //   5  Mise en demeure           -> 10 jours après le 4 : préparée dans le dossier (portail) + alerte Samuel / Rosalie
 //   6  Les deux options          -> quand Jacinthe choisit « Elle veut résilier » : préparé dans le dossier + alerte
 // Une réponse de l'élève (étape « discussion ») arrête tout.
@@ -76,7 +76,7 @@ function courriel(n: string, d: D, c: any, deal0: D | null): Courriel {
           `Inscription : ${deal?.deal_date ? dateFr(deal.deal_date + "T12:00:00") : "—"}, financée par Alveo`,
           `Paiement refusé par Alveo : ${montant(d)} $, ${prevu(d)}`,
           `Courriels de suivi envoyés sans réponse : ${dateFr(d.c1_le)}, ${dateFr(d.c2_le)} et ${dateFr(d.c3_le)}`,
-          `Accès à la plateforme et aux services de formation : retirés le ${dateFr(d.acces_retire_le)}`]) +
+          ...(d.acces_retire_le ? [`Accès à la plateforme et aux services de formation : retirés le ${dateFr(d.acces_retire_le)}`] : [])]) +
         p(`<strong>Ce que vous nous devez</strong>`) +
         liste([
           `Valeur totale de la formation : ${argent(c.prix_total_ttc)} $ taxes incluses`,
@@ -205,7 +205,6 @@ async function traiter(d: D) {
   if (d.c3_le && !d.c4_le && t >= ts(d.c3_le)! + 72 * H) {
     const c = await calcul(d.id);
     const manque = [...(c?.manque ?? [])];
-    if (!d.acces_retire_le) manque.push("accès retirés dans Circle");
     if (!manque.length) {
       fait.push(await etape(d, "c4_le", "4", c, deal, { etape: "recouvrement", montant_du: c.solde }, `Courriel 4 (avis de recouvrement) envoyé : solde de ${argent(c.solde)} $`));
     } else if (!d.alerte_c4_le) {
@@ -236,7 +235,7 @@ Deno.serve(async (req) => {
     const { data: deal } = d.alveo_deal_id ? await sb.from("alveo_deals").select("deal_date").eq("id", d.alveo_deal_id).maybeSingle() : { data: null };
     const { data: c } = await sb.rpc("calcul_alveo", { p_id: d.id });
     const n = u.searchParams.get("n") ?? "2";
-    const x = { ...d, c1_le: d.c1_le ?? d.ouvert_le, c2_le: d.c2_le ?? d.ouvert_le, c3_le: d.c3_le ?? d.ouvert_le, c4_le: d.c4_le ?? d.ouvert_le, acces_retire_le: d.acces_retire_le ?? d.ouvert_le };
+    const x = { ...d, c1_le: d.c1_le ?? d.ouvert_le, c2_le: d.c2_le ?? d.ouvert_le, c3_le: d.c3_le ?? d.ouvert_le, c4_le: d.c4_le ?? d.ouvert_le };
     return rep({ ok: true, calcul: c, courriel: courriel(n, x, c, deal) });
   }
 
