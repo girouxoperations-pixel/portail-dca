@@ -8,7 +8,9 @@
 //   6  Les deux options          -> quand Jacinthe choisit « Elle veut résilier » : préparé dans le dossier + alerte
 // Une réponse de l'élève (étape « discussion ») arrête tout.
 // GET ?key=...                 -> passe sur tous les dossiers
+// GET ?key=...&dossier=<id>     -> passe sur ce dossier seulement
 // GET ?key=...&apercu=<id>&n=2 -> renvoie le courriel n de ce dossier, sans rien envoyer
+// Dossier test (colonne test) : aucun courriel à Alveo, sujets « [TEST] », alertes Slack sans mention.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CLE = "As-nVE5rPEr5djqK-fVv1UflDu8vVWP1ssL";
@@ -132,7 +134,9 @@ async function envoyer(c: Courriel): Promise<{ ok: boolean; lien?: string; erreu
     catch { return { ok: false, erreur: "Make n'a pas confirmé l'envoi (" + t.slice(0, 100) + ")" }; }
   } catch (e) { return { ok: false, erreur: String(e) }; }
 }
+let enTest = false;
 async function slack(texte: string) {
+  if (enTest) texte = "[TEST] " + texte.replace(/<@U[0-9A-Z]+>\s*/g, "");
   await fetch(ENVOI, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "slack", texte }) }).catch(() => {});
 }
 async function evt(id: string, type: string, detail: string) {
@@ -151,6 +155,10 @@ async function etape(d: D, col: string, n: string, c: any, deal: D | null, maj: 
   const { data: pris } = await sb.from("alveo_dossiers").update({ [col]: now }).eq("id", d.id).is(col, null).select("id");
   if (!pris?.length) return "déjà fait";
   const m = courriel(n, d, c, deal);
+  if (d.test) { // Mode test : rien ne part à Alveo, tout va à l'adresse du faux dossier
+    if (m.mode === "alveo") { m.mode = "envoyer"; m.a = d.courriel; }
+    m.sujet = "[TEST] " + m.sujet;
+  }
   if (m.mode === "brouillon") {
     await sb.from("alveo_dossiers").update({ brouillon: { n, a: m.a, sujet: m.sujet, html: m.html, prepare_le: now }, ...maj, derniere_action: now }).eq("id", d.id);
     await evt(d.id, "brouillon", detail);
@@ -232,11 +240,15 @@ Deno.serve(async (req) => {
     return rep({ ok: true, calcul: c, courriel: courriel(n, x, c, deal) });
   }
 
-  const { data, error } = await sb.from("alveo_dossiers").select("*").not("etape", "in", "(regle,ferme)");
+  const seul = u.searchParams.get("dossier");
+  let q = sb.from("alveo_dossiers").select("*").not("etape", "in", "(regle,ferme)");
+  if (seul) q = q.eq("id", seul);
+  const { data, error } = await q;
   if (error) return rep({ ok: false, erreur: error.message }, 500);
   const res: Record<string, unknown> = {};
   for (const d of data ?? []) {
     if (String(d.client_name).startsWith("ZZ Test")) continue;
+    enTest = !!d.test;
     try { res[d.client_name] = await traiter(d); } catch (e) { res[d.client_name] = "erreur : " + String(e); }
   }
   return rep({ ok: true, dossiers: (data ?? []).length, res });
