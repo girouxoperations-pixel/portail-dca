@@ -55,6 +55,7 @@ export type Dossier = {
   pct_source?: string | null
   acces_retire_le?: string | null
   calcul?: Calcul | null
+  test?: boolean
   brouillon?: { n: string; a: string | null; sujet: string; html: string; prepare_le: string } | null
   evenements: Evenement[]
 }

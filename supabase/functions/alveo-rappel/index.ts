@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const { data, error } = await sb.from("alveo_dossiers").select("*").not("etape", "in", "(regle,ferme)");
   if (error) return rep({ ok: false, erreur: error.message }, 500);
   const t = Date.now();
-  const dus = aTraiter(((data ?? []) as any[]).filter(d => !String(d.client_name).startsWith("ZZ Test")), t)
+  const dus = aTraiter(((data ?? []) as any[]).filter(d => !d.test && !String(d.client_name).startsWith("ZZ Test")), t)
     .sort((a, b) => a.p!.echeance - b.p!.echeance);
   if (!dus.length) return rep({ ok: true, envoyer: false, n: 0, texte: "" });
   const lignes = dus.map(({ d, p }) => {

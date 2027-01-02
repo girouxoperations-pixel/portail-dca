@@ -148,6 +148,7 @@ export default function DefautsSection({ dossiers, membres, initial = null, init
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium text-gray-900 truncate">{d.client_name}</span>
                         <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full', ETAPE_COULEUR[d.etape])}>{ETAPE_LABEL[d.etape]}</span>
+                        {d.test && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-900 text-white">TEST</span>}
                         {d.nb_defauts > 1 && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600">{d.nb_defauts} refus</span>}
                         {!d.alveo_deal_id && <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500" title="Nom introuvable dans le Tracker Alveo">deal non lié</span>}
                       </div>
