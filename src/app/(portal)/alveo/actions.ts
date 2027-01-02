@@ -536,5 +536,5 @@ export async function actionDossierAlveo(dossierId: string, type: string, detail
   if (dos.alveo_deal_id && (type === 'collection' || type === 'regle')) {
     await db.from('alveo_deals').update({ en_collection: type === 'collection' }).eq('id', dos.alveo_deal_id)
   }
-  revalidatePath('/alveo')
+  revalidatePath('/', 'layout')
 }

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { ESPACES, liensDe, estGestion, actif } from '@/lib/navigation'
 
 /** Sous-onglets de l'espace courant (gestion seulement) : toutes les pages d'un même sujet au même endroit. */
-export default function SousOnglets({ roles }: { roles: string[] }) {
+export default function SousOnglets({ roles, badges = {} }: { roles: string[]; badges?: Record<string, number> }) {
   const pathname = usePathname()
   if (!estGestion(roles)) return null
   const liens = liensDe(roles)
@@ -24,8 +24,9 @@ export default function SousOnglets({ roles }: { roles: string[] }) {
             const on = actif(pathname, o.href)
             return (
               <Link key={o.href} href={o.href}
-                className={cn('rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors', on ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900')}>
+                className={cn('flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors', on ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900')}>
                 {o.label}
+                {badges[o.href] ? <span className="min-w-[18px] rounded-full bg-red-500 px-1.5 text-center text-[11px] font-semibold leading-[18px] text-white">{badges[o.href]}</span> : null}
               </Link>
             )
           })}

@@ -21,7 +21,7 @@ export default async function AlveoPage() {
 
   const db = createAdminClient()
 
-  const [{ data: deals }, { data: payments }, { data: profiles }, { data: creances }, { data: csmMembers }, { data: dossiers }, { data: evenements }, { data: membres }] = await Promise.all([
+  const [{ data: deals }, { data: payments }, { data: profiles }, { data: creances }, { data: csmMembers }] = await Promise.all([
     allRows(db.from('alveo_deals')
       .select('*, cash_entries(id, montant_courant, collected, entry_date)')
       .order('deal_date', { ascending: false })),
@@ -40,9 +40,6 @@ export default async function AlveoPage() {
       .select('id, full_name, role')
       .or('roles.cs.{csm},roles.cs.{head_csm}')
       .order('full_name'),
-    allRows(db.from('alveo_dossiers').select('*').order('ouvert_le', { ascending: false })),
-    allRows(db.from('alveo_dossier_evenements').select('*').order('cree_le', { ascending: true })),
-    db.from('profiles').select('id, full_name').or('role.in.(admin,csm,head_csm),roles.ov.{admin,csm,head_csm}'),
   ])
 
   const dealsWithPayments = (deals ?? []).map(d => {
@@ -63,8 +60,6 @@ export default async function AlveoPage() {
       profiles={profiles ?? []}
       creances={creances ?? []}
       csmMembers={csmMembers ?? []}
-      dossiers={(dossiers ?? []).map(d => ({ ...d, evenements: (evenements ?? []).filter(e => e.dossier_id === d.id) }))}
-      membres={membres ?? []}
       isAdmin={
         ['admin', 'csm', 'head_csm'].includes(profil.role as string) ||
         userRoles.some(r => ['admin', 'csm', 'head_csm'].includes(r))
