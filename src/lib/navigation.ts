@@ -23,6 +23,7 @@ import {
   Award,
   ClipboardList,
   Undo2,
+  AlertTriangle,
   CalendarDays,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -60,6 +61,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Backend',     href: '/backend',      icon: TrendingUp      },
     { label: 'Suivi client', href: '/suivi-client', icon: HeartHandshake  },
     { label: 'Clientes CSM', href: '/csm',         icon: BookUser        },
+    { label: 'À risque',    href: '/a-risque',     icon: AlertTriangle   },
     { label: 'Clients',     href: '/clients',      icon: Archive         },
     { label: 'Communauté',  href: '/cm',          icon: MessagesSquare  },
     { label: 'Feedback',    href: '/feedback',     icon: MessageSquare   },
@@ -77,6 +79,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Backend',      href: '/backend',    icon: TrendingUp      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
+    { label: 'À risque',     href: '/a-risque',   icon: AlertTriangle   },
     { label: 'Feedback',     href: '/feedback',   icon: MessageSquare   },
     { label: 'Documents',    href: '/documents',  icon: FolderOpen      },
     { label: 'Admin',        href: '/admin',      icon: ShieldCheck     },
@@ -90,6 +93,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
+    { label: 'À risque',     href: '/a-risque',   icon: AlertTriangle   },
     { label: 'Feedback',     href: '/feedback',   icon: MessageSquare   },
     { label: 'Documents',    href: '/documents',  icon: FolderOpen      },
     { label: 'Admin',        href: '/admin',      icon: ShieldCheck     },
@@ -127,7 +131,7 @@ export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/plan', '/revue', '/paliers', '/equipe', '/todo'] },
   { titre: 'Ventes',      hrefs: ['/closer', '/setter'] },
   { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/remboursements', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
-  { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
+  { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/a-risque', '/clients', '/cm'] },
   { titre: 'Ressources',  hrefs: ['/feedback', '/documents', '/admin'] },
 ]
 
@@ -146,7 +150,7 @@ export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[
   { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/un-a-un', '/paliers', '/equipe', '/todo'] },
   { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/remboursements', '/depot', '/alveo', '/backend'] },
   { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
-  { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/clients', '/cm'] },
+  { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/a-risque', '/clients', '/cm'] },
   { titre: 'Admin',       icon: ShieldCheck,    hrefs: ['/admin', '/documents', '/feedback'] },
 ]
 
