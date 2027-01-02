@@ -48,9 +48,65 @@ function ventilation(c: any): string {
   ].join(" ; ") + `, avant taxes (TPS ${argent(c.tps)} $, TVQ ${argent(c.tvq)} $)`;
 }
 
+// Mise en page « lettre » des courriels officiels (avis de recouvrement) : en-tête She Closes, tableaux, encadré de paiement.
+const BORDEAUX = "#831E3E";
+const td = (x: string, st = "") => `<td style="padding:7px 0;border-bottom:1px solid #f0f0f0;${st}">${x}</td>`;
+function utilisation(s: any): string {
+  const v = String(s.detail ?? "");
+  if (v === "a eu lieu") return "Complétée";
+  if (v === "n'a pas eu lieu") return "Non utilisée";
+  if (v === "pas d'accès") return "Non accordées";
+  return esc(v.replace("complété", "complétée").replace(/^./, (x) => x.toUpperCase()));
+}
+function tableauServices(c: any): string {
+  const s = c.services as any[];
+  const lignes: string[] = [];
+  const nonFaites = s.filter(x => String(x.service).startsWith("Rencontre") && Number(x.consomme) === 0);
+  for (const x of s) {
+    const rencontre = String(x.service).startsWith("Rencontre");
+    if (rencontre && Number(x.consomme) === 0) {
+      if (x !== nonFaites[0]) continue;
+      const noms = nonFaites.map(y => String(y.service).replace("Rencontre ", "").replace(" (onboarding)", ""));
+      const nom = noms.length === 1 ? `Rencontre ${noms[0]}` : `Rencontres ${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`;
+      lignes.push(`<tr>${td(nom)}${td(noms.length === 1 ? "Non utilisée" : "Non utilisées", "color:#666666;")}${td("0,00 $", "text-align:right;")}</tr>`);
+      continue;
+    }
+    lignes.push(`<tr>${td(esc(String(x.service).replace("(onboarding)", "(accueil)")))}${td(utilisation(x), "color:#666666;")}${td(`${argent(Number(x.consomme))} $`, "text-align:right;")}</tr>`);
+  }
+  const bas = (l: string, v: string, st = "") => `<tr><td colspan="2" style="padding:2px 0;color:#666666;${st}">${l}</td><td style="padding:2px 0;text-align:right;${st}">${v}</td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;color:#333333;">
+<tr style="color:#888888;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><td style="padding:6px 0;border-bottom:1px solid #dddddd;">Service</td><td style="padding:6px 0;border-bottom:1px solid #dddddd;">Utilisation</td><td style="padding:6px 0;border-bottom:1px solid #dddddd;text-align:right;">Avant taxes</td></tr>
+${lignes.join("\n")}
+${bas("Sous-total", `${argent(c.consomme_ht)} $`, "padding-top:7px;")}${bas("TPS (5 %)", `${argent(c.tps)} $`)}${bas("TVQ (9,975 %)", `${argent(c.tvq)} $`, "padding-bottom:7px;")}
+<tr><td colspan="2" style="padding:8px 0;border-top:1px solid #dddddd;font-weight:bold;">Total des services consommés</td><td style="padding:8px 0;border-top:1px solid #dddddd;font-weight:bold;text-align:right;">${argent(c.consomme_ttc)} $</td></tr>
+</table>`;
+}
+function lettre(o: { date: string; dossier: string; titre: string; corps: string[]; sommaire: [string, string][]; solde: string; detail: any; paiement: boolean; fin: string[] }): string {
+  const par = (x: string, mb = 14) => `<p style="margin:0 0 ${mb}px;">${x}</p>`;
+  const ligne = ([l, v]: [string, string]) => `<tr><td style="padding:10px 14px;border-bottom:1px solid #eeeeee;">${l}</td><td style="padding:10px 14px;border-bottom:1px solid #eeeeee;text-align:right;white-space:nowrap;">${v}</td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1f2;"><tr><td align="center" style="padding:24px 12px 32px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:6px;font-family:Arial,Helvetica,sans-serif;color:#222222;font-size:15px;line-height:1.55;">
+<tr><td style="background:${BORDEAUX};padding:22px 32px;"><div style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:3px;">SHE CLOSES</div><div style="color:#f0d9e0;font-size:12px;margin-top:2px;">Gestion Rosalie Cyr Inc.</div></td></tr>
+<tr><td style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;color:#555555;"><tr><td>Le ${o.date}</td><td style="text-align:right;">Dossier : ${o.dossier}</td></tr></table>
+<div style="margin-top:18px;font-size:13px;font-weight:bold;color:${BORDEAUX};letter-spacing:1px;text-transform:uppercase;">${o.titre}</div></td></tr>
+<tr><td style="padding:14px 32px 6px;">${o.corps.map(x => par(x)).join("")}</td></tr>
+<tr><td style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6dde0;font-size:14px;">${o.sommaire.map(ligne).join("")}
+<tr><td style="padding:12px 14px;background:#f9f1f4;font-weight:bold;color:${BORDEAUX};">Solde à régulariser</td><td style="padding:12px 14px;background:#f9f1f4;font-weight:bold;color:${BORDEAUX};font-size:16px;text-align:right;white-space:nowrap;">${o.solde}</td></tr></table>
+<div style="font-size:12px;color:#777777;margin-top:6px;">Tous les montants incluent la TPS et la TVQ.</div></td></tr>
+<tr><td style="padding:24px 32px 0;"><div style="font-size:13px;font-weight:bold;color:#333333;margin-bottom:8px;">Détail des services consommés</div>${tableauServices(o.detail)}</td></tr>
+${o.paiement ? `<tr><td style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f8;border-left:3px solid ${BORDEAUX};font-size:14px;"><tr><td style="padding:14px 16px;">
+<div style="font-weight:bold;margin-bottom:6px;">Pour régler votre solde</div>
+<div style="margin-bottom:4px;"><strong>Virement Interac</strong> à info@operationscyr.ca<br><span style="color:#666666;font-size:13px;">Question de sécurité : Remote · Réponse : Closing</span></div>
+<div><strong>Carte de crédit</strong> : répondez à ce courriel et nous vous ferons parvenir un lien de paiement.</div></td></tr></table></td></tr>` : ""}
+<tr><td style="padding:20px 32px 0;">${o.fin.map((x, i) => par(x, i === o.fin.length - 1 ? 4 : 14)).join("")}</td></tr>
+<tr><td style="padding:10px 32px 28px;"><div style="font-weight:bold;">L'équipe She Closes</div><div style="font-size:13px;color:#666666;">Service de la facturation · Gestion Rosalie Cyr Inc.<br>info@shecloses.ca</div></td></tr>
+<tr><td style="background:#f7f7f7;padding:12px 32px;font-size:11px;color:#999999;">Ce courriel concerne votre dossier de paiement. Pour toute question, répondez simplement à ce message.</td></tr>
+</table></td></tr></table>`;
+}
+
 function courriel(n: string, d: D, c: any, deal0: D | null): Courriel {
   const deal = deal0?.deal_date ? deal0 : (c?.inscription ? { deal_date: c.inscription } : deal0);
-  const interac = "virement Interac à facturations@operationscyr.ca (question : Remote, réponse : Closing)";
+  const interac = "virement Interac à info@operationscyr.ca (question : Remote, réponse : Closing)";
   switch (n) {
     case "2": return { mode: "envoyer", a: d.courriel, sujet: "RE : Défaut de paiement — ton entente de financement", html: p(
       `Bonjour ${prenom(d)},`,
@@ -69,25 +125,29 @@ function courriel(n: string, d: D, c: any, deal0: D | null): Courriel {
       `Un prélèvement de ${montant(d)} $ ${prevu(d)} a été refusé, et nous faisons le suivi de son dossier. Nous avons besoin du montant total financé, du capital remboursé à ce jour et du solde restant.`,
       `Merci beaucoup,`, `L'équipe She Closes`) };
     case "4": {
+      const aujourd = dateFr(new Date());
       const limite = dateFr(new Date(Date.now() + 10 * JOUR));
-      return { mode: "envoyer", a: d.courriel, sujet: "Votre dossier She Closes — solde à régulariser", html:
-        p(`Bonjour ${prenom(d)},`, `Voici l'état de votre dossier She Closes et le solde à régulariser.`, `<strong>Votre dossier</strong>`) +
-        liste([
-          `Inscription : ${deal?.deal_date ? dateFr(deal.deal_date + "T12:00:00") : "—"}, financée par Alveo`,
-          `Paiement refusé par Alveo : ${montant(d)} $, ${prevu(d)}`,
-          `Courriels de suivi envoyés sans réponse : ${dateFr(d.c1_le)}, ${dateFr(d.c2_le)} et ${dateFr(d.c3_le)}`,
-          ...(d.acces_retire_le ? [`Accès à la plateforme et aux services de formation : retirés le ${dateFr(d.acces_retire_le)}`] : [])]) +
-        p(`<strong>Ce que vous nous devez</strong>`) +
-        liste([
-          `Valeur totale de la formation : ${argent(c.prix_total_ttc)} $ taxes incluses`,
-          `Valeur des services consommés : ${argent(c.consomme_ttc)} $ taxes incluses (détail ci-dessous)`,
-          `Montant déjà versé en capital par Alveo : ${argent(c.capital)} $`,
-          `<strong>Solde à acquitter : ${argent(c.solde)} $ taxes incluses</strong>`]) +
-        p(`Détail des services consommés : ${ventilation(c)}. Alveo nous verse uniquement les montants que vous avez remboursés en capital. C'est pourquoi le capital versé ne couvre pas la totalité des services qui vous ont été fournis.`,
-          `<strong>Pour régler votre solde</strong>`,
-          `Le solde se paie directement à She Closes, par carte de crédit ou par ${interac}.`,
-          `Merci de nous répondre d'ici le ${limite}, soit 10 jours après la réception de ce courriel, pour nous indiquer comment vous comptez régulariser votre solde. Sans retour de votre part dans ce délai, des mesures supplémentaires pourraient être entreprises afin de recouvrer les sommes impayées.`,
-          `L'équipe She Closes`) };
+      const inscr = deal?.deal_date ? dateFr(deal.deal_date + "T12:00:00") : null;
+      return { mode: "envoyer", a: d.courriel, sujet: "Avis de solde impayé — votre dossier She Closes", html: lettre({
+        date: aujourd, dossier: esc(d.client_name), titre: "Avis de solde impayé",
+        corps: [
+          `Bonjour ${prenom(d)},`,
+          `Nous vous écrivons au sujet de votre inscription au programme She Closes${inscr ? ` du ${inscr}` : ""}, financée par l'entremise d'Alveo.`,
+          `Le prélèvement de ${montant(d)} $ ${prevu(d)} a été refusé par Alveo. Nous vous avons écrit les ${dateFr(d.c1_le)}, ${dateFr(d.c2_le)} et ${dateFr(d.c3_le)} à ce sujet, sans recevoir de réponse.` +
+            (d.acces_retire_le ? ` Vos accès à la plateforme et aux services de formation ont été retirés le ${dateFr(d.acces_retire_le)}.` : ""),
+          `Nous avons donc établi la valeur des services qui vous ont été fournis à ce jour, selon la ventilation commerciale prévue à votre contrat. Alveo nous verse seulement le capital que vous lui avez remboursé. Ce montant ne couvre donc pas l'ensemble des services que vous avez reçus.`],
+        sommaire: [
+          ["Valeur totale du programme", `${argent(c.prix_total_ttc)} $`],
+          [`Services consommés au ${aujourd}`, `${argent(c.consomme_ttc)} $`],
+          ["Moins : capital versé par Alveo", `− ${argent(c.capital)} $`]],
+        solde: `${argent(c.solde)} $`,
+        detail: c,
+        paiement: true,
+        fin: [
+          `Nous vous demandons de régler ce solde, ou de nous indiquer par retour de courriel comment vous comptez le régulariser, <strong>au plus tard le ${limite}</strong>. Sans retour de votre part dans ce délai, des mesures supplémentaires pourront être entreprises afin de recouvrer les sommes dues.`,
+          `Si vous avez déjà régularisé la situation auprès d'Alveo, merci de nous en informer en répondant à ce courriel.`,
+          `Veuillez agréer nos salutations distinguées,`],
+      }) };
     }
     case "5": return { mode: "brouillon", a: d.courriel, sujet: "Mise en demeure — solde impayé pour services de formation", html: p(
       `<strong>MISE EN DEMEURE</strong>`, dateFr(new Date()), `SOUS TOUTES RÉSERVES`, `Par courriel et/ou courrier recommandé`,
@@ -98,7 +158,7 @@ function courriel(n: string, d: D, c: any, deal0: D | null): Courriel {
       `Le prélèvement de ${montant(d)} $ ${prevu(d)} auprès d'Alveo a été refusé. Depuis, vous n'avez pas régularisé la situation ni répondu à nos courriels des ${dateFr(d.c1_le)}, ${dateFr(d.c2_le)}, ${dateFr(d.c3_le)} et ${dateFr(d.c4_le)}.`,
       `Depuis votre inscription, vous avez bénéficié des accès et services prévus, incluant notamment : plateforme, modules, communauté, coachings et accompagnement. La valeur des services consommés s'élève à ${argent(c.consomme_ttc)} $ taxes incluses (${ventilation(c)}). Alveo nous a versé ${argent(c.capital)} $ en capital, laissant un solde impayé de ${argent(c.solde)} $ taxes incluses.`,
       `Nous vous mettons donc formellement en demeure de payer la somme de ${argent(c.solde)} $ dans un délai de 10 jours suivant la réception de la présente.`,
-      `Le paiement devra être effectué selon les modalités suivantes : virement Interac à facturations@operationscyr.ca (question : Remote — réponse : Closing).`,
+      `Le paiement devra être effectué selon les modalités suivantes : virement Interac à info@operationscyr.ca (question : Remote — réponse : Closing).`,
       `À défaut de recevoir le paiement dans le délai indiqué, Gestion Rosalie Cyr Inc. se réserve le droit d'entreprendre les démarches nécessaires pour recouvrer les sommes dues, incluant notamment la transmission du dossier à une agence de recouvrement, des procédures judiciaires, ainsi que la réclamation de tous frais, intérêts et dommages applicables, sans autre avis ni délai.`,
       `Nous demeurons ouverts à recevoir une proposition sérieuse de règlement avant l'expiration du délai mentionné ci-dessus. Toutefois, à défaut d'un paiement ou d'une entente écrite acceptée par notre équipe, nous considérerons que vous refusez de régulariser votre dossier.`,
       `Veuillez agir en conséquence.`, `Rosalie Cyr<br>Présidente<br>Gestion Rosalie Cyr Inc.`) };
