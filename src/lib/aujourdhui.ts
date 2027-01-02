@@ -4,6 +4,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { DEBUT_JOUR_STANDARD, type RoleVente } from '@/lib/objectifs'
 import { debutJour } from '@/lib/planEquipe'
 import { enConge } from '@/lib/conges'
+import { chargerHabitudes, type Habitudes } from '@/lib/habitudes'
 
 type DB = ReturnType<typeof createAdminClient>
 const num = (v: unknown) => Number(v ?? 0) || 0
@@ -24,14 +25,16 @@ export interface Aujourdhui {
   closers: string[]                                    // toutes les closers actives, même sans appel
   prochaine: { jour: string; rdv: number; parCloser: { nom: string; rdv: number }[] } | null   // prochain jour avec des RDV confirmés
   agendaMaj: string | null
+  habitudes: Habitudes | null                          // une journée normale ; null si l'historique n'a pas pu être lu
 }
 
 interface Vente {
   id: string; client_name: string | null; montant_courant: number | null; collected: number | null
   close_type: string | null; source_type: string | null; notes: string | null; closed_by: string | null; set_by: string | null
 }
-const estAlveo = (e: Vente) => (e.client_name ?? '').trim().toLowerCase().startsWith('alveo')
-const estRecurrent = (e: Vente) => e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement')
+const estAlveo = (e: Pick<Vente, 'client_name'>) => (e.client_name ?? '').trim().toLowerCase().startsWith('alveo')
+const estRecurrent = (e: Pick<Vente, 'close_type' | 'notes'>) => e.close_type === 'recurring' || !!e.notes?.startsWith('Récurrent') || !!e.notes?.startsWith('Versement')
+const estDeal = (e: Pick<Vente, 'client_name' | 'close_type' | 'notes'>) => !estAlveo(e) && !estRecurrent(e) && e.close_type !== 'refund'
 
 export function provenanceDe(e: Vente): Provenance {
   if (estAlveo(e)) return 'Alveo'
@@ -42,7 +45,7 @@ export function provenanceDe(e: Vente): Provenance {
 export async function chargerAujourdhui(db: DB, jour: string, membres: { id: string; nom: string; role: RoleVente }[]): Promise<Aujourdhui> {
   const S = debutJour(jour), E = debutJour(plus(jour, 1))
   const ids = membres.map(m => m.id)
-  const [ventesR, settersR, rdvR, objR, occR, suiteR, nomsR, majR] = await Promise.all([
+  const [ventesR, settersR, rdvR, objR, occR, suiteR, nomsR, majR, habitudes] = await Promise.all([
     allRows(db.from('cash_entries').select('id, client_name, montant_courant, collected, close_type, source_type, notes, closed_by, set_by').eq('entry_date', jour).eq('is_refunded', false).order('created_at', { ascending: false })),
     db.from('setter_entries').select('user_id, rdv_booked, rebook, attempts, contacts, confirmations').eq('entry_date', jour),
     db.from('rdv_closers').select('id, debut, prospect, statut, closer_id, setter_id').gte('debut', S).lt('debut', E).order('debut'),
@@ -51,6 +54,7 @@ export async function chargerAujourdhui(db: DB, jour: string, membres: { id: str
     allRows(db.from('rdv_closers').select('debut, closer_id').gte('debut', E).lt('debut', debutJour(plus(jour, 15))).eq('statut', 'confirmed').order('debut')),
     db.from('profiles').select('id, full_name'),
     db.from('rdv_closers').select('maj').order('maj', { ascending: false }).limit(1).maybeSingle(),
+    chargerHabitudes(db, jour, estDeal).catch(e => { console.error('chargerHabitudes', e); return null }),
   ])
   const erreur = [ventesR, settersR, rdvR, objR, occR, suiteR, nomsR].map(r => r.error).find(Boolean)
   if (erreur) throw new Error(erreur.message)
@@ -66,7 +70,7 @@ export async function chargerAujourdhui(db: DB, jour: string, membres: { id: str
   const paiements = ventes.filter(e => num(e.collected) !== 0).map((e): PaiementJour => ({
     id: e.id, client: e.client_name?.trim() || 'Cliente', montant: num(e.collected), provenance: provenanceDe(e), closer: nom(e.closed_by), setter: nom(e.set_by),
   })).sort((a, b) => b.montant - a.montant)
-  const deals = ventes.filter(e => !estAlveo(e) && !estRecurrent(e) && e.close_type !== 'refund').map((e): DealJour => ({
+  const deals = ventes.filter(estDeal).map((e): DealJour => ({
     id: e.id, client: e.client_name?.trim() || 'Cliente', closer: nom(e.closed_by), setter: nom(e.set_by), valeur: num(e.montant_courant), paye: num(e.collected),
     source: e.source_type === 'webi' ? 'Webinaire' : e.source_type === 'vsl' ? 'VSL' : null,
   }))
@@ -101,5 +105,6 @@ export async function chargerAujourdhui(db: DB, jour: string, membres: { id: str
       parCloser: closers.map(m => ({ nom: m.nom.split(' ')[0], rdv: suite.filter(r => r.closer_id === m.id).length })).sort((a, b) => b.rdv - a.rdv || a.nom.localeCompare(b.nom, 'fr')),
     } : null,
     agendaMaj: majR.data?.maj ?? null,
+    habitudes,
   }
 }

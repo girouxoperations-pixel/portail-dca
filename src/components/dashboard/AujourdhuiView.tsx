@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import type { Aujourdhui, Provenance } from '@/lib/aujourdhui'
+import { partBookee } from '@/lib/habitudes'
 
 const TZ = 'America/Toronto'
 const argent = (n: number) => `${Math.round(n).toLocaleString('fr-CA')} $`
@@ -25,18 +26,17 @@ type Etat = 'bon' | 'moyen' | 'retard' | 'neutre'
 const PASTILLE: Record<Etat, string> = { bon: 'bg-emerald-600', moyen: 'bg-amber-500', retard: 'bg-red-600', neutre: 'bg-gray-300' }
 const TEXTE: Record<Etat, string> = { bon: 'text-emerald-700', moyen: 'text-amber-800', retard: 'text-red-700', neutre: 'text-gray-600' }
 
-/** Journée des setters : de 9 h à 20 h. Part déjà écoulée, 0 à 1. */
-function partJournee(t: number) {
-  const p = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(t)).split(':').map(Number)
-  return Math.min(1, Math.max(0, (p[0] + p[1] / 60 - 9) / 11))
+const heureDecimale = (t: number) => {
+  const p = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }).format(new Date(t)).split(':').map(Number)
+  return p[0] + p[1] / 60
 }
-function etatDe(reel: number, cible: number, part: number): Etat {
-  if (!cible) return 'neutre'
-  if (reel >= cible * part) return 'bon'
-  return reel >= cible * part * 0.7 || cible * part - reel < 1 ? 'moyen' : 'retard'
-}
+const moyenne = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-CA')
+/** RDV : une journée varie couramment de 20 % autour de sa moyenne. */
+const etatRdvDe = (reel: number, attendu: number): Etat => (reel >= attendu * 0.8 || attendu - reel < 1.5 ? 'bon' : reel >= attendu * 0.55 || attendu - reel < 3 ? 'moyen' : 'retard')
+/** Deals : peu nombreux, un seul de moins que d'habitude ne veut rien dire. */
+const etatDealsDe = (reel: number, attendu: number): Etat => (attendu - reel < 1.3 ? 'bon' : attendu - reel < 2.6 ? 'moyen' : 'retard')
 
-function Colonne({ titre, valeur, sur, etat, note, children }: { titre: string; valeur: string; sur?: string; etat: Etat; note: string; children?: React.ReactNode }) {
+function Colonne({ titre, valeur, sur, etat, note, repere, children }: { titre: string; valeur: string; sur?: string; etat: Etat; note: string; repere?: string; children?: React.ReactNode }) {
   return (
     <div className="min-w-0 border-black/[0.07] px-5 py-5 max-md:border-t md:max-xl:[&:nth-child(even)]:border-l md:max-xl:[&:nth-child(n+3)]:border-t xl:border-l xl:first:border-l-0">
       <h3 className="text-[13px] font-medium text-gray-600">{titre}</h3>
@@ -45,6 +45,7 @@ function Colonne({ titre, valeur, sur, etat, note, children }: { titre: string; 
         {sur && <span className="text-[14px] tabular-nums text-gray-500">{sur}</span>}
       </p>
       <p className={cn('mt-2 flex items-center gap-1.5 text-[12.5px] font-medium', TEXTE[etat])}><span className={cn('h-2 w-2 shrink-0 rounded-full', PASTILLE[etat])} />{note}</p>
+      {repere && <p className="mt-1 text-[12.5px] tabular-nums text-gray-600">{repere}</p>}
       {children && <div className="mt-4 border-t border-black/[0.06] pt-2">{children}</div>}
     </div>
   )
@@ -87,15 +88,19 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   const maxRdv = Math.max(1, ...a.setters.map(x => x.rdv))
   const attendu = a.attendus.reduce((t, x) => t + x.montant, 0)
 
-  // Deals : jugés selon la part des appels déjà passés. RDV : selon l'heure, sauf les jours de webinaire et le dimanche.
-  const dimanche = new Date(a.jour + 'T00:00:00Z').getUTCDay() === 0
-  const etatDeals: Etat = !a.appels.length && !a.deals.length ? 'neutre' : etatDe(a.deals.length, a.cibleDeals, a.appels.length ? passes / a.appels.length : 1)
-  const etatRdv: Etat = a.jourWebi || dimanche ? 'neutre' : etatDe(tot('rdv'), tot('cible'), partJournee(maintenant))
-  const mot = (e: Etat, reel: number, cible: number) => (e === 'bon' ? (reel >= cible ? 'Objectif atteint' : 'Dans le rythme') : e === 'moyen' ? 'Un peu sous le rythme' : 'En retard sur le rythme')
+  // La journée est comparée à une journée normale du même jour de la semaine, l'objectif reste affiché à côté.
+  // RDV : ce qui est normalement booké à cette heure. Deals : selon la part des appels déjà passés.
+  const h = a.habitudes
+  const nomJour = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', timeZone: 'UTC' }).format(new Date(a.jour + 'T00:00:00Z'))
+  const rdvAttendus = h?.rdv && h.courbe ? h.rdv * partBookee(h.courbe, heureDecimale(maintenant)) : null
+  const dealsAttendus = h?.deals && !a.closersEnConge ? h.deals * (a.appels.length ? passes / a.appels.length : 1) : null
+  const etatRdv: Etat = rdvAttendus === null ? 'neutre' : etatRdvDe(tot('rdv'), rdvAttendus)
+  const etatDeals: Etat = dealsAttendus === null || (!a.appels.length && !a.deals.length) ? 'neutre' : etatDealsDe(a.deals.length, dealsAttendus)
+  const mot = (e: Etat, reel: number, attendu: number, marge: number) => (e === 'retard' ? 'Loin sous la normale' : e === 'moyen' ? 'Sous la normale' : reel >= attendu + marge ? 'Mieux que d’habitude' : 'Comme d’habitude')
   const juges = [{ n: 'deals', e: etatDeals }, { n: 'rendez-vous', e: etatRdv }].filter(x => x.e !== 'neutre')
   const pire: Etat = juges.some(x => x.e === 'retard') ? 'retard' : juges.some(x => x.e === 'moyen') ? 'moyen' : juges.length ? 'bon' : 'neutre'
   const quoi = juges.filter(x => x.e === pire).map(x => x.n).join(' et ')
-  const bilan = pire === 'bon' ? 'La journée va bien' : pire === 'moyen' ? `À surveiller : ${quoi}` : pire === 'retard' ? `En retard : ${quoi}` : 'Journée calme'
+  const bilan = pire === 'bon' ? 'La journée va bien' : pire === 'moyen' ? `À surveiller : ${quoi}` : pire === 'retard' ? `Journée faible : ${quoi}` : 'Journée calme'
 
   const petits: [string, string, string?][] = [
     ['Valeur vendue', argent(a.deals.reduce((t, d) => t + d.valeur, 0))],
@@ -136,7 +141,8 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
         </Colonne>
 
         <Colonne titre="Deals closés" valeur={String(a.deals.length)} sur={a.cibleDeals ? `/ ${a.cibleDeals}` : undefined} etat={etatDeals}
-          note={etatDeals !== 'neutre' ? mot(etatDeals, a.deals.length, a.cibleDeals) : a.closersEnConge ? 'Closers en congé' : a.appels.length || a.deals.length ? 'Aucun objectif fixé' : 'Aucun appel aujourd’hui'}>
+          repere={h?.deals && !a.closersEnConge ? `Un ${nomJour} normal : ${moyenne(h.deals)}` : undefined}
+          note={etatDeals !== 'neutre' ? mot(etatDeals, a.deals.length, dealsAttendus ?? 0, 1.3) : a.closersEnConge ? 'Closers en congé' : a.appels.length || a.deals.length ? 'Total de la journée' : 'Aucun appel aujourd’hui'}>
           {a.deals.length > 0 && <Lignes items={a.deals} max={4} ligne={d => (
             <li key={d.id} className="py-1.5">
               <span className="flex items-baseline justify-between gap-2"><span className="truncate text-[13px] font-semibold text-gray-900">{d.client}</span><span className="shrink-0 text-[13px] font-semibold tabular-nums text-gray-900">{argent(d.valeur)}</span></span>
@@ -147,7 +153,8 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
         </Colonne>
 
         <Colonne titre="Rendez-vous bookés" valeur={String(tot('rdv'))} sur={tot('cible') ? `/ ${tot('cible')}` : undefined} etat={etatRdv}
-          note={etatRdv !== 'neutre' ? mot(etatRdv, tot('rdv'), tot('cible')) : a.jourWebi ? 'Jour de confirmations' : 'Total de la journée'}>
+          repere={h?.rdv && rdvAttendus !== null ? `Un ${nomJour} normal : ${Math.round(rdvAttendus)} à cette heure, ${Math.round(h.rdv)} en tout` : undefined}
+          note={etatRdv !== 'neutre' ? mot(etatRdv, tot('rdv'), rdvAttendus ?? 0, Math.max(1.5, (rdvAttendus ?? 0) * 0.2)) : 'Total de la journée'}>
           <ul>
             {a.setters.map(x => (
               <li key={x.id} className="grid grid-cols-[74px_1fr_44px] items-center gap-2 py-1.5 text-[13px]" title={`${x.appels} appels, ${x.contacts} contacts${x.rebook ? `, ${x.rebook} rebooks` : ''}`}>
