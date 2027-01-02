@@ -64,6 +64,7 @@ function Lignes<T>({ items, max, ligne }: { items: T[]; max: number; ligne: (x: 
 export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   const [tic, setTic] = useState<number | null>(null)
   const [paiements, setPaiements] = useState(false)
+  const [heures, setHeures] = useState(false)
   useEffect(() => { const t = setInterval(() => setTic(Date.now()), 20_000); return () => clearInterval(t) }, [])
   const maintenant = Math.max(tic ?? 0, Date.parse(a.maintenant))
 
@@ -71,8 +72,16 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
   for (const p of a.cash.paiements) { const x = sources.get(p.provenance) ?? { montant: 0, nb: 0 }; sources.set(p.provenance, { montant: x.montant + p.montant, nb: x.nb + 1 }) }
   const parts = [...sources.entries()].sort((x, y) => y[1].montant - x[1].montant)
 
-  const restants = a.appels.filter(x => Date.parse(x.debut) > maintenant)
-  const passes = a.appels.length - restants.length
+  const aVenir = a.appels.filter(x => Date.parse(x.debut) > maintenant)
+  const restants = aVenir.filter(x => x.confirme)
+  const nonConfirmes = aVenir.length - restants.length
+  const passes = a.appels.length - aVenir.length
+  // Par closer : RDV confirmés à venir, sur ses RDV de la journée, et l'heure du prochain
+  const nomsClosers = [...a.closers, ...(a.appels.some(x => !x.closer) ? [null] : []), ...new Set(a.appels.map(x => x.closer).filter((c): c is string => !!c && !a.closers.includes(c)))]
+  const parCloser = nomsClosers.map(c => {
+    const siens = restants.filter(x => x.closer === c)
+    return { nom: c ?? 'Sans closer', n: siens.length, total: a.appels.filter(x => x.closer === c).length, prochain: siens[0]?.debut ?? null }
+  }).sort((x, y) => y.n - x.n || y.total - x.total || x.nom.localeCompare(y.nom, 'fr'))
   const absentes = a.appels.filter(x => x.absente).length
   const tot = (k: 'rdv' | 'cible' | 'appels' | 'contacts' | 'confirmations') => a.setters.reduce((t, x) => t + x[k], 0)
   const maxRdv = Math.max(1, ...a.setters.map(x => x.rdv))
@@ -150,20 +159,41 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
           </ul>
         </Colonne>
 
-        <Colonne titre="Appels de vente restants" valeur={String(restants.length)} sur={a.appels.length ? `/ ${a.appels.length}` : undefined} etat="neutre"
-          note={!a.appels.length ? 'Rien à l’agenda aujourd’hui' : restants.length ? `${passes} déjà passé${s(passes)}` : 'Tous les appels sont passés'}>
-          {restants.length > 0 ? (
+        <Colonne titre="RDV confirmés restants" valeur={String(restants.length)} sur={a.appels.length ? `/ ${a.appels.length}` : undefined} etat={nonConfirmes ? 'moyen' : 'neutre'}
+          note={!a.appels.length ? 'Rien à l’agenda aujourd’hui' : nonConfirmes ? `${nonConfirmes} à confirmer, ${passes} passé${s(passes)}` : aVenir.length ? `${passes} déjà passé${s(passes)}` : 'Tous les appels sont passés'}>
+          {aVenir.length > 0 ? (
             <>
-              <Lignes items={restants} max={4} ligne={r => (
-                <li key={r.id} className="flex items-baseline gap-2.5 py-1.5 text-[13px]" title={r.setter ? `Setter : ${r.setter}` : undefined}>
-                  <span className="w-[54px] shrink-0 font-semibold tabular-nums text-gray-900">{heure(r.debut)}</span>
-                  <span className="min-w-0 flex-1 truncate text-gray-800">{r.prospect}</span>
-                  <span className="shrink-0 text-[12px] text-gray-600">{r.closer ?? '?'}</span>
-                </li>
-              )} />
-              <Link href="/plan" className="mt-1 block text-[12.5px] font-medium text-violet-700 hover:underline">Plan du jour</Link>
+              <ul>
+                {parCloser.map(x => (
+                  <li key={x.nom} className="grid grid-cols-[1fr_auto_44px] items-baseline gap-3 py-1.5 text-[13px]">
+                    <span className={cn('truncate', x.n ? 'text-gray-900' : 'text-gray-500')}>{x.nom}</span>
+                    <span className="text-[12px] tabular-nums text-gray-500">{x.prochain ? `à ${heure(x.prochain)}` : x.total ? 'terminé' : ''}</span>
+                    <span className="text-right tabular-nums text-gray-500"><b className={cn('font-semibold', x.n ? 'text-gray-900' : 'text-gray-500')}>{x.n}</b>{x.total > 0 && ` / ${x.total}`}</span>
+                  </li>
+                ))}
+              </ul>
+              {heures && (
+                <ul className="mt-1 border-t border-black/[0.06] pt-1">
+                  {aVenir.map(r => (
+                    <li key={r.id} className="flex items-baseline gap-2 py-1 text-[12.5px]" title={r.setter ? `Setter : ${r.setter}` : undefined}>
+                      <span className="w-[52px] shrink-0 font-semibold tabular-nums text-gray-900">{heure(r.debut)}</span>
+                      <span className="min-w-0 flex-1 truncate text-gray-700">{r.prospect}{!r.confirme && ' (à confirmer)'}</span>
+                      <span className="shrink-0 text-gray-600">{r.closer ?? '?'}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-1 flex gap-4 text-[12.5px] font-medium text-violet-700">
+                <button type="button" aria-expanded={heures} onClick={() => setHeures(!heures)} className="hover:underline">{heures ? 'Cacher les heures' : 'Voir les heures'}</button>
+                <Link href="/plan" className="hover:underline">Plan du jour</Link>
+              </p>
             </>
-          ) : a.prochaine ? <p className="py-1.5 text-[13px] text-gray-700">Prochaine journée : <b className="font-semibold text-gray-900">{jourCourt(a.prochaine.jour)}, {a.prochaine.rdv} RDV</b></p> : null}
+          ) : a.prochaine ? (
+            <>
+              <p className="py-1.5 text-[13px] text-gray-700"><span className="first-letter:uppercase inline-block">{jourCourt(a.prochaine.jour)}</span> : <b className="font-semibold text-gray-900">{a.prochaine.rdv} RDV confirmé{s(a.prochaine.rdv)}</b></p>
+              <ul>{a.prochaine.parCloser.map(x => <li key={x.nom} className="flex justify-between py-1 text-[13px]"><span className={x.rdv ? 'text-gray-900' : 'text-gray-500'}>{x.nom}</span><span className={cn('font-semibold tabular-nums', x.rdv ? 'text-gray-900' : 'text-gray-500')}>{x.rdv}</span></li>)}</ul>
+            </>
+          ) : null}
         </Colonne>
       </div>
 
