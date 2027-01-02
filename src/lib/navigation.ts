@@ -58,6 +58,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',   href: '/depot',        icon: Landmark        },
     { label: 'Alveo',       href: '/alveo',        icon: CreditCard      },
+    { label: 'Paiements sautés', href: '/paiements-sautes', icon: AlertTriangle },
     { label: 'Backend',     href: '/backend',      icon: TrendingUp      },
     { label: 'Suivi client', href: '/suivi-client', icon: HeartHandshake  },
     { label: 'Clientes CSM', href: '/csm',         icon: BookUser        },
@@ -77,6 +78,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
+    { label: 'Paiements sautés', href: '/paiements-sautes', icon: AlertTriangle },
     { label: 'Backend',      href: '/backend',    icon: TrendingUp      },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
     { label: 'À risque',     href: '/a-risque',   icon: AlertTriangle   },
@@ -92,6 +94,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Remboursements', href: '/remboursements', icon: Undo2 },
     { label: 'À déposer',    href: '/depot',      icon: Landmark        },
     { label: 'Alveo',        href: '/alveo',      icon: CreditCard      },
+    { label: 'Paiements sautés', href: '/paiements-sautes', icon: AlertTriangle },
     { label: 'Clientes CSM', href: '/csm',        icon: BookUser        },
     { label: 'À risque',     href: '/a-risque',   icon: AlertTriangle   },
     { label: 'Feedback',     href: '/feedback',   icon: MessageSquare   },
@@ -130,7 +133,7 @@ export const NAV_ITEMS: Record<string, NavItem[]> = {
 export const NAV_SECTIONS: { titre: string; hrefs: string[] }[] = [
   { titre: 'Performance', hrefs: ['/objectifs', '/dashboard', '/plan', '/revue', '/paliers', '/equipe', '/todo'] },
   { titre: 'Ventes',      hrefs: ['/closer', '/setter'] },
-  { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/remboursements', '/depot', '/recurrents', '/alveo', '/payes', '/backend'] },
+  { titre: 'Finances',    hrefs: ['/rapport', '/cash', '/remboursements', '/depot', '/recurrents', '/alveo', '/paiements-sautes', '/payes', '/backend'] },
   { titre: 'Clientes',    hrefs: ['/suivi-client', '/csm', '/a-risque', '/clients', '/cm'] },
   { titre: 'Ressources',  hrefs: ['/feedback', '/documents', '/admin'] },
 ]
@@ -148,7 +151,7 @@ export function liensDe(roles: string[]): NavItem[] {
 export const ESPACES: { titre: string; icon: NavItem['icon']; hrefs: string[] }[] = [
   { titre: "Aujourd'hui", icon: Sun,            hrefs: ['/dashboard', '/plan', '/rapport', '/revue'] },
   { titre: 'Ventes',      icon: Phone,          hrefs: ['/closer', '/setter', '/objectifs', '/un-a-un', '/paliers', '/equipe', '/todo'] },
-  { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/remboursements', '/depot', '/alveo', '/backend'] },
+  { titre: 'Argent',      icon: Wallet,         hrefs: ['/cash', '/recurrents', '/remboursements', '/depot', '/alveo', '/paiements-sautes', '/backend'] },
   { titre: 'Paie',        icon: Banknote,       hrefs: ['/payes'] },
   { titre: 'Clientes',    icon: HeartHandshake, hrefs: ['/suivi-client', '/csm', '/a-risque', '/clients', '/cm'] },
   { titre: 'Admin',       icon: ShieldCheck,    hrefs: ['/admin', '/documents', '/feedback'] },

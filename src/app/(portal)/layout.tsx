@@ -5,6 +5,8 @@ import SousOnglets from '@/components/portal/SousOnglets'
 import Recherche from '@/components/portal/Recherche'
 import BarreObjectifs from '@/components/portal/BarreObjectifs'
 import { estGestion } from '@/lib/navigation'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { aTraiter, type Dossier } from '@/lib/alveoDefauts'
 
 /**
  * Layout principal du portail (zone authentifiée).
@@ -41,17 +43,26 @@ export default async function PortalLayout({
   }
 
   const roles = (profile.roles?.length ? profile.roles : [profile.role]) as string[]
+  // Pastilles du menu : ce qui demande une action maintenant
+  const badges: Record<string, number> = {}
+  if (estGestion([profile.role, ...roles])) {
+    const { data: dossiers } = await createAdminClient().from('alveo_dossiers')
+      .select('etape, ouvert_le, derniere_action, entente_le').not('etape', 'in', '(regle,ferme)')
+    const n = aTraiter((dossiers ?? []) as Pick<Dossier, 'etape' | 'ouvert_le' | 'derniere_action' | 'entente_le'>[]).length
+    if (n) badges['/paiements-sautes'] = n
+  }
+
   const vendeuse = !estGestion([profile.role, ...roles]) && [profile.role, ...roles].some(r => r === 'closer' || r === 'setter')
 
   return (
     <div className="min-h-screen bg-[#f5f5f7]">
       {/* Barre latérale (bureau) ou barre du haut (mobile) */}
-      <PortalHeader profile={profile} />
+      <PortalHeader profile={profile} badges={badges} />
       {estGestion((profile.roles?.length ? profile.roles : [profile.role]) as string[]) && <Recherche roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} />}
 
       {/* Contenu principal — décalé de la barre latérale (bureau) ou de la barre du haut (mobile) */}
       <main className="pt-14 lg:pt-0 lg:pl-60 min-h-screen">
-        <SousOnglets roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} />
+        <SousOnglets roles={(profile.roles?.length ? profile.roles : [profile.role]) as string[]} badges={badges} />
         {vendeuse && <BarreObjectifs />}
         {children}
       </main>

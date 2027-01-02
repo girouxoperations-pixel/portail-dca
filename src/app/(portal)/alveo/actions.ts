@@ -501,3 +501,40 @@ export async function supprimerCreance(id: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/alveo')
 }
+
+// ── Paiements sautés (dossiers de défaut) ─────────────────────────────
+
+const ETAPE_PAR_ACTION: Record<string, string | null> = {
+  relance: 'relancee', entente: 'entente', regle: 'regle',
+  suspendu: 'suspendu', collection: 'collection', ferme: 'ferme', note: null, reouvert: 'avisee',
+}
+
+export async function actionDossierAlveo(dossierId: string, type: string, detail: string, ententeLe?: string | null) {
+  const { userId } = await requireAdminOrCsm()
+  if (!(type in ETAPE_PAR_ACTION)) throw new Error('Action inconnue')
+  const db = createAdminClient()
+
+  const { data: dos, error: e0 } = await db.from('alveo_dossiers').select('id, alveo_deal_id').eq('id', dossierId).single()
+  if (e0 || !dos) throw new Error(e0?.message ?? 'Dossier introuvable')
+
+  const { error: e1 } = await db.from('alveo_dossier_evenements').insert({
+    dossier_id: dossierId, type, detail: detail.trim() || null, source: 'portail', par: userId,
+  })
+  if (e1) throw new Error(e1.message)
+
+  const maj: Record<string, unknown> = { derniere_action: new Date().toISOString() }
+  const etape = ETAPE_PAR_ACTION[type]
+  if (etape) maj.etape = etape
+  if (type === 'entente') maj.entente_le = ententeLe || null
+  if (type === 'regle' || type === 'ferme') maj.ferme_le = new Date().toISOString()
+  if (type === 'reouvert') { maj.ferme_le = null; maj.entente_le = null }
+  if (type === 'note' && detail.trim()) maj.note = detail.trim()
+  const { error: e2 } = await db.from('alveo_dossiers').update(maj).eq('id', dossierId)
+  if (e2) throw new Error(e2.message)
+
+  // Garde le Tracker Alveo à jour
+  if (dos.alveo_deal_id && (type === 'collection' || type === 'regle')) {
+    await db.from('alveo_deals').update({ en_collection: type === 'collection' }).eq('id', dos.alveo_deal_id)
+  }
+  revalidatePath('/', 'layout')
+}

@@ -22,6 +22,7 @@ export interface PortalProfile {
 
 interface PortalHeaderProps {
   profile: PortalProfile
+  badges?: Record<string, number>
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -54,7 +55,7 @@ const ROLE_LABELS: Record<string, string> = {
 // ── Composant ────────────────────────────────────────────────────
 // Barre latérale style macOS (bureau) et barre du haut avec menu (mobile).
 
-export default function PortalHeader({ profile }: PortalHeaderProps) {
+export default function PortalHeader({ profile, badges = {} }: PortalHeaderProps) {
   const pathname  = usePathname()
   const router    = useRouter()
   const supabase  = createClient()
@@ -120,13 +121,17 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
           <ul className="space-y-0.5">
             {[...espaces.map(e => ({ cle: e.titre, label: e.titre, href: e.liens[0], icon: e.icon, on: e.liens.some(h => estActif(pathname, h)) })),
               ...horsEspaces.map(n => ({ cle: n.href, label: n.label, href: n.href, icon: n.icon, on: estActif(pathname, n.href) }))].map(x => {
+              const esp = espaces.find(e => e.titre === x.cle)
+              const pastille = (esp ? esp.liens : [x.href]).reduce((t, h) => t + (badges[h] ?? 0), 0)
+              const cible = esp?.liens.find(h => badges[h]) ?? x.href
               const Icon = x.icon
               return (
                 <li key={x.cle}>
-                  <Link href={x.href} className={cn('flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14.5px] transition-colors',
+                  <Link href={x.on ? x.href : cible} className={cn('flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14.5px] transition-colors',
                     x.on ? 'bg-violet-600 text-white font-medium' : 'text-gray-700 hover:bg-black/[0.045]')}>
                     <Icon size={18} strokeWidth={x.on ? 2.2 : 1.8} className={cn('shrink-0', x.on ? 'text-white' : 'text-gray-500')} />
-                    <span className="truncate">{x.label}</span>
+                    <span className="truncate flex-1">{x.label}</span>
+                    {pastille > 0 && <span className={cn('min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-semibold leading-5', x.on ? 'bg-white text-violet-700' : 'bg-red-500 text-white')}>{pastille}</span>}
                   </Link>
                 </li>
               )
@@ -155,7 +160,8 @@ export default function PortalHeader({ profile }: PortalHeaderProps) {
                       )}
                     >
                       <Icon size={16} strokeWidth={actif ? 2.2 : 1.8} className={cn('shrink-0', actif ? 'text-white' : 'text-gray-500')} />
-                      <span className="truncate">{item.label.replace(' 🏹', '')}</span>
+                      <span className="truncate flex-1">{item.label.replace(' 🏹', '')}</span>
+                      {badges[item.href] ? <span className={cn('min-w-[18px] rounded-full px-1.5 text-center text-[11px] font-semibold leading-[18px]', actif ? 'bg-white text-violet-700' : 'bg-red-500 text-white')}>{badges[item.href]}</span> : null}
                     </Link>
                   </li>
                 )
