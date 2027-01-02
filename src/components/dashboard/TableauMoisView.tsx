@@ -24,16 +24,16 @@ export interface AFaire { ton: 'rouge' | 'orange' | 'gris'; titre: string; detai
 
 function SectionAFaire({ items }: { items: AFaire[] }) {
   return (
-    <section className={cn(carte, 'p-6 sm:p-8')}>
-      <h2 className="text-[22px] font-semibold tracking-tight text-gray-900">À faire aujourd&apos;hui</h2>
+    <section className={cn(carte, 'px-5 py-4')}>
+      <h2 className="text-[15px] font-semibold text-gray-900">À faire aujourd&apos;hui</h2>
       {items.length === 0 ? <p className="mt-2 text-[14px] text-gray-500">Rien ne demande ton attention. Tout roule. ✨</p> : (
-        <ul className="mt-4 divide-y divide-black/[0.05]">
+        <ul className="mt-1 divide-y divide-black/[0.05]">
           {items.map((x, i) => (
-            <li key={i} className="flex items-start gap-3 py-3">
-              <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', x.ton === 'rouge' ? 'bg-[#ff3b30]' : x.ton === 'orange' ? 'bg-[#ff9500]' : 'bg-gray-400')} />
+            <li key={i} className="flex items-start gap-3 py-2.5">
+              <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', x.ton === 'rouge' ? 'bg-[#ff3b30]' : x.ton === 'orange' ? 'bg-[#ff9500]' : 'bg-gray-400')} />
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-semibold text-gray-900">{x.titre}</p>
-                <p className="text-[13px] text-gray-500 line-clamp-2">{x.detail}</p>
+                <p className="text-[13.5px] font-semibold text-gray-900">{x.titre}</p>
+                <p className="text-[12.5px] text-gray-600 line-clamp-2">{x.detail}</p>
               </div>
               {x.lien
                 ? <Link href={x.lien} className="shrink-0 rounded-full bg-gray-900 px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-gray-800">{x.action}</Link>
@@ -283,13 +283,13 @@ export default function TableauMoisView({ prenom: moi, aujourdhui, journee, mois
   const titre = `${MOIS[Number(mois.slice(5)) - 1]} ${mois.slice(0, 4)}`
 
   return (
-    <div className="mx-auto max-w-7xl px-5 sm:px-8 py-8 sm:py-12 space-y-8">
+    <div className={cn('mx-auto max-w-7xl px-5 sm:px-8', courant ? 'py-6 sm:py-8 space-y-5' : 'py-8 sm:py-12 space-y-8')}>
       {courant && (
         <>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[13px] font-medium text-gray-500">Bonjour {moi} 👋</p>
-              <h1 className="mt-1 text-[34px] sm:text-[40px] leading-tight font-semibold tracking-[-0.03em] text-gray-900 first-letter:uppercase">{dateLongue(aujourdhui)}</h1>
+              <p className="text-[13px] font-medium text-gray-500">Bonjour {moi}</p>
+              <h1 className="text-[26px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em] text-gray-900 first-letter:uppercase">{dateLongue(aujourdhui)}</h1>
             </div>
             <div className="flex items-center gap-2">
               <Link href="/dashboard?vue=reunion" className="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-gray-800"><Presentation size={14} /> Réunion du matin</Link>

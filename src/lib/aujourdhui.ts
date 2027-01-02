@@ -3,6 +3,7 @@ import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { DEBUT_JOUR_STANDARD, type RoleVente } from '@/lib/objectifs'
 import { debutJour } from '@/lib/planEquipe'
+import { enConge } from '@/lib/conges'
 
 type DB = ReturnType<typeof createAdminClient>
 const num = (v: unknown) => Number(v ?? 0) || 0
@@ -16,7 +17,7 @@ export interface AppelJour { id: string; debut: string; prospect: string; closer
 export interface Aujourdhui {
   jour: string; maintenant: string; jourWebi: boolean
   cash: { total: number; paiements: PaiementJour[] }
-  deals: DealJour[]; cibleDeals: number
+  deals: DealJour[]; cibleDeals: number; closersEnConge: boolean
   setters: SetterJour[]
   appels: AppelJour[]; annules: number
   attendus: { client: string; montant: number }[]      // versements prévus aujourd'hui, pas encore reçus
@@ -85,7 +86,7 @@ export async function chargerAujourdhui(db: DB, jour: string, membres: { id: str
   return {
     jour, maintenant: new Date().toISOString(), jourWebi: dow === 1 || dow === 2,
     cash: { total: paiements.reduce((t, p) => t + p.montant, 0), paiements },
-    deals, cibleDeals: membres.filter(m => m.role === 'closer').reduce((t, m) => t + cible(m.id, 'ventes'), 0),
+    deals, closersEnConge: enConge('closer', jour), cibleDeals: enConge('closer', jour) ? 0 : membres.filter(m => m.role === 'closer').reduce((t, m) => t + cible(m.id, 'ventes'), 0),
     setters,
     appels: rdv.filter(r => r.statut !== 'cancelled').map(r => ({ id: r.id, debut: r.debut, prospect: r.prospect?.trim() || 'Prospect', closer: nom(r.closer_id), setter: nom(r.setter_id), absente: r.statut === 'noshow' })),
     annules: rdv.filter(r => r.statut === 'cancelled').length,
