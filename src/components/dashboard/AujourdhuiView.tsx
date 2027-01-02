@@ -141,7 +141,7 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
         </Colonne>
 
         <Colonne titre="Deals closés" valeur={String(a.deals.length)} sur={a.cibleDeals ? `/ ${a.cibleDeals}` : undefined} etat={etatDeals}
-          repere={h?.deals && !a.closersEnConge ? `Un ${nomJour} normal : ${moyenne(h.deals)}` : undefined}
+          repere={h?.deals && !a.closersEnConge ? `Normal le ${nomJour} : ${dealsAttendus !== null && aVenir.length ? `${moyenne(dealsAttendus)} à ce stade, ` : ''}${moyenne(h.deals)} en tout` : undefined}
           note={etatDeals !== 'neutre' ? mot(etatDeals, a.deals.length, dealsAttendus ?? 0, 1.3) : a.closersEnConge ? 'Closers en congé' : a.appels.length || a.deals.length ? 'Total de la journée' : 'Aucun appel aujourd’hui'}>
           {a.deals.length > 0 && <Lignes items={a.deals} max={4} ligne={d => (
             <li key={d.id} className="py-1.5">
@@ -153,7 +153,7 @@ export default function AujourdhuiView({ a }: { a: Aujourdhui }) {
         </Colonne>
 
         <Colonne titre="Rendez-vous bookés" valeur={String(tot('rdv'))} sur={tot('cible') ? `/ ${tot('cible')}` : undefined} etat={etatRdv}
-          repere={h?.rdv && rdvAttendus !== null ? `Un ${nomJour} normal : ${Math.round(rdvAttendus)} à cette heure, ${Math.round(h.rdv)} en tout` : undefined}
+          repere={h?.rdv && rdvAttendus !== null ? `Normal le ${nomJour} : ${Math.round(rdvAttendus)} à cette heure, ${Math.round(h.rdv)} en tout` : undefined}
           note={etatRdv !== 'neutre' ? mot(etatRdv, tot('rdv'), rdvAttendus ?? 0, Math.max(1.5, (rdvAttendus ?? 0) * 0.2)) : 'Total de la journée'}>
           <ul>
             {a.setters.map(x => (
