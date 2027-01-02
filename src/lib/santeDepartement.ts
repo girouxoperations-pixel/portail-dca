@@ -4,6 +4,7 @@
 import { allRows } from '@/lib/supabase/fetchAll'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { fenetre, cibleDe, type ObjectifRow, type RoleVente } from '@/lib/objectifs'
+import { enConge, joursConge } from '@/lib/conges'
 
 type DB = ReturnType<typeof createAdminClient>
 export type PeriodeDep = 'semaine' | 'mois'
@@ -60,6 +61,10 @@ export interface SanteDep {
 export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: PeriodeDep, aujourdhui: string): Promise<SanteDep> {
   const f = fenetre(periode, aujourdhui, aujourdhui)
   const ecoules = Math.max(1, f.ecoules)
+  // Sans les congés d'équipe : le rythme et les alertes se mesurent sur les jours où l'équipe travaillait
+  const utiles = Math.max(0, f.ecoules - joursConge(role, f.debut, aujourdhui))
+  const utilesTotal = Math.max(1, f.jours - joursConge(role, f.debut, f.fin))
+  const inactifsDepuis = (derniere: string) => { let n = 0; for (let j = plus(derniere, 1); j <= aujourdhui; j = plus(j, 1)) if (d(j).getUTCDay() !== 0 && !enConge(role, j)) n++; return n }
   // Période précédente : le même nombre de jours, juste avant
   const pDebut = periode === 'mois'
     ? (() => { const x = d(f.debut); x.setUTCMonth(x.getUTCMonth() - 1); return iso(x) })()
@@ -146,7 +151,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     const p = somme(m.id, pDebut, pFin)
     const { cible } = cibleDe(f, rows.filter(r => r.user_id === m.id))
     const objectif = Math.round(cible.cash)
-    const attendu = objectif * (ecoules / f.jours)
+    const attendu = objectif * (utiles / utilesTotal)
     const rythme = objectif > 0 && attendu > 0 ? a.cash / attendu : null
 
     // Dernière activité (ventes ou stats)
@@ -161,8 +166,9 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     const signaux: Signal[] = []
     const t = taux(role, a)
     const pct = (x: number) => `${Math.round(x * 100)} %`
-    if (!derniere || joursTravail(plus(derniere, 1), aujourdhui) >= 3) signaux.push({ texte: derniere ? `Aucune activité depuis ${joursTravail(plus(derniere, 1), aujourdhui)} jours travaillés` : 'Aucune activité', grave: true })
-    if (rythme !== null && rythme < 0.85 && ecoules >= 3) signaux.push({ texte: `${pct(1 - rythme)} en retard sur son objectif`, grave: rythme < 0.7 })
+    const inactifs = derniere ? inactifsDepuis(derniere) : null
+    if (inactifs === null ? !enConge(role, aujourdhui) : inactifs >= 3) signaux.push({ texte: inactifs === null ? 'Aucune activité' : `Aucune activité depuis ${inactifs} jours travaillés`, grave: true })
+    if (rythme !== null && rythme < 0.85 && utiles >= 3) signaux.push({ texte: `${pct(1 - rythme)} en retard sur son objectif`, grave: rythme < 0.7 })
     if (role === 'closer') {
       if (t.show !== null && tauxEquipe.show !== null && a.prevus >= 8 && t.show < tauxEquipe.show * 0.85) signaux.push({ texte: `Taux de show ${pct(t.show)} (équipe ${pct(tauxEquipe.show)})`, grave: false })
       if (t.close !== null && tauxEquipe.close !== null && a.shows >= 8 && t.close < tauxEquipe.close * 0.75) signaux.push({ texte: `Closing ${pct(t.close)} (équipe ${pct(tauxEquipe.close)})`, grave: t.close < tauxEquipe.close * 0.5 })
@@ -181,7 +187,7 @@ export async function chargerSanteDepartement(db: DB, role: RoleVente, periode: 
     const vj = parJour(a)
     if (vj !== null && medianeVolume && a.joursActifs >= 3 && vj < medianeVolume * 0.7) signaux.push({ texte: `${Math.round(vj)} ${role === 'closer' ? 'RDV' : 'appels'} par jour (équipe ${Math.round(medianeVolume)})`, grave: false })
     const vA = volume(a), vP = volume(p)
-    if (vP > 0 && vA < vP * 0.75 && ecoules >= 3) signaux.push({ texte: `${role === 'closer' ? 'Cash' : 'RDV'} en baisse de ${pct(1 - vA / vP)} vs ${periode === 'mois' ? 'le mois' : 'la semaine'} passé${periode === 'mois' ? '' : 'e'}`, grave: false })
+    if (vP > 0 && vA < vP * (utiles / ecoules) * 0.75 && utiles >= 3) signaux.push({ texte: `${role === 'closer' ? 'Cash' : 'RDV'} en baisse de ${pct(1 - vA / (vP * (utiles / ecoules)))} vs ${periode === 'mois' ? 'le mois' : 'la semaine'} passé${periode === 'mois' ? '' : 'e'}`, grave: false })
 
     const graves = signaux.filter(s => s.grave).length
     const statut: Statut = graves >= 1 || signaux.length >= 3 ? 'alerte'
