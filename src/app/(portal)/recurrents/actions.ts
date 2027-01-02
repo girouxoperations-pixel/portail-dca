@@ -890,6 +890,18 @@ export async function annulerDealAvecRaison(id: string, raison: string) {
   revalidatePath('/dashboard')
 }
 
+/** Met une entente active perdue et garde la note avec la cliente. */
+export async function mettrePerdu(id: string, note: string): Promise<{ erreur?: string }> {
+  try { await requireRole(['admin', 'csm']) } catch { return { erreur: 'Tu n’as pas accès à cette action.' } }
+  const { data, error } = await createAdminClient().from('recurring_deals').update({
+    actif: false, annule_le: new Date().toISOString(), raison_annulation: '__PERDU__', notes: note.trim().slice(0, 1000) || null,
+  }).eq('id', id).eq('actif', true).select('id')
+  if (error) { console.error('mettrePerdu', error); return { erreur: 'L’entente n’a pas été mise perdue. Réessaie.' } }
+  if (!data?.length) return { erreur: 'Cette entente n’est plus active. Recharge la page.' }
+  revalidatePath('/recurrents'); revalidatePath(`/recurrents/${id}`); revalidatePath('/dashboard'); revalidatePath('/csm')
+  return {}
+}
+
 export async function updateNotesRecurringDeal(dealId: string, notes: string) {
   await requireRole(['admin', 'csm', 'head_csm'])
   const db = createAdminClient()
