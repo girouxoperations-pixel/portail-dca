@@ -19,6 +19,7 @@ import {
   modifierCreance,
   supprimerCreance,
 } from '@/app/(portal)/alveo/actions'
+import DefautsSection, { type Dossier } from './DefautsSection'
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -73,6 +74,8 @@ interface Props {
   profiles:   Profile[]
   creances:   Creance[]
   csmMembers: Profile[]
+  dossiers:   Dossier[]
+  membres:    { id: string; full_name: string | null }[]
   isAdmin:    boolean
 }
 
@@ -954,8 +957,9 @@ function CreancesSection({ creances, csmMembers, deals, isAdmin }: { creances: C
   )
 }
 
-export default function AlveoView({ deals, profiles, creances, csmMembers, isAdmin }: Props) {
-  const [mainTab, setMainTab]     = useState<'deals' | 'creances'>('deals')
+export default function AlveoView({ deals, profiles, creances, csmMembers, dossiers, membres, isAdmin }: Props) {
+  const aTraiter = dossiers.filter(d => d.etape !== 'regle' && d.etape !== 'ferme').length
+  const [mainTab, setMainTab]     = useState<'deals' | 'creances' | 'defauts'>(aTraiter > 0 ? 'defauts' : 'deals')
   const [showForm, setShowForm]   = useState(false)
   const [filterYear, setFilterYear]     = useState('2026')
   const [filterStatut, setFilterStatut] = useState<'tous' | 'actif' | 'annulé' | 'remboursé'>('actif')
@@ -1085,15 +1089,20 @@ export default function AlveoView({ deals, profiles, creances, csmMembers, isAdm
         <div className="flex gap-1 mb-6 border-b border-gray-200">
           {([
             ['deals', 'Deals'],
+            ['defauts', `Paiements sautés${aTraiter > 0 ? ` (${aTraiter})` : ''}`],
             ['creances', `Créances${creances.filter(c => c.status !== 'regle' && c.status !== 'perdu').length > 0 ? ` (${creances.filter(c => c.status !== 'regle' && c.status !== 'perdu').length})` : ''}`],
           ] as [string, string][]).map(([key, label]) => (
-            <button key={key} onClick={() => setMainTab(key as 'deals' | 'creances')}
+            <button key={key} onClick={() => setMainTab(key as 'deals' | 'creances' | 'defauts')}
               className={cn('px-5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
                 mainTab === key ? 'border-violet-600 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-900 hover:border-gray-300')}>
               {label}
             </button>
           ))}
         </div>
+
+        {mainTab === 'defauts' && (
+          <DefautsSection dossiers={dossiers} membres={membres} />
+        )}
 
         {mainTab === 'creances' && (
           <CreancesSection creances={creances} csmMembers={csmMembers} deals={deals} isAdmin={isAdmin} />
